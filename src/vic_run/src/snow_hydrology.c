@@ -21,7 +21,8 @@ snow_hydrology(double             step_dt,
                soil_con_struct   *soil_con)
 {
     extern parameters_struct param;
-    size_t i;  
+    /* initialize */
+    size_t i, Nsnow = snow->Nsnow;
     double vapor_grnd = 0.0;
     double snow_sublim = 0.0;
     double snowfrost = 0.0;
@@ -31,7 +32,14 @@ snow_hydrology(double             step_dt,
     double soil_dew = 0.0;
     double soil_sublim = 0.0;
     double soilfrost = 0.0;
-    // 指针赋值               
+    double snow_density = 0.0;
+    double excess_flux = 0.0;
+    double LatentVapGrnd = energy->LatentVapGrnd;
+    // 指针赋值
+    double pressure = force->pressure;
+    double snowfall = force->snowf;
+    double rainfall = force->rainf;
+    double coverage = snow->coverage;          
     double *dz_snow = snow->dz_snow;
     double *liq = cell->liq;
     double *ice = cell->ice;
@@ -41,16 +49,6 @@ snow_hydrology(double             step_dt,
     double *Wsat_node = soil_con->Wsat_node;
     double *pack_ice = snow->pack_ice;
     double *pack_liq = snow->pack_liq;
-
-    /* initialize */
-    size_t Nsnow = snow->Nsnow;
-    double snow_density = 0.0;
-    double excess_flux = 0.0;
-    double pressure = force->pressure;
-    double snowfall = force->snowf;
-    double rainfall = force->rainf;
-    double coverage = snow->coverage;
-    double LatentVapGrnd = energy->LatentVapGrnd;
 
     /** compute soil/snow surface evap,
         dew rate based on energy flux. **/

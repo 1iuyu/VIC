@@ -35,7 +35,7 @@ void calc_snow_coverage(double, double, cell_data_struct *, snow_data_struct *,
                         soil_con_struct *, int flag);
 void calc_net_veg(double, double, snow_data_struct *, veg_var_struct *);
 double calc_wet_bulb(double, double, double);
-double calc_tkfrz(size_t, double *, cell_data_struct *, soil_con_struct *);
+double calc_tkfrz(double, double *);
 int calc_surf_water(double, cell_data_struct *, snow_data_struct *, soil_con_struct *);
 int calc_solids_fractions(soil_con_struct *);
 void calc_infil_runoff(double, double, double, double, double, double, double, double *, double *);

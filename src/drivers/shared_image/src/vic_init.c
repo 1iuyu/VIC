@@ -231,7 +231,6 @@ vic_init(void)
         }
 
         double z_bedrock = soil_con[i].z_bedrock;
-        z_bedrock = 0.1; // test
         // Soil thermal node thicknesses and positions
         // 表层2m土层厚度固定
         size_t Nbedrock = 0;

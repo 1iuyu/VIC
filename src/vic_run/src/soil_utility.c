@@ -493,19 +493,11 @@ calc_solids_fractions(soil_con_struct *soil_con)
 *           all water is unfrozen.
 ******************************************************************************/
 double
-calc_tkfrz(size_t             nidx,
-           double            *dT_dpsi,
-           cell_data_struct  *cell,
-           soil_con_struct   *soil_con)
+calc_tkfrz(double     total_matric,
+           double    *dT_dpsi)
 {
     double tmp_tkfrz = 0.0;
-    double *moist = cell->moist;
-    double Wsat_node = soil_con->Wsat_node[nidx];
-    if (moist[nidx] > Wsat_node) {
-        moist[nidx] = Wsat_node;
-    }
-    double total_matric = SoilWaterRetentionCurve(MATRIC_FLAG, nidx, 
-                                                  moist[nidx], 0.0, 0.0, soil_con);
+
     if (total_matric < 0.0) {
         double A = CONST_LATICE / CONST_G;
         tmp_tkfrz = CONST_TKTRIP * total_matric / (A - total_matric) + CONST_TKTRIP;

@@ -16,17 +16,17 @@ wrap_compute_zwt(double             step_dt,
                  soil_con_struct   *soil_con)
 {
     extern parameters_struct param;
-    size_t  i, j, lidx;
-    size_t  Nfrost;
-    double  decay_fator;
-    double  discharge;
-    double  baseflow = 0.0;
-    double  recharge = 0.0;
-    double  recharge_layer;
-    double  aqf_yield;  // aquifer yield [m]
-    double  aqf_yield1; // 含水层给水度 [m]
-    double  soil_excess;
-    double  frac_ice[MAX_SOILS];
+    size_t i, j, lidx;
+    size_t Nfrost;
+    double decay_fator;
+    double discharge;
+    double baseflow = 0.0;
+    double recharge = 0.0;
+    double recharge_layer;
+    double aqf_yield;  // aquifer yield [m]
+    double aqf_yield1; // 含水层给水度 [m]
+    double soil_excess;
+    double frac_ice[MAX_SOILS];
     double *moist = cell->moist;
     double *ice = cell->ice;
     double *liq = cell->liq;

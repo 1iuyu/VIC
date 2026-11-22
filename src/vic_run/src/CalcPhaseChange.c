@@ -38,10 +38,12 @@ CalcPhaseChange(energy_bal_struct *energy,
     double *dFracLiq_dT = energy->dFracLiq_dT;
     double *Cs_node = energy->Cs_node;
     double *moist = cell->moist;
+    double *total_matric = cell->total_matric;
     double *Wpwp_node = soil_con->Wpwp_node;
     double *Wsat_node = soil_con->Wsat_node;
+
+    // 保存临时变量
     for (i = 0; i < Nnode; i++) {
-        // 保存临时变量
         if (i < Nsnow) {
             tmp_ice = theta_ice[i];
             tmp_T = pack_T[i];
@@ -51,7 +53,9 @@ CalcPhaseChange(energy_bal_struct *energy,
             nidx = i - Nsnow;
             tmp_ice = ice[i];
             tmp_T = soil_T[i];
-            tmp_tkfrz = calc_tkfrz(nidx, NULL, cell, soil_con);
+            tmp_tkfrz = calc_tkfrz(total_matric[nidx], NULL);
+            moist[nidx] = SoilWaterRetentionCurve(MOIST_FLAG, nidx, 0.0,
+                                                  total_matric[nidx], 0.0, soil_con);
         }
 
         /* Initialize temperature iteration */
@@ -69,9 +73,10 @@ CalcPhaseChange(energy_bal_struct *energy,
                 xTemp = 0.5 * (tempMin + tempMax);
             }
             if (i < Nsnow) {
-                frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, pack_T[i], 0.0);
+                frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, xTemp, 0.0);
                 theta_liq[i] = theta_moist[i] * frac_liq;
                 theta_ice[i] = theta_moist[i] * (1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
+                ice_trial = theta_ice[i];
             }
             else {
                 /* Calculate equilibrium liquid water content */
@@ -83,8 +88,8 @@ CalcPhaseChange(energy_bal_struct *energy,
             }
 
             /* Calculate energy residual */
-            EnergyRes = -Cs_node[i] * (xTemp - tmp_T)
-                        + CONST_RHOFW * CONST_LATICE * (ice_trial - tmp_ice);
+            EnergyRes = -Cs_node[i] * (xTemp - tmp_T) +
+                         CONST_RHOICE * CONST_LATICE * (ice_trial - tmp_ice);
 
             /* Update temperature bracket */
             if (EnergyRes < 0.0) {
@@ -119,6 +124,10 @@ CalcPhaseChange(energy_bal_struct *energy,
             /* Update temperature */
             xTemp += tempInc;
         }
+        // 迭代失败处理
+        if (iter >= 100) {
+            return (ERROR);
+        }
 
         /* ============================================================
         *     Update final liquid water and ice contents
@@ -144,7 +153,8 @@ CalcPhaseChange(energy_bal_struct *energy,
 
             /* Recalculate matric potential */
             if (liq[nidx] > Wpwp_node[nidx]) {
-                matric[nidx] = SoilWaterRetentionCurve(MATRIC_FLAG, nidx, liq[nidx], 0.0, 0.0, soil_con);
+                matric[nidx] = SoilWaterRetentionCurve(MATRIC_FLAG, nidx, 
+                                                       liq[nidx], 0.0, 0.0, soil_con);
             }
         }
     }

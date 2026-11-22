@@ -39,6 +39,7 @@ runoff(double             step_dt,
     double *dWdE_surf = energy->dWdE_surf;
     double *Ksat_node = soil_con->Ksat_node;
     double *Wsat_node = soil_con->Wsat_node;
+    double *total_matric = cell->total_matric;
     double *soil_porosity = cell->soil_porosity;  // 有效孔隙度
     // 初始化
     size_t Nsoil = cell->Nsoil;
@@ -117,7 +118,7 @@ runoff(double             step_dt,
     double f_m = f_0 * (soil_con->b_dynamic + 1.0);
     double dliq_dWat, dice_dWat;
     for (i = 0; i < Nroot; i++) {
-        double soil_tkfrz = calc_tkfrz(i, NULL, cell, soil_con);
+        double soil_tkfrz = calc_tkfrz(total_matric[i], NULL);
         double dInfilArea_dS1 = -ex * pow(base, ex - 1.0) / top_max_moist;
         if (soil_T[i] < soil_tkfrz) {
             dliq_dWat = 0.0;

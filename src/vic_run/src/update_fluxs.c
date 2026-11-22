@@ -22,7 +22,9 @@ update_fluxes(double             step_dt,
 {
     extern option_struct options;
     int    ErrorFlag;
+    size_t i, nidx;
     size_t Nsnow = snow->Nsnow;
+    size_t Nnode = cell->Nnode; 
 
     /********************************
        Updata surface temperature
@@ -31,6 +33,7 @@ update_fluxes(double             step_dt,
     double pressure = force->pressure;
     double Tfoliage = energy->Tfoliage;
     double frac_h2o = cell->frac_h2o;
+    double *T = energy->T;
     double *soil_T = cell->soil_T;
     double *pack_T = snow->pack_T;
     double h2osfc_T = cell->h2osfc_T;
@@ -46,6 +49,17 @@ update_fluxes(double             step_dt,
             energy->Tgrnd = (1.0 - frac_h2o) * soil_T[0] + frac_h2o * h2osfc_T;
         } else {
             energy->Tgrnd = soil_T[0];
+        }
+    }
+
+    // 更新温度数组
+    for (i = 0; i < Nnode; i++) {
+        if (i < Nsnow) {
+            T[i] = pack_T[i];
+        }
+        else {
+            nidx = i - Nsnow;
+            T[i] = soil_T[nidx];
         }
     }
 

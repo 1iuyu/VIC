@@ -22,6 +22,7 @@ surface_fluxes(double             step_dt,
                veg_lib_struct    *veg_lib)
 {
     extern parameters_struct param;
+    extern option_struct options;
     int    ErrorFlag;
     
     // Structures holding values for current iteration
@@ -29,6 +30,9 @@ surface_fluxes(double             step_dt,
     energy_bal_struct iter_energy;
     veg_var_struct    iter_veg_var;
     snow_data_struct  iter_snow;
+    const double maxTempInc = 10.0; // Maximum temperature increment (K)
+    const double maxPsiInc = 10.0;   // Maximum matric(ψ) increment (m)
+    const double maxSnowLiqInc = 0.05;
     double fScale[MAX_STATES] = {0};
     double xScale[MAX_STATES] = {0};
     double mat_RHS[MAX_STATES] = {0};
@@ -100,11 +104,19 @@ surface_fluxes(double             step_dt,
        Begin iterative solution of surface fluxes
     **************************************************/
     do {
-        // 将当前迭代的结构体值赋给临时结构体，以便在迭代过程中更新
+        // 将当前迭代的结构体值赋给临时结构体
         iter_cell = (*cell);
         iter_energy = (*energy);
         iter_veg_var = (*veg_var);
         iter_snow = (*snow);
+        
+        // 每个新的子时间步都需要重新计算初始残差
+        bool FIRST_RESID = true;
+        bool RESTART_SUB = false;
+
+        iter_energy.energy_flag = false;
+        iter_energy.moist_flag = false;
+        iter = 0;
 
         // 尝试找到一个可接受的步长
         while (!iter_energy.energy_flag || !iter_energy.moist_flag) {
@@ -122,25 +134,27 @@ surface_fluxes(double             step_dt,
             }
 
             /************************************
-              Update energy balance variables
+               Update residual vector
             ************************************/
-            update_fluxes(step_dt, force,
-                          &iter_energy, 
-                          &iter_cell,
-                          &iter_snow, soil_con,
-                          &iter_veg_var, veg_lib);
-            
-            /*******************************************
-                Solve Water Balance Components
-            ********************************************/
-            ErrorFlag = calc_resid_vec(iter_dt, mat_RHS,
-                                       &iter_energy,
-                                       &iter_cell,
-                                       &iter_snow,
-                                       soil_con);
+            if (FIRST_RESID) {
+                update_fluxes(iter_dt, force,
+                             &iter_energy, 
+                             &iter_cell,
+                             &iter_snow, soil_con,
+                             &iter_veg_var, veg_lib);
 
-            if (ErrorFlag == ERROR) {
-                return (ERROR);
+                // 计算残差向量
+                ErrorFlag = calc_resid_vec(iter_dt, mat_RHS,
+                                          &iter_energy,
+                                          &iter_cell,
+                                          &iter_snow,
+                                          soil_con);
+
+                if (ErrorFlag == ERROR) {
+                    return (ERROR);
+                }
+
+                FIRST_RESID = false;
             }
 
             /**********************************************
@@ -198,7 +212,27 @@ surface_fluxes(double             step_dt,
                                      mat_LHS, LAPACK_LDAB, IPIV, mat_RHS, Nstate);
 
             if (info != 0) {
-                return ERROR;
+                return (ERROR);
+            }
+
+            // 限制温度和水量增量
+            for (i = 0, j = 0; i < Nnode; i++, j+=2) {
+                if (i < iter_snow.Nsnow) {
+                    if (fabs(mat_RHS[j]) > maxTempInc) {
+                        mat_RHS[j] = copysign(maxTempInc, mat_RHS[j]);
+                    }
+                    if (fabs(mat_RHS[j+1]) > maxSnowLiqInc) {
+                        mat_RHS[j+1] = copysign(maxSnowLiqInc, mat_RHS[j+1]);
+                    }
+                }
+                else {
+                    if (fabs(mat_RHS[j]) > maxTempInc) {
+                        mat_RHS[j] = copysign(maxTempInc, mat_RHS[j]);
+                    }
+                    if (fabs(mat_RHS[j+1]) > maxPsiInc) {
+                        mat_RHS[j+1] = copysign(maxPsiInc, mat_RHS[j+1]);
+                    }
+                }
             }
 
             // 计算初始斜率
@@ -212,7 +246,9 @@ surface_fluxes(double             step_dt,
                 mat_RHS[i] *= xScale[i];
             }
 
-            /* Refine Newton increment */
+            /**********************************************
+                Physical constraints and line search
+            **********************************************/
             ErrorFlag = physical_constraints(Nstate, iter_dt, 
                                              fOld, slopeInit,
                                              fScale, mat_RHS, 
@@ -223,23 +259,10 @@ surface_fluxes(double             step_dt,
                                              &iter_veg_var, veg_lib);
 
             if (ErrorFlag == ERROR) {
-                if (iter_dt > MAX_SUBDAILY_STEPS_PER_DAY * SEC_PER_DAY) {
-                    // 时间步长减半，重新开始
-                    iter_dt = iter_dt / 2.0;
-                    iter_energy.energy_flag = false;
-                    iter_energy.moist_flag = false;
-                    for (i = 0; i < MAX_SNOWS; i++) {
-                        iter_snow.phase_snow[i] = 0.0;
-                        iter_snow.pack_frze[i] = 0.0;
-                        iter_snow.pack_melt[i] = 0.0;
-                    }
-                    iter = 0;
-                    // 回滚状态至初始值
-                    iter_cell = (*cell);
-                    iter_energy = (*energy);
-                    iter_veg_var = (*veg_var);
-                    iter_snow = (*snow);
-                    continue;
+                if (iter_dt > (SEC_PER_DAY / MAX_SUBDAILY_STEPS_PER_DAY)) {
+                    // 线搜索失败，申请时间步长减半
+                    RESTART_SUB = true;
+                    break;
                 } 
                 else {
                     // 已达到最小时间步长，强制收敛并继续
@@ -248,62 +271,76 @@ surface_fluxes(double             step_dt,
                     break;
                 }
             }
+            else {
+                // 线搜索成功
+                FIRST_RESID = false;
+            }
 
-            double diff_t = 0.0, diff_q = 0.0;
-            double max_energy = 0.0, max_moist = 0.0;
-            // 物理约束能量向量
+            /**********************************************
+                Check convergence
+            **********************************************/
+            double diff_t = 0.0;
+            double diff_q = 0.0;
+            double diff_m = 0.0;
+            double max_energy = 0.0;
+            double max_moist = 0.0;
+            double max_matric = 0.0;
+            // 检查最大变化量
             for (i = 0, j = 0; i < Nnode; i++, j+=2) {
                 if (i < iter_snow.Nsnow) {
                     diff_t = iter_snow.pack_T[i] - mat_state[j];
                     diff_q = iter_snow.theta_moist[i] - mat_state[j+1];
+                    // 记录雪层最大值
+                    max_energy = max(max_energy, fabs(diff_t));
+                    max_moist = max(max_moist, fabs(diff_q));
                 }
                 else {
                     nidx = i - iter_snow.Nsnow;
                     diff_t = iter_cell.soil_T[nidx] - mat_state[j];
-                    diff_q = iter_cell.moist[nidx] - mat_state[j+1];
-                }
-
-                if (fabs(diff_t) > max_energy) {
-                    max_energy = fabs(diff_t);
-                }
-                if (fabs(diff_q) > max_moist) {
-                    max_moist = fabs(diff_q);
+                    diff_m = iter_cell.total_matric[nidx] - mat_state[j+1];
+                    // 记录土层最大值
+                    double psi_scale = fabs(mat_state[j+1]) + param.TOL_A;
+                    max_energy = max(max_energy, fabs(diff_t));
+                    max_matric = max(max_matric, fabs(diff_m) / psi_scale);
                 }
             }
 
-            if (max_energy < 0.01 && max_moist < 0.01) {
+            // 检查是否收敛
+            if (max_energy < 0.01 && max_moist < 0.01 && max_matric < 0.01) {
                 iter_energy.energy_flag = true;
                 iter_energy.moist_flag = true;
             }
 
             iter++;
-            // 迭代控制
+
+            // 迭代次数控制
             if (iter >= param.MAX_ITER_OVER) {
-                if (iter_dt > MAX_SUBDAILY_STEPS_PER_DAY * SEC_PER_DAY) {
-                    // 时间步长减半，重新开始
-                    iter_dt = iter_dt / 2.0;
-                    iter_energy.energy_flag = false;
-                    iter_energy.moist_flag = false;
-                    for (i = 0; i < MAX_SNOWS; i++) {
-                        iter_snow.phase_snow[i] = 0.0;
-                        iter_snow.pack_frze[i] = 0.0;
-                        iter_snow.pack_melt[i] = 0.0;
-                    }
-                    iter = 0;
-                    // 回滚状态至初始值
-                    iter_cell = (*cell);
-                    iter_energy = (*energy);
-                    iter_veg_var = (*veg_var);
-                    iter_snow = (*snow);
-                    continue;
-                } 
+                if (iter_dt > (SEC_PER_DAY / MAX_SUBDAILY_STEPS_PER_DAY)) {
+                    // Newton 迭代超限，申请时间步长减半
+                    RESTART_SUB = true;
+                    break;
+                }
                 else {
                     // 已达到最小时间步长，强制收敛并继续
                     iter_energy.energy_flag = true;
                     iter_energy.moist_flag = true;
+                    if (options.CONTINUEONERROR) {
+                        
+                    }
                     break;
                 }
             }
+        }
+
+        /**********************************************
+            Restart current substep if necessary
+        **********************************************/
+        if (RESTART_SUB) {
+            iter_dt *= 0.5;
+            iter = 0;
+            // 不提交本次失败的试算状态
+            // 直接进入下一轮 do，重新从原始状态初始化
+            continue;         
         }
 
         // Update the original structures with the 
