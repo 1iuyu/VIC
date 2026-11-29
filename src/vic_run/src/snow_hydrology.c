@@ -20,9 +20,8 @@ snow_hydrology(double             step_dt,
                snow_data_struct  *snow,        
                soil_con_struct   *soil_con)
 {
-    extern parameters_struct param;
     /* initialize */
-    size_t i, Nsnow = snow->Nsnow;
+    size_t Nsnow = snow->Nsnow;
     double vapor_grnd = 0.0;
     double snow_sublim = 0.0;
     double snowfrost = 0.0;
@@ -32,15 +31,10 @@ snow_hydrology(double             step_dt,
     double soil_dew = 0.0;
     double soil_sublim = 0.0;
     double soilfrost = 0.0;
-    double snow_density = 0.0;
-    double excess_flux = 0.0;
     double LatentVapGrnd = energy->LatentVapGrnd;
     // 指针赋值
-    double pressure = force->pressure;
-    double snowfall = force->snowf;
     double rainfall = force->rainf;
     double coverage = snow->coverage;          
-    double *dz_snow = snow->dz_snow;
     double *liq = cell->liq;
     double *ice = cell->ice;
     double *moist = cell->moist;
@@ -214,157 +208,16 @@ snow_hydrology(double             step_dt,
     /*******************************
       Snowpack hydrology processes
     *******************************/
-    if (Nsnow == 0) {
-        double old_swq = snow->swq;
-        double snow_accum = (snowfrost - snow_sublim) * step_dt * coverage;
-        double snow_vapor = (snow_dew - snow_evap) * step_dt * coverage;
-        snow->swq += (snow_accum - snow_vapor);
-        if (snow->swq < 0.0) {
-            ice[0] += snow->swq / (dz_soil[0] * MM_PER_M);
-            snow->swq = 0.0;
-            snow->snow_depth = 0.0;
-            snow->coverage = 0.0;
-            snow->snowaccum = 0.0;
-        }
-        else if (snow->swq > 0.0) {
-            double coverage = max(snow->coverage, param.TOL_A);
-            double local_swq = snow->swq / coverage;
-            if (old_swq > 1e-12 && snow->snow_depth > 0.0) {
-                double ratio = snow->swq / old_swq;
-                snow->snow_depth = max(0.0, ratio * snow->snow_depth);
-            }
-            else {
-                snow->snow_depth = local_swq / snow->new_snow_density;
-            }
-            // 用积雪尺度水当量约束雪深对应的密度范围 50–500 kg/m3
-            snow->snow_depth = min(max(snow->snow_depth, snow->swq / 500.0), snow->swq / 50.0);
-        }
-        else {
-            snow->snow_depth = 0.0;
-            snow->coverage = 0.0;
-        }
-        snow->snowaccum += (snowfrost + snow_dew) * step_dt * coverage;
-        snow->snowaccum = max(snow->swq, snow->snowaccum);
-        // soil layer evaporation/deposition
-        double soil_inflow = ((soil_dew - soil_evap) * 
-                             (1.0 - coverage) + rainfall) * step_dt;
-        if (soil_inflow < 0.0) {
-            liq[0] += soil_inflow / (dz_soil[0] * MM_PER_M);
-            cell->soil_inflow = 0.0;
-        }
-        else {
-            cell->soil_inflow = soil_inflow;
-        }
-        ice[0] += (soilfrost - soil_sublim) * step_dt * (1.0 - coverage) * 
-                   CONST_RHOFW / (CONST_RHOICE * dz_soil[0] * MM_PER_M);
-        if (ice[0] < 0.0) {
-            excess_ice[0] += ice[0];
-            ice[0] = 0.0;
-            excess_ice[0] = max(excess_ice[0], 0.0);
-        }
-        // 检查土壤总含水量是否超过饱和，多余的冰转移到 excess_ice
-        if (ice[0] > max(Wsat_node[0] - liq[0], 0.0)) {
-            double ice_excess = ice[0] - max(Wsat_node[0] - liq[0], 0.0);
-            ice[0] -= ice_excess;
-            excess_ice[0] += ice_excess;
-        }
+    snow->snowaccum += (snowfrost + snow_dew) * step_dt * coverage;
+    snow->snowaccum = max(snow->swq, snow->snowaccum);
+    // soil layer evaporation/deposition
+    double soil_inflow = (soil_dew - soil_evap + rainfall) * step_dt * (1.0 - coverage);
+    if (soil_inflow < 0.0) {
+        cell->soil_inflow = 0.0;
     }
-
-    /* for multi-layer (>= 1) snow */
-    if (Nsnow > 0) {
-        // top layer total snow water before sublimation
-        pack_ice[0] += (snowfrost - snow_sublim) * step_dt * coverage;
-        pack_ice[0] = max(pack_ice[0], 0.0);
-        pack_liq[0] += (snow_dew - snow_evap) * step_dt * coverage;
-        pack_liq[0] = max(0.0, pack_liq[0]);
-        snow->snowaccum += (snowfrost + snow_dew) * step_dt * coverage;
-        /* soil layer evaporation/deposition */
-        double soil_inflow = (soil_dew - soil_evap + rainfall) * step_dt * (1.0 - coverage);
-        if (soil_inflow < 0.0) {
-            liq[0] += soil_inflow / (dz_soil[0] * MM_PER_M);
-            cell->soil_inflow = 0.0;
-        }
-        else {
-            if (soil_inflow > 0.0001) {
-                soil_inflow *= step_dt * MM_PER_M;
-                log_warn("Soil inflow is too large: %.4f mm", soil_inflow);
-            }
-            cell->soil_inflow = soil_inflow;
-        }
-        ice[0] += (soilfrost - soil_sublim) * step_dt * (1.0 - coverage) * 
-                    CONST_RHOFW / (CONST_RHOICE * dz_soil[0] * MM_PER_M);
-        if (ice[0] < 0.0) {
-            excess_ice[0] += ice[0];
-            ice[0] = 0.0;
-            excess_ice[0] = max(excess_ice[0], 0.0);
-        }
-        // 检查土壤总含水量是否超过饱和，多余的冰转移到 excess_ice
-        if (ice[0] > max(Wsat_node[0] - liq[0], 0.0)) {
-            double ice_excess = ice[0] - max(Wsat_node[0] - liq[0], 0.0);
-            ice[0] -= ice_excess;
-            excess_ice[0] += ice_excess;
-        }
+    else {
+        cell->soil_inflow = soil_inflow;
     }
-
-    // obtain equilibrium state of snow in glacier region
-    if (snow->swq > param.SNOW_MAX_SURFACE_SWE && Nsnow > 0) {
-        snow_density = pack_ice[0] / (dz_snow[0] * coverage);
-        excess_flux = snow->swq - param.SNOW_MAX_SURFACE_SWE;
-        pack_ice[0] = pack_ice[0] - excess_flux;
-        dz_snow[0] -= excess_flux / snow_density;
-        excess_flux /= step_dt;
-    }
-
-    // snow layer compaction, combination, and division
-    if (Nsnow > 0) {
-        /* snow layer combination */
-        snow_compaction(step_dt, force, snow);
-        /* snow layer combination */
-        snow_combination(dz_soil[0], snow);
-        /* snow layer division */
-        snow_division(snow);
-    }
-
-    // 计算累计厚度和中心位置
-    double cum_depth = 0.0;
-    for (i = 0; i < snow->Nsnow; i++) {
-        cum_depth += snow->dz_snow[i];
-        snow->Zsum_snow[i] = cum_depth;  // 累计厚度到该层底部
-        snow->zc_snow[i] = cum_depth - snow->dz_snow[i] / 2.0;  // 中心位置
-    }
-
-    /* Update SnowDepth and snow mass for multi-layer snow */
-    if (snow->Nsnow > 0) {
-        snow->swq = 0.0;
-        snow->snow_depth = 0.0;
-        for (i = 0; i < snow->Nsnow; i++) {
-            snow->swq += pack_ice[i] + pack_liq[i];
-            snow->snow_depth += dz_snow[i];
-        }
-        snow->snowaccum = max(snow->swq, snow->snowaccum);
-    }
-
-    // update snow quantity
-    if (snow->snow_depth < param.TOL_A || snow->swq < param.TOL_A) {
-        snow->swq = 0.0;
-        snow->snow_depth = 0.0;
-        snow->coverage = 0.0;
-        snow->snowaccum = 0.0;
-    }
-
-    // if snow melt, calculate snow coverage
-    calc_snow_coverage(step_dt, snowfall, cell,
-                       snow, soil_con, SNOW_MELT);
-
-    /* accumulate glacier excessive flow [mm] */
-    snow->glac_excess = excess_flux * step_dt;
-
-    // Update node properties
-    update_nodes(pressure, 
-                 energy,  cell, 
-                 snow, soil_con);
-    snow->last_Nsnow = snow->Nsnow;
-    snow->last_swq = snow->swq;
 
     // === 损失项（正值） ===
     cell->soil_evap = soil_evap;       // 裸土蒸发

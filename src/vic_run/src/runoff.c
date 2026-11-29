@@ -27,20 +27,17 @@ runoff(double             step_dt,
     // 指针赋值 
     double *liq = cell->liq;
     double *ice = cell->ice;
-    double *moist = cell->moist;
     double *soil_T = cell->soil_T;
     double *dz_soil = soil_con->dz_soil;
     double *matric = cell->matric;
     double *dtheta_dT = energy->dtheta_dT;
     double *dwat_dpsi0 = cell->dwat_dpsi0;
     double *Zsum_soil = soil_con->Zsum_soil;
-    double *excess_ice = cell->excess_ice;
     double *dWdQ_surf = energy->dWdQ_surf;
     double *dWdE_surf = energy->dWdE_surf;
     double *Ksat_node = soil_con->Ksat_node;
     double *Wsat_node = soil_con->Wsat_node;
     double *total_matric = cell->total_matric;
-    double *soil_porosity = cell->soil_porosity;  // 有效孔隙度
     // 初始化
     size_t Nsoil = cell->Nsoil;
     size_t Nroot = cell->Nroot;
@@ -54,22 +51,6 @@ runoff(double             step_dt,
        Initialize Variables
     *************************/
     double baseflow = 0.0;
-    // 计算土壤超出水分
-    for (i = 0; i < Nsoil; i++) {
-        soil_porosity[i] = max(0.0, Wsat_node[i] - ice[i]);
-        /** Set Layer Liquid Moisture Content **/
-        if (liq[i] > soil_porosity[i]) {
-            cell->soil_excess += (liq[i] - soil_porosity[i]) * dz_soil[i];
-            liq[i] = soil_porosity[i];
-        }
-        moist[i] = liq[i] + (ice[i] + excess_ice[i]) *
-                         CONST_RHOICE / CONST_RHOFW;
-        // 土壤水分诊断
-        if (moist[i] > Wsat_node[i] + 1.0e-12) {
-            log_err("Soil moisture exceeds saturation: layer = %zu, moist = %.4f, Wsat = %.4f, ",
-                    i, moist[i], Wsat_node[i]);
-        }
-    }
     // 计算土层水量
     for (i = 0; i < Nroot; i++) {
         top_moist += liq[i] * dz_soil[i];
@@ -177,8 +158,7 @@ runoff(double             step_dt,
     /************************************************
       Compute Baseflow and watertable
     ************************************************/
-    baseflow = wrap_compute_zwt(step_dt,
-                                cell, soil_con);
+    baseflow = 0.0;
 
     /** Store tile-wide values **/    
     cell->baseflow = baseflow; // [m/s]
@@ -220,7 +200,8 @@ calc_dynamicVIC(double            inflow, // m
 
     size_t iter = 0;
     double y = 0.5 * inflow; // 初始猜测y
-
+    
+    // 迭代求解蓄满产流和超渗产流
     do {
         // 计算蓄满产流和导数
         calc_sat_runoff(i_0, i_m, y, 
@@ -238,6 +219,7 @@ calc_dynamicVIC(double            inflow, // m
 
         double F_val = y + runoff_infil - inflow;
         double dF_val = 1.0 + dinfil_dy;
+
         // 检查导数是否接近零（避免除零）
         if (fabs(F_val) < param.TOL_A) {
             converged = true;
@@ -313,7 +295,8 @@ calc_dynamicVIC(double            inflow, // m
         if (F_low > 0.0 || F_high < 0.0) {
             log_err("Cannot bracket root in calc_dynamicVIC: "
                     "F_low = %.6f, F_high = %.6f, inflow = %.6f", F_low, F_high, inflow);
-            return (1);
+                    
+            return (ERROR);
         }
 
         for (iter = 0; iter < param.MAX_ITER_MOST; iter++) {

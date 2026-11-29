@@ -164,7 +164,7 @@ calc_Jacob_mat(double             step_dt,
             }
 
             // 下对角项(下层温度对本层温度的导数) dE(i+1)/dT(i)
-            if (i < Nsnow - 1) {
+            if (i < Nsnow) {
                 idx = get_band_idx(j+2, j);
                 mat_LHS[idx] = -fact[i+1] * dEdT_left[i];
             }
@@ -187,7 +187,7 @@ calc_Jacob_mat(double             step_dt,
 
             // 下对角项(下层水量对本层水量的导数) dW(i)/dθ(i+1)
             if (i < Nsnow - 1) {
-                if (theta_ice[i+1] < param.SNOW_MAX_LIQUID_FRAC) {
+                if (theta_ice[i+1] <= param.SNOW_MAX_LIQUID_FRAC) {
                     idx = get_band_idx(j+3, j+1);
                     mat_LHS[idx] = -fact[i+1] * SnowLiq_deriv[i] * SnowLiqFrac;
                 }
@@ -199,7 +199,7 @@ calc_Jacob_mat(double             step_dt,
 
             // 下对角项(下层水量对本层温度的导数) dW(i)/dT(i+1)
             if (i < Nsnow - 1) {
-                if (theta_ice[i+1] < param.SNOW_MAX_LIQUID_FRAC) {
+                if (theta_ice[i+1] <= param.SNOW_MAX_LIQUID_FRAC) {
                     idx = get_band_idx(j+3, j);
                     mat_LHS[idx] = -fact[i+1] * SnowLiq_deriv[i] * dtheta_dT[i];
                 }
@@ -207,6 +207,10 @@ calc_Jacob_mat(double             step_dt,
             // 雪层温度变化对表层土壤入渗通量的影响
             idx = get_band_idx(Nsnow*2+1, j);
             mat_LHS[idx] -= fact[Nsnow] * coverage * infil_area * SnowLiq_deriv[i] * dtheta_dT[i];
+
+            // 雪层水量变化对表层土壤入渗通量的影响
+            idx = get_band_idx(Nsnow*2+1, j+1);
+            mat_LHS[idx] -= fact[Nsnow] * coverage * infil_area * SnowLiq_deriv[i] * SnowLiqFrac;
         }
         else {
             nidx = i - Nsnow;
@@ -214,9 +218,18 @@ calc_Jacob_mat(double             step_dt,
                 if (cell->h2osfc > param.TOL_A || Nsnow > 0) {
                     // 主对角项(本层能量对温度的导数) dE(i)/dT(i)
                     idx = get_band_idx(j, j);
-                    mat_LHS[idx] = (dEdT_left[i] - deriv_soil * (1.0 - coverage)) * fact[i] + Cs_node[i] + CONST_LATICE * 
-                                    CONST_RHOFW * dtheta_dT[i] + dCs_dT[i] * (T[i] - last_T[i]) + (dCm_dT[i] + 
-                                    CONST_LATICE * CONST_RHOFW * dFracLiq_dT[i]) * (moist[nidx] - last_moist[nidx]);
+                    mat_LHS[idx] = (dEdT_left[i] - deriv_soil * (1.0 - coverage) - dEdT_right[i-1] * coverage) * fact[i] + 
+                                 Cs_node[i] + CONST_LATICE * CONST_RHOFW * dtheta_dT[i] + dCs_dT[i] * (T[i] - last_T[i]) + 
+                                (dCm_dT[i] + CONST_LATICE * CONST_RHOFW * dFracLiq_dT[i]) * (moist[nidx] - last_moist[nidx]);
+
+                    // 主对角项(本层能量对基质势的导数) dE(i)/dψ(i)
+                    idx = get_band_idx(j, j+1);
+                    mat_LHS[idx] = Cm_node[i] * dwat_dpsi0[nidx] + dCs_dpsi0[nidx] * (T[i] - last_T[i]) + dCm_dpsi0[nidx] * 
+                                (moist[nidx] - last_moist[nidx]) + fact[i] * (dEdW_left[i] - coverage * dEdW_right[i-1]);
+                    // 如果土层存在冰
+                    if (dtheta_dT[i] > DBL_MIN) {
+                        mat_LHS[idx] -= CONST_LATICE * CONST_RHOFW * dwat_dpsi0[nidx];
+                    }
 
                     // 主对角项(本层水量对基质势的导数) dW(i)/dψ(i)
                     idx = get_band_idx(j+1, j+1);
@@ -233,6 +246,15 @@ calc_Jacob_mat(double             step_dt,
                                     CONST_RHOFW * dtheta_dT[i] + dCs_dT[i] * (T[i] - last_T[i]) + (dCm_dT[i] +
                                     CONST_LATICE * CONST_RHOFW * dFracLiq_dT[i]) * (moist[nidx] - last_moist[nidx]);
 
+                    // 主对角项(本层能量对基质势的导数) dE(i)/dψ(i)
+                    idx = get_band_idx(j, j+1);
+                    mat_LHS[idx] = Cm_node[i] * dwat_dpsi0[nidx] + dCs_dpsi0[nidx] * (T[i] - last_T[i]) + dCm_dpsi0[nidx] * 
+                                  (moist[nidx] - last_moist[nidx]) + fact[i] * dEdW_left[i];
+                    // 如果土层存在冰
+                    if (dtheta_dT[i] > DBL_MIN) {
+                        mat_LHS[idx] -= CONST_LATICE * CONST_RHOFW * dwat_dpsi0[nidx];
+                    }
+
                     // 主对角项(本层水量对基质势的导数) dW(i)/dψ(i)
                     idx = get_band_idx(j+1, j+1);
                     mat_LHS[idx] = fact[i] * dWdQ_left[nidx] + 
@@ -241,15 +263,6 @@ calc_Jacob_mat(double             step_dt,
                     // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
                     idx = get_band_idx(j+1, j);
                     mat_LHS[idx] = fact[i] * (dWdE_left[nidx] - deriv_evap);
-                }
-
-                // 主对角项(本层能量对基质势的导数) dE(i)/dψ(i)
-                idx = get_band_idx(j, j+1);
-                mat_LHS[idx] = Cm_node[i] * dwat_dpsi0[nidx] + dCs_dpsi0[nidx] * (T[i] - last_T[i]) + dCm_dpsi0[nidx] * 
-                              (moist[nidx] - last_moist[nidx]) + fact[i] * dEdW_left[i];
-                // 如果土层存在冰
-                if (dtheta_dT[i] > DBL_MIN) {
-                    mat_LHS[idx] -= CONST_LATICE * CONST_RHOFW * dwat_dpsi0[nidx];
                 }
             }
             else {
@@ -279,7 +292,7 @@ calc_Jacob_mat(double             step_dt,
             }
 
             // 上对角项(上层温度对本层温度的导数) dE(i-1)/dT(i)
-            if (nidx > 0) {
+            if (nidx > 0 || (nidx == 0 && Nsnow > 0)) {
                 idx = get_band_idx(j-2, j);
                 mat_LHS[idx] = fact[i-1] * dEdT_right[i-1];
             }

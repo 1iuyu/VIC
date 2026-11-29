@@ -59,12 +59,10 @@ prepare_full_energy(double             pressure,
     double *dz_snow = snow->dz_snow;
     double *soil_T = cell->soil_T;
     double *matric = cell->matric;
-    double *last_moist = cell->last_moist;
     double *compress = cell->compress;
     double *moist = cell->moist;
     double *dCs_dT = energy->dCs_dT;
     double *dCm_dT = energy->dCm_dT;
-    double *dFracLiq_dT = energy->dFracLiq_dT;
     double *dtheta_dT = energy->dtheta_dT;
     double *dEdW_left = energy->dEdW_left;
     double *dEdW_right = energy->dEdW_right;
@@ -86,6 +84,7 @@ prepare_full_energy(double             pressure,
     double *kappa_node = energy->kappa_node;
     double *kappa_int = energy->kappa_int;
     double *enthalpy = energy->enthalpy;
+    double *last_totmatric = cell->last_totmatric;
     double *dcompress_dpsi = cell->dcompress_dpsi;
     
     // 构造临时节点深度矩阵
@@ -141,8 +140,6 @@ prepare_full_energy(double             pressure,
                             frac_liq) + CONST_RHODAIR * ((frac_liq - 1.0) * (CONST_RHOFW / 
                             CONST_RHOICE) - frac_liq) * CONST_CPDAIR;
             if (pack_T[i] < CONST_TKFRZ) {
-                dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, pack_T[i], 0.0);
-                dtheta_dT[i] = dFracLiq_dT[i] * (theta_ice[i] * CONST_RHOICE / CONST_RHOFW + theta_liq[i]);
                 dCs_dT[i] = (CONST_RHOFW * (-CONST_CPICE + CONST_CPFWICE) + CONST_CPDAIR * 
                             (CONST_RHOFW / CONST_RHOICE - 1.0) * CONST_CPDAIR) * dtheta_dT[i];
                 enthliq = CONST_RHOFW * CONST_CPFWICE * theta_moist[i] * integral;
@@ -151,9 +148,7 @@ prepare_full_energy(double             pressure,
                           (difft - integral) + integral));
             }
             else {
-                dFracLiq_dT[i] = 0.0;
                 dCs_dT[i] = 0.0;
-                dtheta_dT[i] = 0.0;
                 enthliq = CONST_RHOFW * CONST_CPFWICE * theta_moist[i] * difft;
                 enthice = 0.0;
                 enthair = CONST_RHODAIR * CONST_CPDAIR * (1.0 - theta_moist[i]) * difft;
@@ -211,24 +206,17 @@ prepare_full_energy(double             pressure,
         dtheta_dpsi[i] = SoilWaterRetentionCurve(DW_DPSI_FLAG, i, 0.0, 
                                                  matric[i], 0.0, soil_con);
         if (soil_T[i] < soil_tkfrz) {
-            dFracLiq_dT[nidx] = 0.0;
             dFracLiq_dwat = 0.0;
             dFracIce_dwat = dtheta_dpsi[i];
-            dtheta_dT[nidx] = SoilWaterRetentionCurve(DW_DT_FLAG, i, 0.0,
-                                                      matric[i], 0.0, soil_con);
         }
         else {
-            dFracLiq_dT[nidx] = 0.0;
             dFracLiq_dwat = dtheta_dpsi[i];
             dFracIce_dwat = 0.0;
-            dtheta_dT[nidx] = 0.0;
         }
              
         // 计算土壤压缩性
-        double last_totmatric = SoilWaterRetentionCurve(MATRIC_FLAG, i, 
-                                                        last_moist[i], 0.0, 0.0, soil_con);
         soil_compress(liq[i], ice[i], Wsat_node[i], total_matric[i],
-                      last_totmatric, &compress[i], &dcompress_dpsi[i]);
+                      last_totmatric[i], &compress[i], &dcompress_dpsi[i]);
 
         // 土壤节点体积热容
         Cs_node[nidx] = volumetric_heat_capacity(soil_pore[i],

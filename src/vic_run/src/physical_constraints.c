@@ -88,7 +88,7 @@ physical_constraints(size_t             Nstate,
                 nidx = i - Nsnow;
                 // 更新状态变量
                 soil_T[nidx] = mat_state[j] + delt_t;
-                total_matric[nidx] = mat_state[j+1] + delt_q;   
+                total_matric[nidx] = mat_state[j+1] + delt_q;
             }
         }
 
@@ -104,7 +104,7 @@ physical_constraints(size_t             Nstate,
 
         // 计算残差向量
         ErrorFlag = calc_resid_vec(step_dt, residual,
-                                   energy, cell, 
+                                   energy, cell,
                                    snow, soil_con);
 
         if (ErrorFlag == ERROR) {

@@ -322,66 +322,16 @@ wrap_compute_zwt(double             step_dt,
     }
     cell->zwt = zwt;
     cell->storage_aqf = storage_aqf;
-    // 检查是否存在过度饱和的层
-    for (i = Nsoil - 1; i >= 1; i--) {
-        if (liq[i] > soil_porosity[i]) {
-            soil_excess = max(0.0, liq[i] - soil_porosity[i]) * dz_soil[i];
-            liq[i] = min(liq[i], soil_porosity[i]);
-            liq[i-1] += soil_excess / dz_soil[i-1];
-        }
-    }
+
     // 对于第一层，额外检查是否小于MIN_SOILMOIST
     soil_porosity[0] = max(1.0e-4, Wsat_node[0] - ice[0] - MIN_SOILMOIST);
     soil_excess = max(max(0.0, liq[0] - MIN_SOILMOIST) - soil_porosity[0], 0.0) * dz_soil[0];
     liq[0] -= soil_excess / dz_soil[0];
     double sub_excess = soil_excess / step_dt;
-    // 额外检查是否小于MIN_SOILMOIST
-    double soil_loss = 0.0;
-    for (i = 0; i <= Nsoil - 2; i++) {
-        if (liq[i] < MIN_SOILMOIST) {
-            soil_loss = (MIN_SOILMOIST - liq[i]) * dz_soil[i];
-            if (i == zwt_lidx) {
-                zwt += soil_loss / soil_porosity[i];
-            }
-        }
-        else {
-            soil_loss = 0.0;
-        }
-        liq[i] += soil_loss / dz_soil[i];
-        liq[i+1] -= soil_loss / dz_soil[i+1];
-    }
-    lidx = Nsoil - 1;
-    if (liq[lidx] < MIN_SOILMOIST) {
-        soil_loss = (MIN_SOILMOIST - liq[lidx]) * dz_soil[lidx];
-        for (i = Nsoil; i > 0; i--) { // 防止i下溢到SIZE_MAX
-            j = i - 1; // j是当前层的下标
-            mass_liq = max(0.0, (liq[j] - MIN_SOILMOIST) * dz_soil[j]);
-            if (mass_liq >= soil_loss) {
-                liq[lidx] += soil_loss / dz_soil[lidx];
-                liq[j] -= soil_loss / dz_soil[j];
-                soil_loss = 0.0;
-                break;
-            }
-            else {
-                liq[lidx] += mass_liq / dz_soil[lidx];
-                liq[j] -= mass_liq / dz_soil[j];
-                soil_loss -= mass_liq;
-            }
-        }
-        // 如果还不够，从地下水补充
-        if (soil_loss > 0.0) {
-            double draw = min(soil_loss / step_dt, baseflow);
-            liq[lidx] += draw * step_dt / dz_soil[lidx];
-            baseflow -= draw;
-        }
-    }
-    for (i = 0; i < Nsoil; i++) {
-        moist[i] = liq[i] + ice[i] * CONST_RHOICE / CONST_RHOFW;
-    }
+
     // 计算排泄量
     discharge = baseflow + sub_excess;
     cell->soil_excess = soil_excess;
 
     return(discharge);
 }
-

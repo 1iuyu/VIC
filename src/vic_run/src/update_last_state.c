@@ -23,12 +23,12 @@ update_last_state(energy_bal_struct *energy,
     double *last_T = energy->last_T;
     double *ice = cell->ice;
     double *liq = cell->liq;
-    double *matric = cell->matric;
+    double *total_matric = cell->total_matric;
     double *last_ice = cell->last_ice;
     double *last_liq = cell->last_liq;
     double *moist = cell->moist;
     double *last_moist = cell->last_moist;
-    double *last_matric = cell->last_matric;
+    double *last_totmatric = cell->last_totmatric;
     double *theta_ice = snow->theta_ice;
     double *theta_liq = snow->theta_liq;
     double *enthalpy = energy->enthalpy;
@@ -56,7 +56,7 @@ update_last_state(energy_bal_struct *energy,
         last_ice[i] = ice[i];
         last_liq[i] = liq[i];
         last_moist[i] = moist[i];
-        last_matric[i] = matric[i];
+        last_totmatric[i] = total_matric[i];
     }
 
     // Update snow states

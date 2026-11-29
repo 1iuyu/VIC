@@ -54,7 +54,8 @@ initialize_soil(cell_data_struct *cell,
             cell[veg].excess_ice[lidx] = 0.0;
             cell[veg].soil_T[lidx] = 0.0;
             cell[veg].matric[lidx] = 0.0;
-            cell[veg].last_matric[lidx] = 0.0;
+            cell[veg].total_matric[lidx] = 0.0;
+            cell[veg].last_totmatric[lidx] = 0.0;
             cell[veg].soil_imped[lidx] = 0.0;
             cell[veg].conductivity[lidx] = 0.0;
             cell[veg].conduct_int[lidx] = 0.0;

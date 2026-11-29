@@ -179,7 +179,6 @@ generate_default_state(all_vars_struct   *all_vars,
                 else {
                     cell[veg].moist[lidx] = soil_con->Wsat_node[lidx];
                 }
-                cell[veg].liq[lidx] = cell[veg].moist[lidx]; // 将liq初始化为moist
 
                 if (cell[veg].moist[lidx] >
                     soil_con->Wsat_node[lidx]) {
@@ -199,7 +198,9 @@ generate_default_state(all_vars_struct   *all_vars,
             // set soil moisture properties for all soil thermal nodes
             ErrorFlag =
                     distribute_node_moisture_properties(
+                        &energy[veg],
                         &cell[veg],
+                        &snow[veg],
                         soil_con);
                         
             if (ErrorFlag == ERROR) {
@@ -211,7 +212,7 @@ generate_default_state(all_vars_struct   *all_vars,
                 cell[veg].last_ice[i] = cell[veg].ice[i];
                 cell[veg].last_liq[i] = cell[veg].liq[i];
                 cell[veg].last_moist[i] = cell[veg].moist[i];
-                cell[veg].last_matric[i] = cell[veg].matric[i];
+                cell[veg].last_totmatric[i] = cell[veg].total_matric[i];
             }
             band = veg_con[veg].BandIndex;
             double pressure = force[band].pressure;

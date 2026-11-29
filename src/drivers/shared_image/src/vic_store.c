@@ -705,7 +705,7 @@ vic_store(dmy_struct *dmy_state,
             for (i = 0; i < local_domain.ncells_active; i++) {
                 if (m < local_domain.locations[i].nveg &&
                                 k < all_vars[i].cell[m].Nsoil) {
-                    dvar[i] = (double) all_vars[i].cell[m].last_matric[k];
+                    dvar[i] = (double) all_vars[i].cell[m].last_totmatric[k];
                 }
                 else {
                     dvar[i] = nc_state_file.d_fillvalue;

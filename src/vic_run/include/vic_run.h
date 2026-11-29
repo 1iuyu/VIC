@@ -14,7 +14,8 @@ void AdvectedEnergy(force_data_struct *, energy_bal_struct *,
                     cell_data_struct *, veg_var_struct *);
 bool assert_close_double(double x, double y, double rtol, double abs_tol);
 bool assert_close_float(float x, float y, float rtol, float abs_tol);
-void apply_phase_change(double, double, energy_bal_struct *, snow_data_struct *);
+void apply_phase_change(double, double, force_data_struct *, energy_bal_struct *, 
+                        cell_data_struct *, snow_data_struct *, soil_con_struct *);
 void brent_PHS(size_t, double, double, double, double, double, double, double, double, 
                double, double *, double, double, double, double, double, double,
                double, double, double, double, double, double, double, double, double,
@@ -57,14 +58,15 @@ void ci_func_PHS(bool, size_t, double, double, double *, double *, double *, dou
                  double, double, double, double, double, double, double,
                  double, double, double, double, double, double, double,
                  cell_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
-int distribute_node_moisture_properties(cell_data_struct *, soil_con_struct *);
+int distribute_node_moisture_properties(energy_bal_struct *, cell_data_struct *, 
+                                        snow_data_struct *, soil_con_struct *);
 void distribute_snow_state(double, force_data_struct *, snow_data_struct *);
 double devries_weight(double, double, double);
 double devries_weight_dga(double, double, double);
 double d1plc(double, double, double);
 int FrictionVelocity(double, double, double *, double *, double *, double *,
                       double *, double);
-double frozen_soil(size_t, double, double, cell_data_struct *, soil_con_struct *);
+double frozen_soil(size_t, double, double, double *, soil_con_struct *);
 int func_canopy_energy_bal(double, force_data_struct *,
                            energy_bal_struct *, cell_data_struct *, 
                            snow_data_struct *, soil_con_struct *,

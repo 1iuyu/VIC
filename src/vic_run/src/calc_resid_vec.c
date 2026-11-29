@@ -139,7 +139,7 @@ calc_resid_vec(double             step_dt,
                 // 限制侧向流，使该层不会脱饱和
                 lateral_max = liquid_flux[i-1] - liquid_flux[i] +
                         (vapor_flux[nidx-1] - vapor_flux[nidx]) / CONST_RHOFW - transp_sink[i] / CONST_RHOFW -
-                        fact[i] * (liq[i] - last_liq[i] + CONST_RHOICE / CONST_RHOFW * (ice[i] - last_ice[i]));
+                        fact[nidx] * (liq[i] - last_liq[i] + CONST_RHOICE / CONST_RHOFW * (ice[i] - last_ice[i]));
                 
                 if (lateral_max < 0.0) {
                     lateral_max = 0.0;
@@ -183,12 +183,12 @@ calc_resid_vec(double             step_dt,
         flux_snow = (snow->snow_dew + snow->snow_frost - 
                         snow->snow_evap - snow->snow_sublim) / CONST_RHOFW;
         flux_soil = (cell->infiltration + cell->soil_dew + cell->soil_frost - 
-                    cell->soil_evap + cell->soil_sublim) / CONST_RHOFW;
+                    cell->soil_evap - cell->soil_sublim) / CONST_RHOFW;
         flux_grnd = flux_snow * coverage + (1.0 - coverage) * flux_soil;
     }
     else {
         flux_grnd = (cell->infiltration + cell->soil_dew + cell->soil_frost - 
-                    cell->soil_evap + cell->soil_sublim) / CONST_RHOFW;
+                    cell->soil_evap - cell->soil_sublim) / CONST_RHOFW;
         flux_snow = flux_grnd;
         flux_soil = flux_grnd;
     }
@@ -321,7 +321,7 @@ calc_resid_vec(double             step_dt,
             if (Nsnow == 1) {
                 // 能量残差项
                 mat_RHS[j] = enthalpy[i] - last_enthalpy[i] - (grnd_snow - coverage * (trans_right * 
-                            (T[i] - T[i+1]) - CONST_LATSUB * vapor_flux[i])) * fact[i] - ice_term;   // [J/m3]
+                            (T[i] - T[i+1]) - CONST_LATVAP * vapor_flux[i])) * fact[i] - ice_term;   // [J/m3]
                 // 水量残差项
                 mat_RHS[j+1] = (theta_moist[i] - last_thtmoist[i]) - (flux_snow - (liquid_flux[i] + 
                                 vapor_flux[i] / CONST_RHOFW)) * fact[i];

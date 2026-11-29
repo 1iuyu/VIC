@@ -12,19 +12,28 @@
 void
 apply_phase_change(double             iter_dt,
                    double             step_dt,
+                   force_data_struct *force,
                    energy_bal_struct *energy,
-                   snow_data_struct  *snow)
+                   cell_data_struct  *cell,
+                   snow_data_struct  *snow,
+                   soil_con_struct   *soil_con)
 {
+    extern parameters_struct param;
     // Initialize variables
-    size_t i;
+    size_t i, Nsnow = snow->Nsnow;
     double phase_mass;
     double max_freeze;
     double max_melt;
+    double snow_density = 0.0;
+    double excess_flux = 0.0;
     double coverage = snow->coverage;
+    double pressure = force->pressure;
+    double snowfall = force->snowf;
     double *pack_ice = snow->pack_ice;
     double *pack_liq = snow->pack_liq;
     double *dz_snow = snow->dz_snow;
     double *T = energy->T;
+    double *dz_soil = soil_con->dz_soil;
     double *pack_T = snow->pack_T;
     double *snow_porosity = snow->snow_porosity;
     double *theta_ice = snow->theta_ice;
@@ -32,6 +41,66 @@ apply_phase_change(double             iter_dt,
     double *pack_frze = snow->pack_frze;
     double *pack_melt = snow->pack_melt;
     double *phase_snow = snow->phase_snow;
+
+    // obtain equilibrium state of snow in glacier region
+    if (snow->swq > param.SNOW_MAX_SURFACE_SWE && Nsnow > 0) {
+        snow_density = pack_ice[0] / (dz_snow[0] * coverage);
+        excess_flux = snow->swq - param.SNOW_MAX_SURFACE_SWE;
+        pack_ice[0] = pack_ice[0] - excess_flux;
+        dz_snow[0] -= excess_flux / snow_density;
+        excess_flux /= step_dt;
+    }
+
+    // snow layer compaction, combination, and division
+    if (Nsnow > 0) {
+        /* snow layer combination */
+        snow_compaction(step_dt, force, snow);
+        /* snow layer combination */
+        snow_combination(dz_soil[0], snow);
+        /* snow layer division */
+        snow_division(snow);
+    }
+
+    // 计算累计厚度和中心位置
+    double cum_depth = 0.0;
+    for (i = 0; i < snow->Nsnow; i++) {
+        cum_depth += snow->dz_snow[i];
+        snow->Zsum_snow[i] = cum_depth;  // 累计厚度到该层底部
+        snow->zc_snow[i] = cum_depth - snow->dz_snow[i] / 2.0;  // 中心位置
+    }
+
+    /* Update SnowDepth and snow mass for multi-layer snow */
+    if (snow->Nsnow > 0) {
+        snow->swq = 0.0;
+        snow->snow_depth = 0.0;
+        for (i = 0; i < snow->Nsnow; i++) {
+            snow->swq += pack_ice[i] + pack_liq[i];
+            snow->snow_depth += dz_snow[i];
+        }
+        snow->snowaccum = max(snow->swq, snow->snowaccum);
+    }
+
+    // update snow quantity
+    if (snow->snow_depth < param.TOL_A || snow->swq < param.TOL_A) {
+        snow->swq = 0.0;
+        snow->snow_depth = 0.0;
+        snow->coverage = 0.0;
+        snow->snowaccum = 0.0;
+    }
+
+    // if snow melt, calculate snow coverage
+    calc_snow_coverage(step_dt, snowfall, cell,
+                       snow, soil_con, SNOW_MELT);
+
+    /* accumulate glacier excessive flow [mm] */
+    snow->glac_excess = excess_flux * step_dt;
+
+    // Update node properties
+    update_nodes(pressure, 
+                 energy,  cell, 
+                 snow, soil_con);
+    snow->last_Nsnow = snow->Nsnow;
+    snow->last_swq = snow->swq;
 
     for (i = 0; i < snow->Nsnow; i++) {
         // Initialize phase-change fluxes for this snow layer

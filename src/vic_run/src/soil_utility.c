@@ -357,43 +357,83 @@ set_node_parameters(size_t  Nbedrock,
 *           moisture contents.
 ******************************************************************************/
 int
-distribute_node_moisture_properties(cell_data_struct  *cell,
+distribute_node_moisture_properties(energy_bal_struct *energy,
+                                    cell_data_struct  *cell,
+                                    snow_data_struct  *snow,
                                     soil_con_struct   *soil_con)
 {
     extern option_struct     options;
-    size_t i, Nsoil = cell->Nsoil;
-    double equil_liq = 0.0;
+    size_t i, nidx;
+    size_t Nsnow = snow->Nsnow;
+    size_t Nsoil = cell->Nsoil;
     double *moist = cell->moist;
     double *ice = cell->ice;
     double *liq = cell->liq;
     double *soil_T = cell->soil_T;
+    double *pack_T = snow->pack_T;
+    double *theta_ice = snow->theta_ice;
+    double *theta_liq = snow->theta_liq;
+    double *theta_moist = snow->theta_moist;
     double *Wsat_node = soil_con->Wsat_node;
     double *soil_porosity = cell->soil_porosity;
     double *matric = cell->matric;
+    double *dtheta_dT = energy->dtheta_dT;
     double *excess_ice = cell->excess_ice;
     double *total_matric = cell->total_matric;
+    double *dFracLiq_dT = energy->dFracLiq_dT;
 
-    /* node estimates */
+    /* Initialize snow liquid water and ice */
+    for (i = 0; i < Nsnow; i++) {
+        if (pack_T[i] < CONST_TKFRZ) {
+            dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, pack_T[i], 0.0);
+            dtheta_dT[i] = dFracLiq_dT[i] * theta_moist[i];            
+        }
+        else {
+            dtheta_dT[i] = 0.0;
+            dFracLiq_dT[i] = 0.0;            
+        }
+
+        theta_liq[i] = theta_moist[i] *
+                        SnowFreezingCurve(SNOWLIQ_FLAG,
+                                            pack_T[i], 0.0);
+        theta_ice[i] = theta_moist[i] *
+                        (1.0 - theta_liq[i] / theta_moist[i]) *
+                        (CONST_RHOFW / CONST_RHOICE);
+    }
+
+    /* Initialize soil liquid water and ice */
     for (i = 0; i < Nsoil; i++) {
         if (cell->IS_GLAC) {
             ice[i] = 1.0;
+            liq[i] = 0.0;
             moist[i] = 1.0;
             soil_porosity[i] = 0.0;
+            matric[i] = 0.0;
+            excess_ice[i] = 0.0;
+            total_matric[i] = 0.0;
         }
         else {
-            if (soil_T[i] < CONST_TKFRZ) {
+            nidx = i + Nsnow;
+            total_matric[i] = SoilWaterRetentionCurve(MATRIC_FLAG, i, moist[i], 
+                                                      0.0, 0.0, soil_con);
+            double soil_tkfrz = calc_tkfrz(total_matric[i], NULL);
+            if (soil_T[i] < soil_tkfrz) {
+                dFracLiq_dT[nidx] = 0.0;
+                dtheta_dT[nidx] = SoilWaterRetentionCurve(DW_DT_FLAG, i, 0.0,
+                                                          0.0, soil_T[i], soil_con);
                 /* compute moisture and ice contents */
-                equil_liq = frozen_soil(i, CONST_TKFRZ,
+                liq[i] = frozen_soil(i, soil_tkfrz,
                                         soil_T[i], 
-                                        cell,
+                                        moist,
                                         soil_con);
-                liq[i] = equil_liq;
                 ice[i] = (moist[i] - liq[i]) * CONST_RHOFW / CONST_RHOICE;
                 if (ice[i] < 0) {
                     ice[i] = 0;
                 }
             }
             else {
+                dtheta_dT[nidx] = 0.0;
+                dFracLiq_dT[nidx] = 0.0;               
                 liq[i] = moist[i];
                 ice[i] = 0.0;
             }
@@ -410,15 +450,14 @@ distribute_node_moisture_properties(cell_data_struct  *cell,
                 soil_porosity[i] = Wsat_node[i] - ice[i];
                 if (soil_porosity[i] < 0.0) {
                     soil_porosity[i] = 0.0;
-                } 
+                }
             }
             // 计算土壤基质势
             matric[i] = SoilWaterRetentionCurve(MATRIC_FLAG, i, liq[i], 
                                                 0.0, 0.0, soil_con);
-            total_matric[i] = SoilWaterRetentionCurve(MATRIC_FLAG, i, moist[i], 
-                                                      0.0, 0.0, soil_con);
         }
     }
+
     return (0);
 }
 

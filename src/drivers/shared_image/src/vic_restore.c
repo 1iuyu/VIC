@@ -395,7 +395,7 @@ vic_restore(void)
             for (i = 0; i < local_domain.ncells_active; i++) {
                 if (m < local_domain.locations[i].nveg &&
                                 j < all_vars[i].cell[m].Nsoil) {
-                    all_vars[i].cell[m].last_matric[j] = dvar[i];
+                    all_vars[i].cell[m].last_totmatric[j] = dvar[i];
                 }
             }
         }

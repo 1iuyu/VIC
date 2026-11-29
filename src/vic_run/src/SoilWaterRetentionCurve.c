@@ -69,11 +69,11 @@ SoilWaterRetentionCurve(int              flag,
     else if (flag == DW_DPSI_FLAG) {
         /* dθ/dψ */
         double dtheta_dpsi;
-        if (matric < 0.0) {
+        if (matric <= 0.0) {
             double base = fabs(alpha_node[idx] * matric);
             tmp = pow(base, expt_node[idx]);
             dtheta_dpsi = (Wsat_node[idx] - Wpwp_node[idx]) * 
-                        (-mpar_node[idx] * pow(1.0 + tmp, -mpar_node[idx] - 1.0)) *
+                        (mpar_node[idx] * pow(1.0 + tmp, -mpar_node[idx] - 1.0)) *
                         expt_node[idx] * pow(base, expt_node[idx] - 1.0) * alpha_node[idx];
             if (fabs(dtheta_dpsi) < DBL_MIN) {
                 dtheta_dpsi = DBL_MIN;
@@ -88,18 +88,14 @@ SoilWaterRetentionCurve(int              flag,
         /* dψ/dθ */
         if (liq < Wsat_node[idx]) {
             Se = (liq - Wpwp_node[idx]) / (Wsat_node[idx] - Wpwp_node[idx]);
-            if (Se < MIN_SOILMOIST) {
-                Se = MIN_SOILMOIST;
-            }
+            Se = max(MIN_SOILMOIST, Se);
             double y1 = pow(Se, -1.0 / mpar_node[idx]) - 1.0;
             double d1 = (-1.0 / mpar_node[idx]) * pow(Se, -1.0 / mpar_node[idx] - 1.0) / 
                         (Wsat_node[idx] - Wpwp_node[idx]);
-            if (y1 < param.TOL_A) {
-                y1 = param.TOL_A;
-            }
+            y1 = max(param.TOL_B, y1);
             // double y2 = pow(y1, 1.0 / expt_node[idx]);
             double d2 = (1.0 / expt_node[idx]) * pow(y1, 1.0 / expt_node[idx] - 1.0);
-            return d1 * d2 / alpha_node[idx];
+            return -d1 * d2 / alpha_node[idx];
         } 
         else {
             return (0.0);
@@ -118,7 +114,7 @@ SoilWaterRetentionCurve(int              flag,
               (-mpar_node[idx]) * pow(1.0 + pow(base, expt_node[idx]), -mpar_node[idx] - 1.0);
 
         double f_nm = (1.0 - f_x1 * f_x2) * (1.0 - f_x1 * f_x2);
-        double d_nm = (-d_x1 * f_x2 - f_x1 * d_x2) * 2.0 * (1.0 - f_x1 * f_x2);
+        double d_nm = (d_x1 * f_x2 + f_x1 * d_x2) * 2.0 * (1.0 - f_x1 * f_x2);
 
         double f_dm = pow(1.0 + pow(base, expt_node[idx]), mpar_node[idx] / 2.0);
         double d_dm = alpha_node[idx] * expt_node[idx] * pow(base, expt_node[idx] - 1.0) *
@@ -126,19 +122,14 @@ SoilWaterRetentionCurve(int              flag,
                         mpar_node[idx] / 2.0 - 1.0);
 
         double orig_val = Ksat_node[idx] * (f_nm / f_dm);
-        double orig_d = Ksat_node[idx] * (d_nm * f_dm - d_dm * f_nm) / (f_dm * f_dm);
+        double orig_d = Ksat_node[idx] * (d_nm * f_dm + d_dm * f_nm) / (f_dm * f_dm);
 
         if (matric < -param.TOL_A) {
             return orig_d;
         } 
         else {
             double t = (matric + param.TOL_A) / param.TOL_A;
-            if (t < 0.0) {
-                t = 0.0;
-            }
-            if (t > 1.0) {
-                t = 1.0;
-            }
+            t = min(max(0.0, t), 1.0);
             double s = 3.0 * t * t - 2.0 * t * t * t;
             double ds_dpsi = (6.0 * t * (1.0 - t)) / param.TOL_A;
             return orig_d * (1.0 - s) + (Ksat_node[idx] - orig_val) * ds_dpsi;

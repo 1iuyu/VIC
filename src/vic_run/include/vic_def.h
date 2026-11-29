@@ -833,7 +833,7 @@ typedef struct {
     double dCm_dpsi0[MAX_SOILS];       /**< derivatives in heat capacity w.r.t. matric potential (J kg-1) */
     double matric[MAX_SOILS];          /**< soil matric potential [m] */
     double total_matric[MAX_SOILS];    /**< total water matric potential (m) */
-    double last_matric[MAX_SOILS];     /**< last step soil matric potential [m] */
+    double last_totmatric[MAX_SOILS];  /**< last step soil total water matric potential [m] */
 } cell_data_struct;
 
 /******************************************************************************
@@ -846,8 +846,6 @@ typedef struct {
     bool FrozenOver;                   /**< TRUE = frozen canopy present */
     bool energy_flag;                  /**< temperature converge flag */
     bool moist_flag;                   /**< moisture or matric potential converge flag */
-    size_t Esignchg_count;             /**< number of times the iteration residuals change sign */
-    size_t Msignchg_count;             /**< number of times the iteration residuals change sign */
     double AlbedoSat[MAX_SWBANDS];     /**< soil surface albedo at saturation (fraction) */
     double AlbedoDry[MAX_SWBANDS];     /**< soil surface albedo at dry (fraction) */
     double kappa_node[MAX_NODES];      /**< thermal conductivity of the soil thermal nodes (W/m/K) */
