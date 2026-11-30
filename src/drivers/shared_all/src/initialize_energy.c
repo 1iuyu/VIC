@@ -61,10 +61,12 @@ initialize_energy(energy_bal_struct *energy,
         energy[veg].Tsurf = 0.0;
         energy[veg].Tfoliage = 0.0;
         energy[veg].Tstem = 0.0;
-        energy[veg].deriv_evap = 0.0;
-        energy[veg].deriv_snow = 0.0;
-        energy[veg].deriv_soil = 0.0;
-        energy[veg].deriv_terms = 0.0;
+        energy[veg].devap_snow = 0.0;
+        energy[veg].devap_soil = 0.0;
+        energy[veg].devap_terms = 0.0;
+        energy[veg].dEdT_snow = 0.0;
+        energy[veg].dEdT_soil = 0.0;
+        energy[veg].dEdT_terms = 0.0;
         for (i = 0; i < MAX_NODES; i++) {
             energy[veg].Cs_node[i] = 0.0;
             energy[veg].kappa_node[i] = 0.0;

@@ -40,8 +40,6 @@ update_last_state(energy_bal_struct *energy,
     // Set to the default value
     energy->energy_flag = false;
     energy->moist_flag = false;
-    energy->Esignchg_count = 0;
-    energy->Msignchg_count = 0;
     energy->energy_error = 0.0;
     energy->moist_error = 0.0;
     

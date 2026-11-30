@@ -395,8 +395,8 @@ func_canopy_energy_bal(double             step_dt,
     energy->longwave += fcanopy * (LongSubIn - EmissLongGrnd * CONST_STEBOL * 
                                                         pow(Tgrnd, 4.0) - energy->longwave);
     cell->esoil += fcanopy * (air_density * wtgq * deltq - cell->esoil);
-    energy->deriv_evap += fcanopy * (air_density * wtgq * cell->Qair_grnd * 
-                    CONST_G / (CONST_RWV * Tgrnd) / CONST_RHOFW - energy->deriv_evap);
+    energy->devap_terms += fcanopy * (-air_density * wtgq * wtalq * cell->QsdT_grnd / 
+                           CONST_RHOFW - energy->devap_terms);
     
     if (snow->Nsnow > 0) {
         // compute individual sensible heat fluxes
@@ -418,6 +418,10 @@ func_canopy_energy_bal(double             step_dt,
                             pow(pack_T[0], 4.0) - energy->NetLongSnow);
         energy->NetLongSoil += fcanopy * (LongSubIn - param.EMISS_GRND * CONST_STEBOL * 
                             pow(soil_T[0], 4.0) - energy->NetLongSoil);
+        double devap_snow_can = -air_density * wtgq * wtalq * cell->QsdT_snow / CONST_RHOFW;
+        double devap_soil_can = -air_density * wtgq * wtalq * cell->QsdT_soil / CONST_RHOFW;
+        energy->devap_snow += fcanopy * (devap_snow_can - energy->devap_snow);
+        energy->devap_soil += fcanopy * (devap_soil_can - energy->devap_soil);
     }
     else {
         energy->SensibleSnow = energy->sensible;
@@ -426,6 +430,8 @@ func_canopy_energy_bal(double             step_dt,
         energy->LatentSoil = energy->latent;
         energy->NetLongSnow = energy->longwave;
         energy->NetLongSoil = energy->longwave;
+        energy->devap_snow = energy->devap_terms;
+        energy->devap_soil = energy->devap_terms;
     }
 
     // 更新累积的露水 (kg/m2)
@@ -463,25 +469,25 @@ func_canopy_energy_bal(double             step_dt,
     coef_latent = air_density * wtgq * wtalq * qsdT_leaf * energy->LatentVapOver;
     double deriv_sub = -(coef_sensible + coef_latent + 4.0 * 
                         EmissLongSub * CONST_STEBOL * pow(Tgrnd, 3.0));
-    energy->deriv_terms += fcanopy * (deriv_sub - energy->deriv_terms);
+    energy->dEdT_terms += fcanopy * (deriv_sub - energy->dEdT_terms);
     if (snow->Nsnow > 0) {
-        energy->deriv_snow += fcanopy * (-coef_sensible - coef_latent - 4.0 * param.EMISS_SNOW *
-                                CONST_STEBOL * pow(pack_T[0], 3.0) - energy->deriv_snow);
-        energy->deriv_soil += fcanopy * (-coef_sensible - coef_latent - 4.0 * EmissLongSub *
-                                CONST_STEBOL * pow(soil_T[0], 3.0) - energy->deriv_soil);
+        energy->dEdT_snow += fcanopy * (-coef_sensible - coef_latent - 4.0 * param.EMISS_SNOW *
+                                CONST_STEBOL * pow(pack_T[0], 3.0) - energy->dEdT_snow);
+        energy->dEdT_soil += fcanopy * (-coef_sensible - coef_latent - 4.0 * EmissLongSub *
+                                CONST_STEBOL * pow(soil_T[0], 3.0) - energy->dEdT_soil);
     }
     else {
-        energy->deriv_snow = energy->deriv_terms;
-        energy->deriv_soil = energy->deriv_terms;
+        energy->dEdT_snow = energy->dEdT_terms;
+        energy->dEdT_soil = energy->dEdT_terms;
     }
     energy->Tsurf = EmissLongSub * Tfoliage + (1.0 - EmissLongSub) * sqrt(sqrt(pow(Tgrnd, 4.0)));
 
     // If NOFLUX option is set, set derivatives to zero
     if (options.NOFLUX) {
-        energy->deriv_snow = 0.0;
-        energy->deriv_soil = 0.0;
-        energy->deriv_terms = 0.0;
-        energy->deriv_evap = 0.0;
+        energy->dEdT_snow = 0.0;
+        energy->dEdT_soil = 0.0;
+        energy->dEdT_terms = 0.0;
+        energy->devap_terms = 0.0;
     }
 
     return (0);

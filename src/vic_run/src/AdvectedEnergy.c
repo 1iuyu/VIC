@@ -19,41 +19,37 @@ AdvectedEnergy(force_data_struct *force,
     double AdvectOver = 0.0;
     double AdvectGrnd = 0.0;
     double AdvectSub = 0.0;
-    double air_temp = force->air_temp;
+    double wet_bulb = force->wet_bulb;
     double snowfall = force->snowf;
     double rainfall = force->rainf;
     double fcanopy = veg_var->fcanopy;
     double Tgrnd = energy->Tgrnd;
     
-    if (cell->IS_VEG) {
+    if (cell->IS_VEG || cell->IS_URBAN) {
         double fcanopy = veg_var->fcanopy;
         double Tfoliage = energy->Tfoliage;
         double RainThroughFall = veg_var->RainThroughFall;
         double SnowThroughFall = veg_var->SnowThroughFall;
         double RainDrip = veg_var->RainDrip;
         double SnowDrip = veg_var->SnowDrip;
-        double Advectedair2can = 0.0;
-        double Advectedair2grnd = 0.0;
-        double Advectedcan2grnd = 0.0;
+        double air2can = 0.0;
+        double air2grnd = 0.0;
+        double can2grnd = 0.0;
+
         /* Heat advection for liquid rainfall */
-        Advectedair2can = rainfall * fcanopy * 
-                                        (CONST_CPFWICE / MM_PER_M) * (air_temp - Tfoliage);
-        Advectedair2grnd = RainThroughFall * 
-                                        (CONST_CPFWICE / MM_PER_M) * (air_temp - Tgrnd);
-        Advectedcan2grnd = RainDrip * 
-                                        (CONST_CPFWICE / MM_PER_M) * (Tfoliage - Tgrnd);
+        air2can = rainfall * fcanopy * CONST_CPFWICE / MM_PER_M * (wet_bulb - Tfoliage);
+        air2grnd = RainThroughFall * CONST_CPFWICE / MM_PER_M * (wet_bulb - Tgrnd);
+        can2grnd = RainDrip * CONST_CPFWICE / MM_PER_M * (Tfoliage - Tgrnd);
 
         /* Heat advection for snowfall */
-        Advectedair2can += snowfall * fcanopy * 
-                                            (CONST_CPICE / MM_PER_M) * (air_temp - Tfoliage);
-        Advectedair2grnd += SnowThroughFall * 
-                                            (CONST_CPICE / MM_PER_M) * (air_temp - Tgrnd);
-        Advectedcan2grnd += SnowDrip * (CONST_CPICE / MM_PER_M) * (Tfoliage - Tgrnd); //???
+        air2can += snowfall * fcanopy * CONST_CPICE / MM_PER_M * (wet_bulb - Tfoliage);
+        air2grnd += SnowThroughFall * CONST_CPICE / MM_PER_M * (wet_bulb - Tgrnd);
+        can2grnd += SnowDrip * CONST_CPICE / MM_PER_M * (Tfoliage - Tgrnd);
 
         /* net heat advection */
-        AdvectOver = Advectedair2can - Advectedcan2grnd;
-        AdvectGrnd = Advectedair2grnd;
-        AdvectSub = Advectedcan2grnd;
+        AdvectOver = air2can - can2grnd;
+        AdvectGrnd = air2grnd;
+        AdvectSub = can2grnd;
 
         /* adjust for fcanopy */
         if (fcanopy > 0.0 && fcanopy < 1.0) {
@@ -71,9 +67,9 @@ AdvectedEnergy(force_data_struct *force,
     }
     else if (cell->IS_GLAC || cell->IS_WET) {
         /* Heat advection for liquid rainfall */
-        AdvectGrnd = rainfall / MM_PER_M * CONST_CPFWICE * (air_temp - Tgrnd);
+        AdvectGrnd = rainfall / MM_PER_M * CONST_CPFWICE * (wet_bulb - Tgrnd);
         /* Heat advection for snowfall */
-        AdvectGrnd += snowfall / MM_PER_M * CONST_CPICE * (air_temp - Tgrnd);       
+        AdvectGrnd += snowfall / MM_PER_M * CONST_CPICE * (wet_bulb - Tgrnd);       
     }
 
     /* Put some artificial limits here for stability */
@@ -82,7 +78,7 @@ AdvectedEnergy(force_data_struct *force,
     energy->AdvectSub = max(-20.0, min(20.0, AdvectSub));
     if (cell->IS_VEG) {
         energy->advection = fcanopy * energy->AdvectSub + (1.0 - fcanopy) * 
-                            energy->AdvectGrnd + energy->AdvectOver;
+                            energy->AdvectGrnd;
     }
     else {
         energy->advection = energy->AdvectGrnd;

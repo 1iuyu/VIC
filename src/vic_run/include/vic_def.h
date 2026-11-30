@@ -878,10 +878,12 @@ typedef struct {
     double dFracLiq_dT[MAX_NODES];     /**< derivatives in liquid water content w.r.t. temperature */
     double dkappa_dT[MAX_NODES];       /**< derivative in thermal conductivity w.r.t. temperature */
     double dkappa_dwat[MAX_NODES];     /**< derivative in thermal conductivity w.r.t. matric head or volumetric liquid water */
-    double deriv_snow;
-    double deriv_soil;
-    double deriv_terms;                /**< terms in the energy balance that are linear with respect to the surface temperature (W/m^2/K) */
-    double deriv_evap;                 /**< terms in the energy balance that are linear with respect to the surface temperature (W/m^2/K) */
+    double dEdT_snow;
+    double dEdT_soil;
+    double dEdT_terms;                 /**< terms in the energy balance that are linear with respect to the surface temperature (W/m^2/K) */
+    double devap_snow;                 /**< derivative in snow surface evaporation w.r.t. snow top layer temperature */
+    double devap_soil;                 /**< derivative in bare ground soil evaporation w.r.t. soil top layer temperature */
+    double devap_terms;                /**< terms in the energy balance that are linear with respect to the surface temperature (W/m^2/K) */
     double error;                      /**< energy balance error (W/m^2) */
     double energy_error;               
     double moist_error;

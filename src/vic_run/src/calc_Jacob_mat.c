@@ -67,10 +67,12 @@ calc_Jacob_mat(double             step_dt,
     double *last_moist = cell->last_moist;
     double *theta_moist = snow->theta_moist;
     double *last_thtmoist = snow->last_thtmoist;
-    double deriv_snow = energy->deriv_snow;
-    double deriv_soil = energy->deriv_soil;
-    double deriv_terms = energy->deriv_terms;
-    double deriv_evap = energy->deriv_evap;
+    double dEdT_snow = energy->dEdT_snow;
+    double dEdT_soil = energy->dEdT_soil;
+    double dEdT_terms = energy->dEdT_terms;
+    double devap_snow = energy->devap_snow;
+    double devap_soil = energy->devap_soil;
+    double devap_terms = energy->devap_terms;
     double *dcompress_dpsi = cell->dcompress_dpsi;
 
 	/* 计算临时距离节点 */
@@ -120,9 +122,9 @@ calc_Jacob_mat(double             step_dt,
             if (i == 0) {
                 // 主对角项(本层能量对温度的导数) dE(i)/dT(i)
                 idx = get_band_idx(j, j);
-                mat_LHS[idx] = (dEdT_left[i] - deriv_snow) * fact[i] + Cs_node[i] + CONST_LATICE * 
-                                CONST_RHOFW * dtheta_dT[i] + dCs_dT[i] * (T[i] - last_T[i]) + (dCm_dT[i] +
-                                CONST_LATICE * CONST_RHOFW * dFracLiq_dT[i]) * (theta_moist[i] - last_thtmoist[i]);
+                mat_LHS[idx] = (dEdT_left[i] - dEdT_snow) * fact[i] + Cs_node[i] + CONST_LATICE * CONST_RHOFW * 
+                                dtheta_dT[i] + dCs_dT[i] * (T[i] - last_T[i]) + (dCm_dT[i] + CONST_LATICE * 
+                                CONST_RHOFW * dFracLiq_dT[i]) * (theta_moist[i] - last_thtmoist[i]);
 
                 // 主对角项(本层能量对水量的导数) dE(i)/dθ(i)
                 idx = get_band_idx(j, j+1);
@@ -194,8 +196,13 @@ calc_Jacob_mat(double             step_dt,
             }
 
             // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
-            idx = get_band_idx(j+1, j);
-            mat_LHS[idx] = fact[i] * SnowLiq_deriv[i] * dtheta_dT[i];
+            if (i == 0) {
+                mat_LHS[idx] = fact[i] * (SnowLiq_deriv[i] * dtheta_dT[i] - devap_snow);
+            }
+            else {
+                idx = get_band_idx(j+1, j);
+                mat_LHS[idx] = fact[i] * SnowLiq_deriv[i] * dtheta_dT[i];
+            }
 
             // 下对角项(下层水量对本层温度的导数) dW(i)/dT(i+1)
             if (i < Nsnow - 1) {
@@ -218,7 +225,7 @@ calc_Jacob_mat(double             step_dt,
                 if (cell->h2osfc > param.TOL_A || Nsnow > 0) {
                     // 主对角项(本层能量对温度的导数) dE(i)/dT(i)
                     idx = get_band_idx(j, j);
-                    mat_LHS[idx] = (dEdT_left[i] - deriv_soil * (1.0 - coverage) - dEdT_right[i-1] * coverage) * fact[i] + 
+                    mat_LHS[idx] = (dEdT_left[i] - dEdT_soil * (1.0 - coverage) - dEdT_right[i-1] * coverage) * fact[i] + 
                                  Cs_node[i] + CONST_LATICE * CONST_RHOFW * dtheta_dT[i] + dCs_dT[i] * (T[i] - last_T[i]) + 
                                 (dCm_dT[i] + CONST_LATICE * CONST_RHOFW * dFracLiq_dT[i]) * (moist[nidx] - last_moist[nidx]);
 
@@ -237,12 +244,12 @@ calc_Jacob_mat(double             step_dt,
 
                     // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
                     idx = get_band_idx(j+1, j);
-                    mat_LHS[idx] = fact[i] * dWdE_left[nidx];
+                    mat_LHS[idx] = fact[i] * (dWdE_left[nidx] - devap_soil * (1.0 - coverage));
                 }
                 else {
                     // 主对角项(本层能量对温度的导数) dE(i)/dT(i) 
                     idx = get_band_idx(j, j); // 表土层裸露于大气
-                    mat_LHS[idx] = (dEdT_left[i] - deriv_terms) * fact[i] + Cs_node[i] + CONST_LATICE * 
+                    mat_LHS[idx] = (dEdT_left[i] - dEdT_terms) * fact[i] + Cs_node[i] + CONST_LATICE * 
                                     CONST_RHOFW * dtheta_dT[i] + dCs_dT[i] * (T[i] - last_T[i]) + (dCm_dT[i] +
                                     CONST_LATICE * CONST_RHOFW * dFracLiq_dT[i]) * (moist[nidx] - last_moist[nidx]);
 
@@ -262,7 +269,7 @@ calc_Jacob_mat(double             step_dt,
 
                     // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
                     idx = get_band_idx(j+1, j);
-                    mat_LHS[idx] = fact[i] * (dWdE_left[nidx] - deriv_evap);
+                    mat_LHS[idx] = fact[i] * (dWdE_left[nidx] - devap_terms);
                 }
             }
             else {

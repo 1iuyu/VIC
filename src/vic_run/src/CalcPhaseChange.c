@@ -69,7 +69,7 @@ CalcPhaseChange(energy_bal_struct *energy,
         double tempMax = tmp_T + 10.0;
 
         /* ============================================================
-        *     Energy-conserving phase change iteration (SUMMA method)
+        *     Energy-conserving phase change iteration
         * ============================================================ */
         max_iter = ADJUST_TEMP ? 100 : 1;
         for (iter = 0; iter < max_iter; iter++) {

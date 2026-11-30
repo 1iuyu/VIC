@@ -428,3 +428,97 @@ calc_infil_runoff(double  step_dt,
         *runoff_infil = inflow;
     }
 }
+
+/******************************************************************************
+* @brief    Calculate the saturated area and runoff
+******************************************************************************/
+/* double 
+compute_baseflow(
+                 cell_data_struct  *cell,
+                 soil_con_struct   *soil_con,
+    const double *dK_dliq,
+    const double *dK_dice,
+    const double *dliq_dpsi0,
+    const double *dice_dpsi0,
+    const double *dliq_dT,
+    const double *dice_dT,
+    double k_anisotropic,
+    double *mLayerBaseflow,
+    double *dBaseflow_dPsi0,
+    double *dBaseflow_dTk)
+{
+    size_t i;
+    size_t Nsoil = cell->Nsoil;
+    size_t zwt_idx = Nsoil;
+    double baseflow = 0.0;
+    double layer_top;
+    double active_dz;
+    double tan_slope;
+    double length_area;
+    double factor;
+    double zwt = cell->zwt;
+    double slope = soil_con->slope;
+    double cell_area = soil_con->cell_area;
+    double *dz_soil = soil_con->zc_soil;
+    double *Zsum_soil = soil_con->Zsum_soil;
+    double *conductivity = cell->conductivity;
+    for (i = 0; i < Nsoil; i++) {
+        mLayerBaseflow[i] = 0.0;
+        dBaseflow_dPsi0[i] = 0.0;
+        dBaseflow_dTk[i] = 0.0;
+    }
+
+    // 坡度：soil_con->slope 的单位为 degree    
+    tan_slope = tan(slope * CONST_PI / 180.0);
+    tan_slope = max(0.0, tan_slope);
+
+    length_area = 1.0 / sqrt(cell_area);
+
+    // 寻找地下水位所在土层
+    for (i = 0; i < Nsoil; i++) {
+        if (zwt <= Zsum_soil[i]) {
+            zwt_idx = i;
+            break;
+        }
+    }
+
+    // 当前地下水位位于整个土柱以下时，本函数不计算土壤层内的侧向基流。
+    if (zwt_idx == Nsoil) {
+        return 0.0;
+    }
+
+    // 几何及各向异性系数：
+    factor = k_anisotropic * tan_slope * length_area;
+
+    // 从地下水位所在层开始，计算各层侧向排水。
+    for (i = zwt_idx; i < Nsoil; i++) {
+
+        // 当前土层顶部深度
+        layer_top = (i == 0) ? 0.0 : Zsum_soil[i - 1];
+
+        // 地下水位以下的有效土层厚度
+        active_dz = Zsum_soil[i] - max(zwt, layer_top);
+
+        active_dz = max(0.0, min(active_dz, dz_soil[i]));
+
+        if (active_dz <= 0.0) {
+            continue;
+        }
+
+        // 当前层侧向基流
+        mLayerBaseflow[i] = factor * max(0.0, conductivity[i]) * active_dz;
+
+        // 对总基质势的导数：
+        dBaseflow_dPsi0[i] = factor * active_dz * (dK_dliq[i] * dliq_dpsi0[i] +
+                             dK_dice[i] * dice_dpsi0[i]);
+
+        // 对温度的导数：
+        dBaseflow_dTk[i] = factor * active_dz * (dK_dliq[i] * dliq_dT[i] +
+                           dK_dice[i] * dice_dT[i]);
+
+        // 汇总总基流
+        baseflow += mLayerBaseflow[i];
+    }
+
+    return (baseflow);
+} */

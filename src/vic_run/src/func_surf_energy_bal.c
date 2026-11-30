@@ -190,10 +190,9 @@ func_surf_energy_bal(force_data_struct *force,
     energy->sensible = SensibleGrnd;
     energy->latent = VaporGrnd * LatentVapGrnd;
     energy->longwave = EmissLongGrnd * longwave - coef_longwave * pow(Tgrnd, 4.0);
-    energy->deriv_terms = -(coef_sensible + 4.0 * coef_longwave * pow(Tgrnd, 3) +
+    energy->dEdT_terms = -(coef_sensible + 4.0 * coef_longwave * pow(Tgrnd, 3) +
                                     coef_latent * LatentVapGrnd * cell->QsdT_grnd);
-    energy->deriv_evap = -coef_latent * cell->Qair_grnd * CONST_G /
-                                                (CONST_RWV * Tgrnd) / CONST_RHOFW;
+    energy->devap_terms = -coef_latent * cell->QsdT_grnd / CONST_RHOFW;
     // compute sensible and latent heat fluxes individually
     if (snow->Nsnow > 0) {
         energy->NetLongSnow = param.EMISS_SNOW * longwave - param.EMISS_SNOW * 
@@ -204,10 +203,12 @@ func_surf_energy_bal(force_data_struct *force,
         energy->SensibleSoil = -coef_sensible * (thm - soil_T[0]);
         energy->LatentSnow = -coef_latent * (Qair - cell->Qair_snow) * LatentVapGrnd;
         energy->LatentSoil = -coef_latent * (Qair - cell->Qair_soil) * LatentVapGrnd;
-        energy->deriv_snow = -(coef_sensible + 4.0 * param.EMISS_ICE * CONST_STEBOL * pow(pack_T[0], 3) +
-                                     coef_latent * LatentVapGrnd * cell->QsdT_snow);
-        energy->deriv_soil = -(coef_sensible + 4.0 * param.EMISS_GRND * CONST_STEBOL * pow(soil_T[0], 3) +
-                                     coef_latent * LatentVapGrnd * cell->QsdT_soil);
+        energy->dEdT_snow = -(coef_sensible + 4.0 * param.EMISS_SNOW * CONST_STEBOL * 
+                        pow(pack_T[0], 3) + coef_latent * LatentVapGrnd * cell->QsdT_snow);
+        energy->dEdT_soil = -(coef_sensible + 4.0 * param.EMISS_GRND * CONST_STEBOL * 
+                        pow(soil_T[0], 3) + coef_latent * LatentVapGrnd * cell->QsdT_soil);
+        energy->devap_snow = -coef_latent * cell->QsdT_snow / CONST_RHOFW;
+        energy->devap_soil = -coef_latent * cell->QsdT_soil / CONST_RHOFW;
     }
     else {
         energy->NetLongSnow = energy->longwave;
@@ -216,15 +217,17 @@ func_surf_energy_bal(force_data_struct *force,
         energy->SensibleSoil = energy->sensible;
         energy->LatentSnow = energy->latent;
         energy->LatentSoil = energy->latent;
-        energy->deriv_snow = energy->deriv_terms;
-        energy->deriv_soil = energy->deriv_terms;
+        energy->dEdT_snow = energy->dEdT_terms;
+        energy->dEdT_soil = energy->dEdT_terms;
+        energy->devap_snow = energy->devap_terms;
+        energy->devap_soil = energy->devap_terms;
     }
     // If NOFLUX option is set, set derivatives to zero
     if (options.NOFLUX) {
-        energy->deriv_snow = 0.0;
-        energy->deriv_soil = 0.0;
-        energy->deriv_terms = 0.0;
-        energy->deriv_evap = 0.0;
+        energy->dEdT_snow = 0.0;
+        energy->dEdT_soil = 0.0;
+        energy->dEdT_terms = 0.0;
+        energy->devap_terms = 0.0;
     }
 
     return (0);
