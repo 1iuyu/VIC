@@ -13,6 +13,7 @@
 
 #include <float.h>
 #include <math.h>
+#include <complex.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,7 +45,7 @@
 #define MAX_STATES      100    /**< maximum number of state nodes */
 #define MAX_NODES       50     /**< maximum number of nodes */
 #define MAX_FRONTS      3      /**< maximum number of freezing and thawing front depths to store */
-#define MAX_SNOWS       3      /**< maximum number of snowpack layers */
+#define MAX_SNOWS       5      /**< maximum number of snowpack layers */
 #define MAX_SOILS       40     /**< maximum number of soil nodes */
 #define MAX_SWBANDS     2      /**< maximum number of solar radiation wave bands */
 #define MAX_CANOPYS     10     /**< maximum number of canopy layers for radiative transfer */

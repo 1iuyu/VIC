@@ -26,9 +26,8 @@ prepare_full_energy(double             pressure,
     size_t Nnode = cell->Nnode;
     size_t Nsoil = cell->Nsoil;
     double dzp, zdn, zdp, denom, k_int;
-    double enthliq, enthice, enthair;
     double dFracLiq_dwat, dFracIce_dwat;
-    double dice_dT;
+    double dFracIce_dT;
     double tmp_density = 0.0;
     double qsaT = 0.0, qsdT = 0.0;
     double h2osfc = cell->h2osfc;
@@ -60,7 +59,6 @@ prepare_full_energy(double             pressure,
     double *soil_T = cell->soil_T;
     double *matric = cell->matric;
     double *compress = cell->compress;
-    double *moist = cell->moist;
     double *dCs_dT = energy->dCs_dT;
     double *dCm_dT = energy->dCm_dT;
     double *dtheta_dT = energy->dtheta_dT;
@@ -104,9 +102,8 @@ prepare_full_energy(double             pressure,
     // 计算雪的热导率和热容量
     if (Nsnow > 0) {
         for (i = 0; i < Nsnow; i++) {
-            double CP_snow = 92.96 + 7.37 * pack_T[i];
             double air = 1.0 - theta_ice[i] - theta_liq[i];
-            Cs_node[i] = max(param.TOL_A, (pack_ice[i] * CP_snow +
+            Cs_node[i] = max(param.TOL_A, (pack_ice[i] * CONST_CPICE +
                      pack_liq[i] * CONST_CPFWICE) / (dz_snow[i] * coverage));
             if (air > 0.0) {
                 // 显热贡献
@@ -130,41 +127,37 @@ prepare_full_energy(double             pressure,
             double frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, pack_T[i], 0.0);
             double integral = 1.0 / param.SNOW_FRZ_SCALE * atan(param.SNOW_FRZ_SCALE * difft);
             Cm_node[i] = (CONST_RHOFW * CONST_CPICE - CONST_RHODAIR * CONST_CPDAIR * 
-                         (CONST_RHOFW / CONST_RHOICE)) / (difft - integral) + (CONST_RHOFW * 
+                         (CONST_RHOFW / CONST_RHOICE)) * (difft - integral) + (CONST_RHOFW * 
                           CONST_CPFWICE - CONST_RHODAIR * CONST_CPDAIR) * integral;
             dCm_dT[i] = (CONST_RHOFW * CONST_CPICE - CONST_RHODAIR * CONST_CPDAIR * 
                         (CONST_RHOFW / CONST_RHOICE)) * (1.0 - frac_liq) + (CONST_RHOFW *
                          CONST_CPFWICE - CONST_RHODAIR * CONST_CPDAIR) * frac_liq;
             
-            dCs_dtheta[i] = CONST_RHOFW * (-CONST_CPICE * (frac_liq - 1.0) + CONST_RHOFW * 
+            dCs_dtheta[i] = CONST_RHOFW * (-CONST_CPICE * (frac_liq - 1.0) + CONST_CPFWICE * 
                             frac_liq) + CONST_RHODAIR * ((frac_liq - 1.0) * (CONST_RHOFW / 
                             CONST_RHOICE) - frac_liq) * CONST_CPDAIR;
             if (pack_T[i] < CONST_TKFRZ) {
-                dCs_dT[i] = (CONST_RHOFW * (-CONST_CPICE + CONST_CPFWICE) + CONST_CPDAIR * 
+                dCs_dT[i] = (CONST_RHOFW * (-CONST_CPICE + CONST_CPFWICE) + CONST_RHODAIR * 
                             (CONST_RHOFW / CONST_RHOICE - 1.0) * CONST_CPDAIR) * dtheta_dT[i];
-                enthliq = CONST_RHOFW * CONST_CPFWICE * theta_moist[i] * integral;
-                enthice = CONST_RHOFW * CONST_CPICE * theta_moist[i] * (difft - integral);
-                enthair = CONST_RHODAIR * CONST_CPDAIR * (difft - theta_moist[i] * ((CONST_RHOFW / CONST_RHOICE) * 
-                          (difft - integral) + integral));
             }
             else {
                 dCs_dT[i] = 0.0;
-                enthliq = CONST_RHOFW * CONST_CPFWICE * theta_moist[i] * difft;
-                enthice = 0.0;
-                enthair = CONST_RHODAIR * CONST_CPDAIR * (1.0 - theta_moist[i]) * difft;
             }
-            enthalpy[i] = enthliq + enthice + enthair;
+
+            // 计算雪层的焓的温度分量
+            enthalpy[i] = snow_enthalpy(difft, integral, theta_moist[i]);
             enthalpy[i] /= coverage;
+
             // 计算雪的热导率和热容量的偏导数
             tmp_density = (pack_ice[i] + pack_liq[i]) / (dz_snow[i] * coverage);
-            dice_dT = -dtheta_dT[i] * (CONST_RHOFW / CONST_RHOICE);
+            dFracIce_dT = -dtheta_dT[i] * (CONST_RHOFW / CONST_RHOICE);
             dFracIce_dwat = (1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
             kappa_node[i] = CONST_KDAIR + (7.75e-5 * tmp_density + 1.105e-6 * 
                             tmp_density * tmp_density) * (CONST_KICE - CONST_KDAIR);
             dkappa_dwat[i] = (7.75e-5 + 2.0 * 1.105e-6 * theta_ice[i] * CONST_RHOICE) * 
                                (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dFracIce_dwat;
             dkappa_dT[i] = (7.75e-5 + 2.0 * 1.105e-6 * theta_ice[i] * CONST_RHOICE) * 
-                           (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dice_dT;
+                           (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dFracIce_dT;
         }
     }
 
@@ -245,7 +238,6 @@ prepare_full_energy(double             pressure,
 
         // 计算土壤体积热容量的偏导数
         double difft = soil_T[i] - CONST_TKFRZ;
-        double air = max(0.0, soil_pore[i] - liq[i] - ice[i] - excess_ice[i]);
         if (soil_T[i] < soil_tkfrz) {
             dCs_dtheta[nidx] = CONST_RHOICE * CONST_CPICE - CONST_RHODAIR * CONST_CPDAIR; // not used
             Cm_node[nidx] = -CONST_RHODAIR * CONST_CPDAIR * difft + CONST_RHOICE * CONST_CPICE * 
@@ -255,9 +247,6 @@ prepare_full_energy(double             pressure,
             dCm_dpsi0[i] = (-CONST_RHOICE * CONST_CPICE + CONST_RHOFW * CONST_CPFWICE) * dTfrz_dpsi0;
             dCs_dpsi0[i] = (CONST_RHOICE * CONST_CPICE - CONST_RHODAIR * CONST_CPDAIR) * dwat_dpsi0[i];
             dCs_dT[nidx] = (-CONST_RHOICE * CONST_CPICE + CONST_RHOFW * CONST_CPFWICE) * dtheta_dT[nidx];
-            enthliq = CONST_RHOFW * CONST_CPFWICE * liq[i] * difft;
-            enthice = CONST_RHOICE * CONST_CPICE * ice[i] * difft;
-            enthair = CONST_RHODAIR * CONST_CPDAIR * air * difft;
         }
         else {
             dCs_dtheta[nidx] = CONST_RHOFW * CONST_CPFWICE - CONST_RHODAIR * CONST_CPDAIR; // not used
@@ -266,14 +255,10 @@ prepare_full_energy(double             pressure,
             dCm_dpsi0[i] = 0.0;
             dCs_dpsi0[i] = (CONST_RHOFW * CONST_CPFWICE - CONST_RHODAIR * CONST_CPDAIR) * dwat_dpsi0[i];
             dCs_dT[nidx] = 0.0;
-            enthliq = CONST_RHOFW * CONST_CPFWICE * moist[i] * difft;
-            enthice = 0.0;
-            enthair = CONST_RHODAIR * CONST_CPDAIR * air * difft;
         }
-        double enthsoil = (2800.0 * vol_gravel[i] * CONST_CPGRAVEL +
-                           2710.0 * (vol_sand[i] + vol_silt[i] + vol_clay[i]) * CONST_CPMINE +
-                           1300.0 * vol_organic[i] * CONST_CPORGANIC) * difft;
-        enthalpy[nidx] = enthliq + enthice + enthair + enthsoil;
+
+        // 计算土层的焓的温度分量
+        enthalpy[nidx] = soil_enthalpy(i, soil_tkfrz, cell, soil_con);
     }
 
     // 计算界面热导率（调和平均）
@@ -354,13 +339,14 @@ prepare_full_energy(double             pressure,
             kappa_int[i] = k_int / dzp;
         }
         else {
-            /* 下边界：热导等于最下层节点的热导 */
-            kappa_int[Nnode-1] = kappa_node[Nnode-1];
-            dTKdW_right = dkappa_dwat[Nnode-1];
-            dTKdW_left  = 0.0;   /* 下边界无上方节点，置零或缺失值 */
-            dTKdE_right = dkappa_dT[Nnode-1];
+            // 底部零通量边界
+            kappa_int[Nnode-1] = 0.0;
+            dTKdW_right = 0.0;
+            dTKdW_left  = 0.0;
+            dTKdE_right = 0.0;
             dTKdE_left  = 0.0;
         }
+
         // 计算在层间界面处相对于上层和下层状态的通量导数
         if (i < Nnode - 1) {
             dEdW_left[i]  = -dTKdW_left * (T[i+1] - T[i]) / dzp;

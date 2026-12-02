@@ -360,7 +360,7 @@ calc_resid_vec(double             step_dt,
                 trans_right = kappa_int[i] + EPSLON[nidx] * adv_right;
             } 
             else {
-                trans_right = kappa_int[i]; // bottom boundary
+                trans_right = kappa_int[i]; // 底部零通量边界
             }
             // 上一层的水分通量和冰量对热输送的影响
             if (nidx == 0 && Nsnow == 0) {

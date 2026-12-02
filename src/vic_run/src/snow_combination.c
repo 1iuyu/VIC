@@ -17,7 +17,7 @@ snow_combination(double             dz_soil,
 {
     /* initialize */
     static const double dz_snow_min[MAX_SNOWS] = {
-        0.025, 0.025, 0.1
+        0.025, 0.025, 0.1, 0.25, 0.5
     };
     size_t i, j;
     size_t lidx;
@@ -35,7 +35,7 @@ snow_combination(double             dz_soil,
 
     i = 0;
     while (i < snow->Nsnow) {
-        if (pack_ice[i] < 0.1) {
+        if (pack_ice[i] <= 0.1) {
             // 如果是顶层（i == 0），将下层合并到顶层
             if (i == 0) {
                 if (snow->Nsnow > 1) {
@@ -51,10 +51,10 @@ snow_combination(double             dz_soil,
                     
                     // 将下面所有层向上移动
                     for (j = i+1; j < snow->Nsnow - 1; j++) {
-                        pack_T[j] = pack_T[j + 1];
-                        pack_liq[j] = pack_liq[j + 1];
-                        pack_ice[j] = pack_ice[j + 1];
-                        dz_snow[j] = dz_snow[j + 1];
+                        pack_T[j] = pack_T[j+1];
+                        pack_liq[j] = pack_liq[j+1];
+                        pack_ice[j] = pack_ice[j+1];
+                        dz_snow[j] = dz_snow[j+1];
                     }
                     
                     // 清空最后一个元素

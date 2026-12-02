@@ -343,3 +343,34 @@ new_snow_radius(double air_temp)
 
     return(new_snow_radius);
 }
+
+/******************************************************************************
+* @brief    This subroutine computes the temperature component of snow layer
+*           enthalpy (J m-3).
+******************************************************************************/
+double
+snow_enthalpy(double  difft,
+              double  integral,
+              double  theta_moist)
+{
+    // 初始化
+    double enthTemp = 0.0;
+    double enthliq, enthice, enthair;
+
+    if (difft >= 0.0) {
+        enthliq = CONST_RHOFW * CONST_CPFWICE * theta_moist * difft;
+        enthice = 0.0;
+        enthair = CONST_RHODAIR * CONST_CPDAIR * (1.0 - theta_moist) * difft;
+    }
+    else {
+        enthliq  = CONST_RHOFW * CONST_CPFWICE * theta_moist * integral;
+        enthice  = CONST_RHOFW * CONST_CPICE * theta_moist * (difft - integral);
+        enthair  = CONST_RHODAIR * CONST_CPDAIR *
+                   (difft - theta_moist * ((CONST_RHOFW / CONST_RHOICE) *
+                   (difft - integral) + integral));
+    }
+
+    enthTemp = enthliq + enthice + enthair;
+
+    return (enthTemp);
+}

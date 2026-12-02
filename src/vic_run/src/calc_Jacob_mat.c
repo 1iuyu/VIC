@@ -33,9 +33,14 @@ calc_Jacob_mat(double             step_dt,
     double infil_area = cell->ainfil;
     double zc_node[MAX_SNOWS+1] = {0};
     double fact[MAX_NODES] = {0};
+    double dEdT_snow = energy->dEdT_snow;
+    double dEdT_soil = energy->dEdT_soil;
+    double dEdT_terms = energy->dEdT_terms;
+    double devap_snow = energy->devap_snow;
+    double devap_soil = energy->devap_soil;
+    double devap_terms = energy->devap_terms;
 	double *T = energy->T;
     double *last_T = energy->last_T;
-    double *dFracLiq_dT = energy->dFracLiq_dT;
     double *dCs_dT = energy->dCs_dT;
     double *dCm_dT = energy->dCm_dT;
 	double *dz_soil = soil_con->dz_soil;
@@ -67,12 +72,7 @@ calc_Jacob_mat(double             step_dt,
     double *last_moist = cell->last_moist;
     double *theta_moist = snow->theta_moist;
     double *last_thtmoist = snow->last_thtmoist;
-    double dEdT_snow = energy->dEdT_snow;
-    double dEdT_soil = energy->dEdT_soil;
-    double dEdT_terms = energy->dEdT_terms;
-    double devap_snow = energy->devap_snow;
-    double devap_soil = energy->devap_soil;
-    double devap_terms = energy->devap_terms;
+    double *dFracLiq_dT = energy->dFracLiq_dT;
     double *dcompress_dpsi = cell->dcompress_dpsi;
 
 	/* 计算临时距离节点 */

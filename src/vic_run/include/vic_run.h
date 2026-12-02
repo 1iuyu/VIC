@@ -83,6 +83,10 @@ void get_qflx(bool, double, double, double, double, double, double,
 void getvegwp(double *, double, double *, double *, double, double, 
               double *, double, double, double, cell_data_struct *, 
               soil_con_struct *, veg_var_struct *, veg_lib_struct *);
+double complex gauss_hyp(double complex a, double complex b,
+                         double complex c, double complex z);
+double gauss_hyp_wrapper(double a_real, double b_real,
+                         double c_real, double z_real);
 void hybrid_PHS(size_t, double *, double *, double *, double *, double *,
                 double, double, double, double, double, double,
                 double, double, double, double, double, double, double,
@@ -108,7 +112,6 @@ double piecewise_linear_interp(size_t, double *, double *, double);
 int runoff(double, double, energy_bal_struct *, cell_data_struct *, soil_con_struct *);
 void set_node_parameters(size_t, double *, double *, double *, double *);
 void snow_albedo(double, snow_data_struct *, energy_bal_struct *);
-double snow_density(snow_data_struct *, double, double, double, double);
 int snow_hydrology(double, force_data_struct *, energy_bal_struct *, 
                    cell_data_struct *, snow_data_struct *, soil_con_struct *);
 int snow_intercept(double, double, force_data_struct *, energy_bal_struct *, 
@@ -119,11 +122,12 @@ int snow_SNICAR(size_t, double, energy_bal_struct *, cell_data_struct *, snow_da
 void snow_combination(double, snow_data_struct *);
 void snow_compaction(double, force_data_struct *, snow_data_struct *);
 void snow_division(snow_data_struct *);
+double snow_enthalpy(double, double, double);
 double SnowFreezingCurve(int, double, double);
-double snow_curve_deriv(double, double, double, double);
 double soil_conductivity(double, double, double, double, double, double,
                          double, double, double, double, double, double *, double *);
 int soil_compress(double, double, double, double, double, double *, double *);
+double soil_enthalpy(size_t, double, cell_data_struct *, soil_con_struct *);
 void soil_hydraulic_conductivity(energy_bal_struct *, cell_data_struct *, snow_data_struct *,
                                  soil_con_struct *);
 int surface_albedo(double, force_data_struct *, energy_bal_struct *, 
@@ -158,7 +162,6 @@ int vic_run(all_vars_struct *, global_param_struct *, soil_con_struct *,
             veg_con_struct *, veg_lib_struct *);
 double volumetric_heat_capacity(double, double, double, double, double, double,
                                 double, double, double, double, double, double);
-double water_curve_deriv(size_t, cell_data_struct *, soil_con_struct *);
 void wet_bulb_Qsat(double, double, double *, double *, double *, double *);
 double wrap_compute_zwt(double, cell_data_struct *, soil_con_struct *);
 

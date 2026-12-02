@@ -575,3 +575,82 @@ soil_compress(double  liq,
 
     return (0);
 }
+
+/******************************************************************************
+* @brief    This subroutine computes the temperature component of soil layer
+*           enthalpy (J m-3) using the hypergeometric-function formulation.
+******************************************************************************/
+double
+soil_enthalpy(size_t            nidx,
+              double            Tfrz,
+              cell_data_struct *cell,
+              soil_con_struct  *soil_con)
+{
+    // 定义常数
+    double int_unf, int_frzlow, int_frzupp;
+    double arg, gauss_hg_T, xConst, psiLiq;
+    double enthTemp = 0.0;
+    double enthliq, enthice;
+    double liq = cell->liq[nidx];
+    double ice = cell->ice[nidx];
+    double excess_ice = cell->excess_ice[nidx];
+    double soil_T = cell->soil_T[nidx];
+    double moist = cell->moist[nidx];
+    double matric = cell->matric[nidx];
+    double difft = soil_T - CONST_TKFRZ;
+    double diff0 = Tfrz - CONST_TKFRZ;
+    double Wsat_node = soil_con->Wsat_node[nidx];
+    double Wpwp_node = soil_con->Wpwp_node[nidx];
+    double expt_node = soil_con->expt_node[nidx];
+    double mpar_node = soil_con->mpar_node[nidx];
+    double alpha_node = soil_con->alpha_node[nidx];
+    double soil_pore = soil_con->soil_pore[nidx];
+    double vol_sand = soil_con->vol_sand[nidx];
+    double vol_silt = soil_con->vol_silt[nidx];
+    double vol_clay = soil_con->vol_clay[nidx];
+    double vol_organic = soil_con->vol_organic[nidx];
+    double vol_gravel = soil_con->vol_gravel[nidx];
+
+    // 未冻结条件下的焓值
+    if (soil_T >= Tfrz) {
+        enthliq = CONST_RHOFW * CONST_CPFWICE * moist * difft;
+        enthice = 0.0;
+    }
+    else {
+        int_unf = diff0 * moist;
+        /* lower limit of integral: from Tfreeze to Tcrit */
+        if (diff0 < 0.0) {
+            arg = pow(alpha_node * fabs(matric), expt_node);
+            gauss_hg_T = gauss_hyp_wrapper(mpar_node, 1.0 / expt_node,
+                                           1.0 + 1.0 / expt_node, -arg);
+            int_frzlow = diff0 * ((Wsat_node - Wpwp_node) * gauss_hg_T + Wpwp_node);
+        }
+        else {
+            int_frzlow = 0.0;
+        }
+
+        /* upper limit of integral: from Tfreeze to T */
+        xConst = CONST_LATICE / (CONST_G * CONST_TKFRZ); /* m K-1 */
+        psiLiq = xConst * difft;
+        arg = pow(alpha_node * fabs(psiLiq), expt_node);
+        gauss_hg_T = gauss_hyp_wrapper(mpar_node, 1.0 / expt_node,
+                                       1.0 + 1.0 / expt_node, -arg);
+        int_frzupp = difft * ((Wsat_node - Wpwp_node) * gauss_hg_T + Wpwp_node);
+
+        enthliq = CONST_RHOFW * CONST_CPFWICE *
+                  (int_unf + int_frzupp - int_frzlow);
+        enthice = CONST_RHOICE * CONST_CPICE *
+                  (moist * difft - (int_unf + int_frzupp - int_frzlow));
+    }
+    // 土壤固体组分的焓值
+    double enthsoil = (2800.0 * vol_gravel * CONST_CPGRAVEL +
+                       2710.0 * (vol_sand + vol_silt + vol_clay) * CONST_CPMINE +
+                       1300.0 * vol_organic * CONST_CPORGANIC) * difft;
+    // 空气组分的焓值
+    double air = max(0.0, soil_pore - liq - ice - excess_ice);    
+    double enthair = CONST_RHODAIR * CONST_CPDAIR * air * difft;
+
+    enthTemp = enthliq + enthice + enthsoil + enthair;
+
+    return (enthTemp);
+}

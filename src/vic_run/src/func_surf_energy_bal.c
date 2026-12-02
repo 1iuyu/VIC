@@ -19,6 +19,7 @@ func_surf_energy_bal(force_data_struct *force,
 {
     extern parameters_struct param;
     extern option_struct options;
+
     /***************
       MAIN ROUTINE
     ***************/
@@ -51,6 +52,7 @@ func_surf_energy_bal(force_data_struct *force,
     double temp_profile = 0.;
     double L_disp = 0.0;  // Monin-Obukhov长度
     size_t moz_signchg_count = 0;
+
     /* 计算地表比湿 */
     ErrorFlag = calc_surf_humidity(pressure, 
                                    Qair, Tgrnd, 
@@ -58,6 +60,7 @@ func_surf_energy_bal(force_data_struct *force,
     if (ErrorFlag == ERROR) {
         return (ERROR);
     }
+
     // 初始设置参考高度
     ref_height[0] = param.REF_HEIGHT_WIND + Z0m_grnd[0] + displacement[0]; // 动量
     ref_height[1] = param.REF_HEIGHT + Z0m_grnd[1] + displacement[0];  // 感热
@@ -67,6 +70,7 @@ func_surf_energy_bal(force_data_struct *force,
     double dqh = Qair - cell->Qair_grnd;  // 比湿差
     double dthv = dth * (1 + 0.61 * Qair) + 0.61 * dqh * theta_pot;  // 虚位温差
     double zL_grnd = ref_height[0];
+
     /* Initialize Obukhov length scale */
     L_disp = initialize_MOST(wind, dthv,
                              zL_grnd,
@@ -104,6 +108,7 @@ func_surf_energy_bal(force_data_struct *force,
         else {
             log_err("Unknown AERO_RESIST option");
         }
+        
         // 假设潜热和感热的粗糙度长度相同
         Z0m_grnd[2] = Z0m_grnd[1];
         // 更新参考高度
@@ -121,6 +126,7 @@ func_surf_energy_bal(force_data_struct *force,
             corr_wind = sqrt(wind * wind + wstar * wstar);
         }
         L_disp = zL_grnd / zeta;
+        
         // 检查L_disp的符号变化以判断MOST迭代是否收敛
         if (last_Ldisp * L_disp < 0.0) {
             moz_signchg_count++;
