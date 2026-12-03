@@ -119,13 +119,15 @@ int snow_intercept(double, double, force_data_struct *, energy_bal_struct *,
 int snow_aging(double, double, double, energy_bal_struct *, cell_data_struct *, 
                snow_data_struct *, soil_con_struct *);
 int snow_SNICAR(size_t, double, energy_bal_struct *, cell_data_struct *, snow_data_struct *);
-void snow_combination(double, snow_data_struct *);
+void snow_combination(snow_data_struct *);
 void snow_compaction(double, force_data_struct *, snow_data_struct *);
 void snow_division(snow_data_struct *);
 double snow_enthalpy(double, double, double);
 double SnowFreezingCurve(int, double, double);
 double soil_conductivity(double, double, double, double, double, double,
-                         double, double, double, double, double, double *, double *);
+                         double, double, double, double, double *, double *);
+int soil_conductivity_init(double, double, double, double, double, double, double,
+                           double *, double *, double *, double *, double *, double *);
 int soil_compress(double, double, double, double, double, double *, double *);
 double soil_enthalpy(size_t, double, cell_data_struct *, soil_con_struct *);
 void soil_hydraulic_conductivity(energy_bal_struct *, cell_data_struct *, snow_data_struct *,
@@ -160,8 +162,8 @@ void update_snow_fluxes(double *, double *, double *, double *,
 void update_last_state(energy_bal_struct *, cell_data_struct *, snow_data_struct *);
 int vic_run(all_vars_struct *, global_param_struct *, soil_con_struct *,
             veg_con_struct *, veg_lib_struct *);
-double volumetric_heat_capacity(double, double, double, double, double, double,
-                                double, double, double, double, double, double);
+double volumetric_heat_capacity(double, double, double, double,
+                                double, double, double, double);
 void wet_bulb_Qsat(double, double, double *, double *, double *, double *);
 double wrap_compute_zwt(double, cell_data_struct *, soil_con_struct *);
 

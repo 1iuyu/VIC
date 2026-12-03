@@ -33,7 +33,6 @@ apply_phase_change(double             iter_dt,
     double *pack_liq = snow->pack_liq;
     double *dz_snow = snow->dz_snow;
     double *T = energy->T;
-    double *dz_soil = soil_con->dz_soil;
     double *pack_T = snow->pack_T;
     double *snow_porosity = snow->snow_porosity;
     double *theta_ice = snow->theta_ice;
@@ -56,7 +55,7 @@ apply_phase_change(double             iter_dt,
         /* snow layer combination */
         snow_compaction(step_dt, force, snow);
         /* snow layer combination */
-        snow_combination(dz_soil[0], snow);
+        snow_combination(snow);
         /* snow layer division */
         snow_division(snow);
     }

@@ -1,14 +1,14 @@
 /******************************************************************************
  * @section DESCRIPTION
  *
- * Calculate the aerodynamic resistances.
+ * Calculate the active layer of permafrost and the depth of freeze-thaw cycles
  *****************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate the aerodynamic resistance for each vegetation layer,
- *           based on Monin-Obukhov (M-O) Similarity Theory (MOST).
+ * @brief    Calculate the active layer of permafrost and the depth of 
+ *           freeze-thaw cycles.
  *****************************************************************************/
 void
 ActiveLayer(cell_data_struct  *cell,

@@ -545,6 +545,7 @@ typedef struct {
     double capil_drive;               /**< mean capilary drive (m) for dynamic VIC runoff */
     double coszen;                    /**< cosine of the solar zenith angle */
     double clay_node[MAX_SOILS];      /**< clay content of soil (fraction of mineral soil volume) */
+    double Cs_soil[MAX_SOILS];        /**< specific heat of soil (J/(kg·K)) */
     double depth[MAX_LAYERS];         /**< thickness of each soil moisture layer (m) */
     double daylen;                    /**< day length in seconds */
     double dz_soil[MAX_SOILS];        /**< thermal node thickness (m) */
@@ -557,12 +558,18 @@ typedef struct {
     double silt_node[MAX_SOILS];      /**< silt content of soil (fraction of mineral soil volume) */
     double lpar_node[MAX_SOILS];      /**< unsaturated hydraulic conductivity exponent in van Genuchten eqn. */
     double mpar_node[MAX_SOILS];      /**< unsaturated hydraulic conductivity exponent in van Genuchten eqn. */
-    double soil_pore[MAX_SOILS];      /**< volumetric pore space of the soil */
-    double vol_sand[MAX_SOILS];       /**< volumetric fraction of sand */
-    double vol_silt[MAX_SOILS];       /**< volumetric fraction of silt */
-    double vol_clay[MAX_SOILS];       /**< volumetric fraction of clay */
-    double vol_organic[MAX_SOILS];    /**< volumetric fraction of organic matter */
-    double vol_gravel[MAX_SOILS];     /**< volumetric fraction of gravels */
+    double soil_pore[MAX_SOILS];      /**< volumetric pore space of the soil [-] */
+    double vol_sand[MAX_SOILS];       /**< volumetric fraction of sand [-] */
+    double vol_silt[MAX_SOILS];       /**< volumetric fraction of silt [-] */
+    double vol_clay[MAX_SOILS];       /**< volumetric fraction of clay [-] */
+    double vol_organic[MAX_SOILS];    /**< volumetric fraction of organic matter [-] */
+    double vol_gravel[MAX_SOILS];     /**< volumetric fraction of gravels [-] */
+    double wet_soilnum[MAX_SOILS];    /**< Solid contribution number of the wet formula in soil thermal conductivity */
+    double wet_soilden[MAX_SOILS];    /**< Solid contribution denominator of the wet formula in soil thermal conductivity */
+    double dry_soilnum[MAX_SOILS];    /**< Solid contribution number of the dry formula in soil thermal conductivity */
+    double dry_soilden[MAX_SOILS];    /**< Solid contribution denominator of the dry formula in soil thermal conductivity */
+    double TK_VLMT[MAX_SOILS];
+    double TK_Wairdry[MAX_SOILS];     /**< Weight of dry air in soil thermal conductivity */
     double *BandElev;                 /**< Elevation of each snow elevation band */
     double *AreaFract;                /**< Fraction of grid cell included in each snow elevation band */
     double *Pfactor;                  /**< Change in Precipitation due to elevation (fract) in each snow elevation band */

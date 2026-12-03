@@ -232,59 +232,57 @@ distribute_snow_state(double             step_dt,
     double *last_snowfrac = snow->last_snowfrac;
     double *last_thtmoist = snow->last_thtmoist;
 
+    // 根据雪深确定雪层数及各层厚度
     if (snow_depth < 0.025) {
         snow->Nsnow = 0;
     }
-    else if (snow_depth >= 0.025 && snow_depth < 0.05) {
+    else if (snow_depth < 0.05) {
         snow->Nsnow = 1;
         dz_snow[0] = snow_depth;
-        zc_snow[0] = dz_snow[0] / 2.0;
-        Zsum_snow[0] = dz_snow[0];
-        pack_T[0] = min(air_temp, CONST_TKFRZ);   // K
-        pack_ice[0] = swq;
-        pack_liq[0] = 0.0;
     }
-    else if (snow_depth >= 0.05 && snow_depth < 0.20) {
+    else if (snow_depth < 0.20) {
         snow->Nsnow = 2;
         dz_snow[0] = snow_depth / 2.0;
         dz_snow[1] = snow_depth / 2.0;
-        zc_snow[0] = dz_snow[0] / 2.0;
-        zc_snow[1] = dz_snow[0] + dz_snow[1] / 2.0;
-        Zsum_snow[0] = dz_snow[0];
-        Zsum_snow[1] = dz_snow[0] + dz_snow[1];
-        pack_T[0] = min(air_temp, CONST_TKFRZ);   // K
-        pack_T[1] = min(air_temp, CONST_TKFRZ);   // K
-        pack_ice[0] = swq * (dz_snow[0] / snow_depth);
-        pack_ice[1] = swq * (dz_snow[1] / snow_depth);
-        pack_liq[0] = 0.0;
-        pack_liq[1] = 0.0;
     }
-    else {
+    else if (snow_depth < 0.50) {
         snow->Nsnow = 3;
         dz_snow[0] = 0.05;
         dz_snow[1] = 0.05;
         dz_snow[2] = snow_depth - 0.10;
-        zc_snow[0] = dz_snow[0] / 2.0;
-        zc_snow[1] = dz_snow[0] + dz_snow[1] / 2.0;
-        zc_snow[2] = dz_snow[0] + dz_snow[1] + dz_snow[2] / 2.0;
-        Zsum_snow[0] = dz_snow[0];
-        Zsum_snow[1] = dz_snow[0] + dz_snow[1];
-        Zsum_snow[2] = dz_snow[0] + dz_snow[1] + dz_snow[2];
-        pack_T[0] = min(air_temp, CONST_TKFRZ);   // K
-        pack_T[1] = min(air_temp, CONST_TKFRZ);   // K
-        pack_T[2] = min(air_temp, CONST_TKFRZ);   // K
-        pack_ice[0] = swq * (dz_snow[0] / snow_depth);
-        pack_ice[1] = swq * (dz_snow[1] / snow_depth);
-        pack_ice[2] = swq * (dz_snow[2] / snow_depth);
-        pack_liq[0] = 0.0;
-        pack_liq[1] = 0.0;
-        pack_liq[2] = 0.0;
+    }
+    else if (snow_depth < 1.00) {
+        snow->Nsnow = 4;
+        dz_snow[0] = 0.05;
+        dz_snow[1] = 0.05;
+        dz_snow[2] = 0.20;
+        dz_snow[3] = snow_depth - 0.30;
+    }
+    else {
+        snow->Nsnow = 5;
+        dz_snow[0] = 0.05;
+        dz_snow[1] = 0.05;
+        dz_snow[2] = 0.20;
+        dz_snow[3] = 0.50;
+        dz_snow[4] = snow_depth - 0.80;
+    }
+
+    size_t i;
+    double zsum = 0.0;
+    size_t Nsnow = snow->Nsnow;
+    for (i = 0; i < snow->Nsnow; i++) {
+        zc_snow[i] = zsum + dz_snow[i] / 2.0;
+        zsum += dz_snow[i];
+        Zsum_snow[i] = zsum;
+
+        pack_T[i]   = min(air_temp, CONST_TKFRZ);   /* K */
+        pack_ice[i] = swq * (dz_snow[i] / snow_depth);
+        pack_liq[i] = 0.0;
     }
 
     snow->last_Nsnow = snow->Nsnow;
     snow->last_swq = snow->swq;
-    size_t i, Nsnow = snow->Nsnow;
-
+    
     // snow layer compaction, combination, and division
     if (Nsnow > 0) {
         /* snow layer combination */

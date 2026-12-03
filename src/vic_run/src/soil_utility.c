@@ -1,13 +1,14 @@
 /******************************************************************************
 * @section DESCRIPTION
 *
-* Calculate soil thermal conduction.
+* Calculate the soil thermal conductivity, volumetric heat capacity, enthalpy
+* and other soil properties.
 ******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
-* @brief    Soil thermal conductivity calculated using Johansen's method.
+* @brief    Soil thermal conductivity calculated using de Vries's method.
 *
 * @note     Reference: Farouki, O.T., "Thermal Properties of Soils" 1986
 *               Chapter 7: Methods for Calculating the Thermal Conductivity
@@ -16,177 +17,104 @@
 double
 soil_conductivity(double  liq,
                   double  ice,
-                  double  clay_node,
-                  double  sand_node,
                   double  soil_pore,
                   double  excess_ice,
-                  double  vol_sand,
-                  double  vol_silt,
-                  double  vol_clay,
-                  double  vol_organic,
-                  double  vol_gravel,
+                  double  TK_VLMT,
+                  double  TK_Wairdry,
+                  double  wet_soilnum,
+                  double  wet_soilden,
+                  double  dry_soilnum,
+                  double  dry_soilden,
                   double *dTK_dliq,
                   double *dTK_dice)
-{
-    // 形状因子
-    const double GA_QUARTZ = 0.144;   // 沙粒形状因子
-    const double GA_SILT = 0.144;     // 粉粒形状因子
-    const double GA_CLAY = 0.125;     // 黏土形状因子
-    const double GA_OM = 0.5;         // 有机质形状因子
-    const double GA_ROCK = 0.333;     // 岩石形状因子
-    
+{    
     double air_raw = soil_pore - liq - ice - excess_ice;
     double air = max(air_raw, 0.0);
     double dair_dliq = (air_raw > 0.0) ? -1.0 : 0.0;
     double dair_dice = (air_raw > 0.0) ? -1.0 : 0.0;
-    
-    // 根据黏粒和沙粒含量确定适用下限
-    double VLMT = 0.10 + 0.2 * clay_node - 0.1 * sand_node;
-    if (VLMT < 0.05) {
-        VLMT = 0.05;
-    }
-    if (VLMT > 0.15) {
-        VLMT = 0.15;
-    }
     
     // 根据含水量选择计算方法
     double TK;
     (*dTK_dliq) = 0.0;
     (*dTK_dice) = 0.0;
     
-    if (liq > VLMT) {
+    if (liq > TK_VLMT) {
         // 空气的形状因子随含水量变化
-        double GAAIR = 0.035 + 0.298 * (liq - VLMT) / (soil_pore - VLMT);
-        double dGAAIR_dliq = 0.298 / (soil_pore - VLMT);
+        double GAAIR = 0.035 + 0.298 * (liq - TK_VLMT) / (soil_pore - TK_VLMT);
+        double dGAAIR_dliq = 0.298 / (soil_pore - TK_VLMT);
         double W_air = devries_weight(CONST_KFWICE, CONST_KDAIR, GAAIR);
         
         // 湿润条件下的权重因子
-        double W_liq = 1.0;
-        double W_ice = 1.0;
-        double W_quartz = devries_weight(CONST_KFWICE, CONST_KQUARTZ, GA_QUARTZ);
-        double W_silt = devries_weight(CONST_KFWICE,  CONST_KSILT, GA_SILT);
-        double W_clay = devries_weight(CONST_KFWICE, CONST_KCLAY, GA_CLAY);
-        double W_om = devries_weight(CONST_KFWICE, CONST_KORGANIC, GA_OM);
-        double W_rock = devries_weight(CONST_KFWICE, CONST_KGRAVEL, GA_ROCK);
         double dW_air_dliq = devries_weight_dga(CONST_KFWICE, CONST_KDAIR, GAAIR) * dGAAIR_dliq;
         // 加权平均
-        double numer = W_quartz * vol_sand * CONST_KQUARTZ +
-                       W_silt * vol_silt *  CONST_KSILT +
-                       W_clay * vol_clay * CONST_KCLAY +
-                       W_om * vol_organic * CONST_KORGANIC +
-                       W_rock * vol_gravel * CONST_KGRAVEL +
-                       W_liq * liq * CONST_KFWICE +
-                       W_ice * ice * CONST_KICE +
+        double numer = wet_soilnum + 
+                       liq * CONST_KFWICE +  // W_liq = 1
+                       ice * CONST_KICE +    // W_ice = 1
                        W_air * air * CONST_KDAIR;
         
-        double denom = W_quartz * vol_sand +
-                       W_silt * vol_silt +
-                       W_clay * vol_clay +
-                       W_om * vol_organic +
-                       W_rock * vol_gravel +
-                       W_liq * liq +
-                       W_ice * ice +
-                       W_air * air;
+        double denom = wet_soilden + liq + ice + W_air * air;
         
         TK = numer / denom;
         // 热导率对水含量的导数
-        double dnumer_dliq = W_liq * CONST_KFWICE + W_air * dair_dliq * 
-                             CONST_KDAIR + dW_air_dliq * air * CONST_KDAIR;
-        double ddenom_dliq = W_liq + W_air * dair_dliq + dW_air_dliq * air;
+        double dnumer_dliq = CONST_KFWICE + 
+                             W_air * dair_dliq * CONST_KDAIR + 
+                             dW_air_dliq * air * CONST_KDAIR;
+        double ddenom_dliq = 1.0 + W_air * dair_dliq + dW_air_dliq * air;
         (*dTK_dliq) = (dnumer_dliq - TK * ddenom_dliq) / denom;
         // 热导率对冰含量的导数
-        double dnumer_dice = W_ice * CONST_KICE + W_air * dair_dice * CONST_KDAIR;
-        double ddenom_dice = W_ice + W_air * dair_dice;
+        double dnumer_dice = CONST_KICE + W_air * dair_dice * CONST_KDAIR;
+        double ddenom_dice = 1.0 + W_air * dair_dice;
         (*dTK_dice) = (dnumer_dice - TK * ddenom_dice) / denom;
     } 
-    else {     
-        // 计算干燥土壤热导率
-        double W_air_dry = devries_weight(CONST_KFWICE, CONST_KDAIR, 0.035);
-        double W_quartz_dry = devries_weight(CONST_KDAIR, CONST_KQUARTZ, GA_QUARTZ);
-        double W_silt_dry = devries_weight(CONST_KDAIR, CONST_KSILT, GA_SILT);
-        double W_clay_dry = devries_weight(CONST_KDAIR, CONST_KCLAY, GA_CLAY);
-        double W_om_dry = devries_weight(CONST_KDAIR, CONST_KORGANIC, GA_OM);
-        double W_rock_dry = devries_weight(CONST_KDAIR, CONST_KGRAVEL, GA_ROCK);
-        double W_ice_dry = 1.0;
-        
+    else {        
         // 干燥时的空气体积 = 总孔隙度 - 冰
         double V_air_dry_raw = soil_pore - ice - excess_ice;
         double V_air_dry = max(V_air_dry_raw, 0.0);
         double dVairdry_dice = (V_air_dry_raw > 0.0) ? -1.0 : 0.0;
         
-        double numer_dry = W_quartz_dry * vol_sand * CONST_KQUARTZ +
-                           W_silt_dry * vol_silt * CONST_KSILT +
-                           W_clay_dry * vol_clay * CONST_KCLAY +
-                           W_om_dry * vol_organic * CONST_KORGANIC +
-                           W_rock_dry * vol_gravel * CONST_KGRAVEL +
-                           W_ice_dry * ice * CONST_KICE +
-                           W_air_dry * V_air_dry * CONST_KDAIR;
+        double numer_dry = dry_soilnum + 
+                           ice * CONST_KICE +
+                           TK_Wairdry * V_air_dry * CONST_KDAIR;
         
-        double denom_dry = W_quartz_dry * vol_sand +
-                           W_silt_dry * vol_silt +
-                           W_clay_dry * vol_clay +
-                           W_om_dry * vol_organic +
-                           W_rock_dry * vol_gravel +
-                           W_ice_dry * ice +
-                           W_air_dry * V_air_dry;
+        double denom_dry = dry_soilden + ice +
+                           TK_Wairdry * V_air_dry;
         
         double TK_dry = numer_dry / denom_dry;
         // 干燥状态下对冰含量的导数
-        double dnumer_dice_dry = W_ice_dry * CONST_KICE +
-                                W_air_dry * dVairdry_dice * CONST_KDAIR;
+        double dnumer_dice_dry = CONST_KICE +
+                                 TK_Wairdry * dVairdry_dice * CONST_KDAIR;
 
-        double ddenom_dice_dry = W_ice_dry +
-                                W_air_dry * dVairdry_dice;
+        double ddenom_dice_dry = 1.0 + TK_Wairdry * dVairdry_dice;
 
         double dTKdry_dice = (dnumer_dice_dry - TK_dry * ddenom_dice_dry) / denom_dry;
         
-        // 湿润条件下的权重因子
-        double W_water_wet = 1.0;
-        double W_ice_wet = 1.0;
-        double W_quartz_wet = devries_weight(CONST_KFWICE, CONST_KQUARTZ, GA_QUARTZ);
-        double W_silt_wet = devries_weight(CONST_KFWICE, CONST_KSILT, GA_SILT);
-        double W_clay_wet = devries_weight(CONST_KFWICE, CONST_KCLAY, GA_CLAY);
-        double W_om_wet = devries_weight(CONST_KFWICE, CONST_KORGANIC, GA_OM);
-        double W_rock_wet = devries_weight(CONST_KFWICE, CONST_KGRAVEL, GA_ROCK);
-        
         // 在当前液态水含量下，计算湿润公式的热导率及其导数
-        double GAAIR_current = 0.035 + 0.298 * (liq - VLMT) / (soil_pore - VLMT);
-        double dGAAIR_dliq = 0.298 / (soil_pore - VLMT);
-        double W_air_current = devries_weight(CONST_KFWICE, CONST_KDAIR, GAAIR_current);
-        double dW_air_dliq = devries_weight_dga(CONST_KFWICE, CONST_KDAIR, GAAIR_current) * dGAAIR_dliq;
+        double GAAIR_cur = 0.035 + 0.298 * (liq - TK_VLMT) / (soil_pore - TK_VLMT);
+        double dGAAIR_dliq = 0.298 / (soil_pore - TK_VLMT);
+        double W_air_cur = devries_weight(CONST_KFWICE, CONST_KDAIR, GAAIR_cur);
+        double dW_air_dliq = devries_weight_dga(CONST_KFWICE, CONST_KDAIR, GAAIR_cur) * dGAAIR_dliq;
 
-        double numer_wet_current = W_quartz_wet * vol_sand * CONST_KQUARTZ +
-                                   W_silt_wet * vol_silt * CONST_KSILT +
-                                   W_clay_wet * vol_clay * CONST_KCLAY +
-                                   W_om_wet * vol_organic * CONST_KORGANIC +
-                                   W_rock_wet * vol_gravel * CONST_KGRAVEL +
-                                   W_water_wet * liq * CONST_KFWICE +
-                                   W_ice_wet * ice * CONST_KICE +
-                                   W_air_current * air * CONST_KDAIR;
+        double numer_wet_cur = wet_soilnum + 
+                               liq * CONST_KFWICE +
+                               ice * CONST_KICE +
+                               W_air_cur * air * CONST_KDAIR;
 
-        double denom_wet_current = W_quartz_wet * vol_sand +
-                                   W_silt_wet * vol_silt +
-                                   W_clay_wet * vol_clay +
-                                   W_om_wet * vol_organic +
-                                   W_rock_wet * vol_gravel +
-                                   W_water_wet * liq +
-                                   W_ice_wet * ice +
-                                   W_air_current * air;
+        double denom_wet_cur = wet_soilden + liq + ice + W_air_cur * air;
 
-        double TK_wet_current = numer_wet_current / denom_wet_current;
+        double TK_wet_cur = numer_wet_cur / denom_wet_cur;
 
-        double dnumer_dliq = W_water_wet * CONST_KFWICE + W_air_current * dair_dliq * 
+        double dnumer_dliq = CONST_KFWICE + W_air_cur * dair_dliq * 
                              CONST_KDAIR + dW_air_dliq * air * CONST_KDAIR;
-        double ddenom_dliq = W_water_wet + W_air_current * dair_dliq + dW_air_dliq * air;
-        double dTKwet_dliq = (dnumer_dliq - TK_wet_current * ddenom_dliq) / denom_wet_current;
+        double ddenom_dliq = 1.0 + W_air_cur * dair_dliq + dW_air_dliq * air;
+        double dTKwet_dliq = (dnumer_dliq - TK_wet_cur * ddenom_dliq) / denom_wet_cur;
 
-        double dnumer_dice = W_ice_wet * CONST_KICE + W_air_current * dair_dice * CONST_KDAIR;
-        double ddenom_dice = W_ice_wet + W_air_current * dair_dice;
-        double dTKwet_dice = (dnumer_dice - TK_wet_current * ddenom_dice) / denom_wet_current;
+        double dnumer_dice = CONST_KICE + W_air_cur * dair_dice * CONST_KDAIR;
+        double ddenom_dice = 1.0 + W_air_cur * dair_dice;
+        double dTKwet_dice = (dnumer_dice - TK_wet_cur * ddenom_dice) / denom_wet_cur;
 
         // 平滑过渡
-        double delta_liq = 0.1 * VLMT;
-        double liq_start = VLMT - delta_liq;
+        double delta_liq = 0.1 * TK_VLMT;
+        double liq_start = TK_VLMT - delta_liq;
 
         if (liq <= liq_start) {
             TK = TK_dry;
@@ -198,8 +126,8 @@ soil_conductivity(double  liq,
             double S = x * x * (3.0 - 2.0 * x);
             double dS_dliq = 6.0 * x * (1.0 - x) / delta_liq;
 
-            TK = (1.0 - S) * TK_dry + S * TK_wet_current;
-            (*dTK_dliq) = dS_dliq * (TK_wet_current - TK_dry) + S * dTKwet_dliq;
+            TK = (1.0 - S) * TK_dry + S * TK_wet_cur;
+            (*dTK_dliq) = dS_dliq * (TK_wet_cur - TK_dry) + S * dTKwet_dliq;
             (*dTK_dice) = (1.0 - S) * dTKdry_dice + S * dTKwet_dice;
         }
     }
@@ -246,7 +174,8 @@ devries_weight_dga(double lambda0,
     double ratio = lambda1 / lambda0 - 1.0;
     double term1 = 1.0 + ratio * ga;
     double term2 = 1.0 + ratio * (1.0 - 2.0 * ga);
-    return -(2.0 / 3.0) * ratio / (term1 * term1) + (2.0 / 3.0) * ratio / (term2 * term2);
+    return -(2.0 / 3.0) * ratio / (term1 * term1) + 
+            (2.0 / 3.0) * ratio / (term2 * term2);
 }
 
 /******************************************************************************
@@ -258,30 +187,20 @@ volumetric_heat_capacity(double soil_pore,
                          double liq,
                          double ice,
                          double soil_T,
+                         double Cs_soil,
                          double matric,
                          double pressure,
-                         double excess_ice,
-                         double vol_sand,
-                         double vol_silt,
-                         double vol_clay,
-                         double vol_organic,
-                         double vol_gravel)
+                         double excess_ice)
 {
-    const double BD_gravel_kg = 2800;   // kg/m3
-    const double BD_mineral_kg = 2710;  // kg/m3
-    const double BD_organic_kg = 1300;  // kg/m3
+    // 初始化变量
     double Cs = 0.0;
     double esat_T = 0.0;
     double qsdT = 0.0;
     double qsaT = 0.0;
-    double air = soil_pore - liq - ice - excess_ice;
-    if (air < 0.0) {
-        air = 0.0;
-    }
+    double air = max(0.0, soil_pore - liq - ice - excess_ice);
+
     // Constant values are volumetric heat capacities in J/m^3/K
-    Cs = BD_gravel_kg * vol_gravel * CONST_CPGRAVEL +       // gravel
-         BD_mineral_kg * (vol_sand + vol_silt + vol_clay) * CONST_CPMINE +  // mineral
-         BD_organic_kg * vol_organic * CONST_CPORGANIC;     // organic 
+    Cs = Cs_soil;                                           // soil
     Cs += CONST_CPFWICE * liq * CONST_RHOFW;                // liquid water
     Cs += CONST_CPDAIR * air * CONST_RHODAIR;               // air
     Cs += CONST_CPICE * ice * CONST_RHOICE;                 // ice
@@ -473,6 +392,14 @@ calc_solids_fractions(soil_con_struct *soil_con)
     const double BD_organic = 1.3;   // g/cm3
     const double BD_mineral = 2.71;  // g/cm3
     const double BD_gravel = 2.80;   // g/cm3
+    // 定义指针
+    double *TK_VLMT = soil_con->TK_VLMT;
+    double *TK_Wairdry = soil_con->TK_Wairdry;
+    double *wet_soilnum = soil_con->wet_soilnum;
+    double *wet_soilden = soil_con->wet_soilnum;
+    double *dry_soilnum = soil_con->dry_soilnum;
+    double *dry_soilden = soil_con->dry_soilden;
+    double *Cs_soil = soil_con->Cs_soil;
     double *vol_clay = soil_con->vol_clay;
     double *vol_sand = soil_con->vol_sand;
     double *vol_silt = soil_con->vol_silt;
@@ -487,7 +414,7 @@ calc_solids_fractions(soil_con_struct *soil_con)
     double *bulk_dens_avg = soil_con->bulk_dens_avg;
     double *bulk_dens_node = soil_con->bulk_dens_node;
 
-    for (size_t i = 0; i < soil_con->Nbedrock-1; i++) {
+    for (size_t i = 0; i < soil_con->Nbedrock - 1; i++) {
         double wf_om_fine = 1.724 * organic_node[i];
         // double vf_om_fine = min(wf_om_fine * bulk_dens_node[i] / BD_organic, 1.0);
         vol_gravel[i] = gravel_node[i] * (1.0 - V_pores_gravel);
@@ -523,8 +450,100 @@ calc_solids_fractions(soil_con_struct *soil_con)
             log_err("Error in soil volumetric calculation at layer %zu: "
                     "sum of solid volume fractions minus (1 - porosity) = %.6f, ", i, error);
         }
+
+        // 预计算土壤热导率中不随时间变化的部分
+        soil_conductivity_init(clay_node[i], sand_node[i],
+                               vol_sand[i], vol_silt[i],
+                               vol_clay[i], vol_organic[i],
+                               vol_gravel[i], 
+                               &TK_VLMT[i],
+                               &TK_Wairdry[i],
+                               &wet_soilnum[i], 
+                               &wet_soilden[i],
+                               &dry_soilnum[i],
+                               &dry_soilden[i]);
+
+        // 预计算土壤体积热容量中不随时间变化的部分 [J/m^3/K]
+        Cs_soil[i] = BD_gravel * GRAMS_PER_KG * vol_gravel[i] * CONST_CPGRAVEL +       // gravel
+                     BD_mineral * GRAMS_PER_KG * (vol_sand[i] + vol_silt[i] + vol_clay[i]) * CONST_CPMINE +  // mineral
+                     BD_organic * GRAMS_PER_KG * vol_organic[i] * CONST_CPORGANIC;     // organic 
     }
+
     return (0);
+}
+
+/******************************************************************************
+* @brief    This subroutine calculates soil porocity and The volumetric 
+            fractions of soil solids needed for soil parameter estimations.
+******************************************************************************/
+int
+soil_conductivity_init(double  clay_node,
+                       double  sand_node,
+                       double  vol_sand,
+                       double  vol_silt,
+                       double  vol_clay,
+                       double  vol_organic,
+                       double  vol_gravel,
+                       double *TK_VLMT,
+                       double *TK_Wairdry,
+                       double *wet_soilnum,
+                       double *wet_soilden,
+                       double *dry_soilnum,
+                       double *dry_soilden)
+{
+    // 形状因子
+    const double GA_QUARTZ = 0.144;   // 沙粒形状因子
+    const double GA_SILT   = 0.144;   // 粉粒形状因子
+    const double GA_CLAY   = 0.125;   // 黏土形状因子
+    const double GA_OM     = 0.5;     // 有机质形状因子
+    const double GA_ROCK   = 0.333;   // 岩石形状因子
+
+    // 湿润公式
+    double W_quartz_wet = devries_weight(CONST_KFWICE, CONST_KQUARTZ,  GA_QUARTZ);
+    double W_silt_wet   = devries_weight(CONST_KFWICE, CONST_KSILT,    GA_SILT);
+    double W_clay_wet   = devries_weight(CONST_KFWICE, CONST_KCLAY,    GA_CLAY);
+    double W_om_wet     = devries_weight(CONST_KFWICE, CONST_KORGANIC, GA_OM);
+    double W_rock_wet   = devries_weight(CONST_KFWICE, CONST_KGRAVEL,  GA_ROCK);
+    // 湿润公式分子
+    (*wet_soilnum) = W_quartz_wet * vol_sand    * CONST_KQUARTZ +
+                     W_silt_wet   * vol_silt    * CONST_KSILT   +
+                     W_clay_wet   * vol_clay    * CONST_KCLAY   +
+                     W_om_wet     * vol_organic * CONST_KORGANIC +
+                     W_rock_wet   * vol_gravel  * CONST_KGRAVEL;
+    // 湿润公式分母
+    (*wet_soilden) = W_quartz_wet * vol_sand +
+                     W_silt_wet   * vol_silt +
+                     W_clay_wet   * vol_clay +
+                     W_om_wet     * vol_organic +
+                     W_rock_wet   * vol_gravel;
+
+    // 干燥公式
+    double W_quartz_dry = devries_weight(CONST_KDAIR, CONST_KQUARTZ,  GA_QUARTZ);
+    double W_silt_dry   = devries_weight(CONST_KDAIR, CONST_KSILT,    GA_SILT);
+    double W_clay_dry   = devries_weight(CONST_KDAIR, CONST_KCLAY,    GA_CLAY);
+    double W_om_dry     = devries_weight(CONST_KDAIR, CONST_KORGANIC, GA_OM);
+    double W_rock_dry   = devries_weight(CONST_KDAIR, CONST_KGRAVEL,  GA_ROCK);
+    // 干燥公式分子
+    (*dry_soilnum) = W_quartz_dry * vol_sand    * CONST_KQUARTZ +
+                     W_silt_dry   * vol_silt    * CONST_KSILT   +
+                     W_clay_dry   * vol_clay    * CONST_KCLAY   +
+                     W_om_dry     * vol_organic * CONST_KORGANIC +
+                     W_rock_dry   * vol_gravel  * CONST_KGRAVEL;
+    // 干燥公式分母
+    (*dry_soilden) = W_quartz_dry * vol_sand +
+                     W_silt_dry   * vol_silt +
+                     W_clay_dry   * vol_clay +
+                     W_om_dry     * vol_organic +
+                     W_rock_dry   * vol_gravel;
+
+    // 干燥空气权重（GAAIR = 0.035 固定）
+    (*TK_Wairdry) = devries_weight(CONST_KFWICE, CONST_KDAIR, 0.035);
+
+    // VLMT 与平滑过渡参数
+    (*TK_VLMT) = 0.10 + 0.2 * clay_node - 0.1 * sand_node;
+    (*TK_VLMT) = min(0.15, max(0.05, (*TK_VLMT)));
+
+    return(0);
 }
 
 /******************************************************************************
@@ -599,17 +618,13 @@ soil_enthalpy(size_t            nidx,
     double matric = cell->matric[nidx];
     double difft = soil_T - CONST_TKFRZ;
     double diff0 = Tfrz - CONST_TKFRZ;
+    double Cs_soil = soil_con->Cs_soil[nidx];
     double Wsat_node = soil_con->Wsat_node[nidx];
     double Wpwp_node = soil_con->Wpwp_node[nidx];
     double expt_node = soil_con->expt_node[nidx];
     double mpar_node = soil_con->mpar_node[nidx];
     double alpha_node = soil_con->alpha_node[nidx];
     double soil_pore = soil_con->soil_pore[nidx];
-    double vol_sand = soil_con->vol_sand[nidx];
-    double vol_silt = soil_con->vol_silt[nidx];
-    double vol_clay = soil_con->vol_clay[nidx];
-    double vol_organic = soil_con->vol_organic[nidx];
-    double vol_gravel = soil_con->vol_gravel[nidx];
 
     // 未冻结条件下的焓值
     if (soil_T >= Tfrz) {
@@ -643,9 +658,7 @@ soil_enthalpy(size_t            nidx,
                   (moist * difft - (int_unf + int_frzupp - int_frzlow));
     }
     // 土壤固体组分的焓值
-    double enthsoil = (2800.0 * vol_gravel * CONST_CPGRAVEL +
-                       2710.0 * (vol_sand + vol_silt + vol_clay) * CONST_CPMINE +
-                       1300.0 * vol_organic * CONST_CPORGANIC) * difft;
+    double enthsoil = Cs_soil * difft;
     // 空气组分的焓值
     double air = max(0.0, soil_pore - liq - ice - excess_ice);    
     double enthair = CONST_RHODAIR * CONST_CPDAIR * air * difft;

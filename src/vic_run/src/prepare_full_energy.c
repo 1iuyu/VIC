@@ -41,18 +41,18 @@ prepare_full_energy(double             pressure,
     double *theta_ice = snow->theta_ice;
     double *theta_liq = snow->theta_liq;
     double *theta_moist = snow->theta_moist;
-    double *clay_node = soil_con->clay_node;
-    double *sand_node = soil_con->sand_node;
-    double *vol_clay = soil_con->vol_clay;
-    double *vol_sand = soil_con->vol_sand;
-    double *vol_silt = soil_con->vol_silt;
-    double *vol_gravel = soil_con->vol_gravel;
-    double *vol_organic = soil_con->vol_organic;
+    double *Cs_soil = soil_con->Cs_soil;
     double *Cs_node = energy->Cs_node;
     double *Cm_node = energy->Cm_node;
     double *pack_ice = snow->pack_ice;
     double *pack_liq = snow->pack_liq;
     double *Wsat_node = soil_con->Wsat_node;
+    double *TK_VLMT = soil_con->TK_VLMT;
+    double *TK_Wairdry = soil_con->TK_Wairdry;
+    double *wet_soilnum = soil_con->wet_soilnum;
+    double *wet_soilden = soil_con->wet_soilnum;
+    double *dry_soilnum = soil_con->dry_soilnum;
+    double *dry_soilden = soil_con->dry_soilden;
     double *pack_T = snow->pack_T;
     double *zc_snow = snow->zc_snow;
     double *dz_snow = snow->dz_snow;
@@ -214,23 +214,21 @@ prepare_full_energy(double             pressure,
         // 土壤节点体积热容
         Cs_node[nidx] = volumetric_heat_capacity(soil_pore[i],
                                                  liq[i], ice[i],
-                                                 soil_T[i], matric[i],
+                                                 soil_T[i], 
+                                                 Cs_soil[i], 
+                                                 matric[i],
                                                  pressure,
-                                                 excess_ice[i],
-                                                 vol_sand[i], 
-                                                 vol_silt[i], vol_clay[i],
-                                                 vol_organic[i], 
-                                                 vol_gravel[i]);
+                                                 excess_ice[i]);
         // 土壤节点导热率
         kappa_node[nidx] = soil_conductivity(liq[i], ice[i],
-                                             clay_node[i], 
-                                             sand_node[i], 
                                              soil_pore[i], 
                                              excess_ice[i],
-                                             vol_sand[i], 
-                                             vol_silt[i], vol_clay[i], 
-                                             vol_organic[i], 
-                                             vol_gravel[i],
+                                             TK_VLMT[i],
+                                             TK_Wairdry[i],
+                                             wet_soilnum[i],
+                                             wet_soilden[i],
+                                             dry_soilnum[i],
+                                             dry_soilden[i],
                                              &dTK_dliq, &dTK_dice);
         // 计算土壤热导率的偏导数
         dkappa_dwat[nidx] = dTK_dliq * dFracLiq_dwat + dTK_dice * dFracIce_dwat;

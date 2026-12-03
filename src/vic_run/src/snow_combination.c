@@ -12,8 +12,7 @@
 *           overburden, & melt.
 ******************************************************************************/
 void 
-snow_combination(double             dz_soil,
-                 snow_data_struct  *snow)
+snow_combination(snow_data_struct *snow)
 {
     /* initialize */
     static const double dz_snow_min[MAX_SNOWS] = {
@@ -26,8 +25,6 @@ snow_combination(double             dz_soil,
     double pack_comb = 0.0;
 
     // 定义指针指向结构体中的数组
-    double *theta_ice = snow->theta_ice;
-    double *theta_liq = snow->theta_liq;
     double *dz_snow = snow->dz_snow;
     double *pack_T = snow->pack_T;
     double *pack_ice = snow->pack_ice;
@@ -75,8 +72,8 @@ snow_combination(double             dz_soil,
                     } 
                     else {
                         pack_comb += pack_liq[i] + pack_ice[i];
+                        // 应该不会存在该情景
                         if (pack_comb < 0.0) {
-                            theta_ice[0] += pack_comb / (dz_soil * MM_PER_M);
                             pack_comb = 0.0;
                         }
                         snow->swq = 0.0;
@@ -129,11 +126,7 @@ snow_combination(double             dz_soil,
         }
         i++;
     }
-    
-    if (theta_ice[0] < 0.0) {
-        theta_liq[0] += theta_ice[0] * CONST_RHOICE / CONST_RHOFW;
-        theta_ice[0] = 0.0;
-    }
+
     /* if no longer multi-layer */
     if (snow->Nsnow == 0) {
         return;
@@ -163,6 +156,7 @@ snow_combination(double             dz_soil,
             dz_snow[i] = 0.0;
         }
     }
+
     snow->pack_comb = pack_comb;
     
     /* check the snow depth, snow layers combined */
