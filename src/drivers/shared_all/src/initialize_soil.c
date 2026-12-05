@@ -50,7 +50,6 @@ initialize_soil(cell_data_struct *cell,
         cell[veg].zwt = 0.0;  // initial water table depth (m)
         for (lidx = 0; lidx < MAX_SOILS; lidx++) {
             cell[veg].lateral_flow[lidx] = 0.0;
-            cell[veg].dQvdSMP[lidx] = 0.0;
             cell[veg].excess_ice[lidx] = 0.0;
             cell[veg].soil_T[lidx] = 0.0;
             cell[veg].matric[lidx] = 0.0;
@@ -61,6 +60,14 @@ initialize_soil(cell_data_struct *cell,
             cell[veg].conduct_int[lidx] = 0.0;
             cell[veg].transp_sink[lidx] = 0.0;
             cell[veg].root[lidx] = 0.0;
+            cell[veg].hksr_int[lidx] = 0.0;
+            cell[veg].dconduct_dpsi[lidx] = 0.0;
+            cell[veg].dconduct_dT[lidx] = 0.0;
+            cell[veg].dtransp_dpsi[lidx] = 0.0;
+            cell[veg].dtransp_dT[lidx] = 0.0;
+            cell[veg].dpsi_dT[lidx] = 0.0;
+            cell[veg].dpsi_dpsi0[lidx] = 0.0;
+            cell[veg].compress[lidx] = 0.0;
         }
         for (lidx = 0; lidx < MAX_NODES; lidx++) {
             cell[veg].liquid_flux[lidx] = 0.0;

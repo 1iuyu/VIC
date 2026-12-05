@@ -69,6 +69,8 @@ calc_Jacob_mat(double             step_dt,
     double *snow_frac = snow->snow_frac;
     double *SnowLiq_deriv = snow->SnowLiq_deriv;
     double *moist = cell->moist;
+    double *dtransp_dT = cell->dtransp_dT;
+    double *dtransp_dpsi = cell->dtransp_dpsi;
     double *last_moist = cell->last_moist;
     double *theta_moist = snow->theta_moist;
     double *last_thtmoist = snow->last_thtmoist;
@@ -240,11 +242,13 @@ calc_Jacob_mat(double             step_dt,
 
                     // 主对角项(本层水量对基质势的导数) dW(i)/dψ(i)
                     idx = get_band_idx(j+1, j+1);
-                    mat_LHS[idx] = fact[i] * dWdQ_left[nidx] + dcompress_dpsi[nidx] + dwat_dpsi0[nidx];
+                    mat_LHS[idx] = fact[i] * (dWdQ_left[nidx] + dtransp_dpsi[nidx]) + 
+                                   dcompress_dpsi[nidx] + dwat_dpsi0[nidx];
 
                     // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
                     idx = get_band_idx(j+1, j);
-                    mat_LHS[idx] = fact[i] * (dWdE_left[nidx] - devap_soil * (1.0 - coverage));
+                    mat_LHS[idx] = fact[i] * (dWdE_left[nidx] + dtransp_dT[nidx] - 
+                                    devap_soil * (1.0 - coverage));
                 }
                 else {
                     // 主对角项(本层能量对温度的导数) dE(i)/dT(i) 
@@ -264,12 +268,12 @@ calc_Jacob_mat(double             step_dt,
 
                     // 主对角项(本层水量对基质势的导数) dW(i)/dψ(i)
                     idx = get_band_idx(j+1, j+1);
-                    mat_LHS[idx] = fact[i] * dWdQ_left[nidx] + 
+                    mat_LHS[idx] = fact[i] * (dWdQ_left[nidx] + dtransp_dpsi[nidx]) +
                                 dcompress_dpsi[nidx] + dwat_dpsi0[nidx];
 
                     // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
                     idx = get_band_idx(j+1, j);
-                    mat_LHS[idx] = fact[i] * (dWdE_left[nidx] - devap_terms);
+                    mat_LHS[idx] = fact[i] * (dWdE_left[nidx] + dtransp_dT[nidx] - devap_terms);
                 }
             }
             else {
@@ -290,12 +294,12 @@ calc_Jacob_mat(double             step_dt,
 
                 // 主对角项(本层水量对液态水的导数) dW(i)/dθ(i)
                 idx = get_band_idx(j+1, j+1);
-                mat_LHS[idx] = fact[i] * (dWdQ_left[nidx] - dWdQ_right[nidx-1]) +
+                mat_LHS[idx] = fact[i] * (dWdQ_left[nidx] - dWdQ_right[nidx-1] + dtransp_dpsi[nidx]) +
                             dcompress_dpsi[nidx] + dwat_dpsi0[nidx];
 
                 // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
                 idx = get_band_idx(j+1, j);
-                mat_LHS[idx] = fact[i] * (dWdE_left[nidx] - dWdE_right[nidx-1]);
+                mat_LHS[idx] = fact[i] * (dWdE_left[nidx] - dWdE_right[nidx-1] + dtransp_dT[nidx]);
             }
 
             // 上对角项(上层温度对本层温度的导数) dE(i-1)/dT(i)

@@ -8,7 +8,7 @@
 
 /******************************************************************************
  * @brief  
- * Compute the water sink due to plant transpiration. 
+ * Compute the water sink due to plant transpiration and derivatives. 
  *****************************************************************************/
 int
 calc_transp_sink(cell_data_struct *cell,
@@ -21,10 +21,17 @@ calc_transp_sink(cell_data_struct *cell,
     double *mat_VEG = veg_var->mat_VEG;
     double *zc_soil = soil_con->zc_soil;
     double *matric = cell->matric;
+    double *dpsi_dpsi0 = cell->dpsi_dpsi0;
+    double *dpsi_dT = cell->dpsi_dT;
+    double *dtransp_dpsi = cell->dtransp_dpsi;
+    double *dtransp_dT = cell->dtransp_dT;
+
     // hydraulic redistribution duo to plant transpiration
     for (size_t i = 0; i < cell->Nroot; i++) {
         grav2 = zc_soil[i];
         transp_sink[i] = hksr_int[i] * (matric[i] - mat_VEG[3] - grav2);
+        dtransp_dpsi[i] = hksr_int[i] * dpsi_dpsi0[i];
+        dtransp_dT[i] = hksr_int[i] * dpsi_dT[i];
     }
     
     return (0);

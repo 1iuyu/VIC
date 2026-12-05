@@ -13,6 +13,7 @@
  *****************************************************************************/
 int
 calc_vapor_flux(double             pressure,
+                energy_bal_struct *energy,
                 cell_data_struct  *cell,
                 snow_data_struct  *snow,
                 soil_con_struct   *soil_con)
@@ -48,12 +49,18 @@ calc_vapor_flux(double             pressure,
     double *soil_pore = soil_con->soil_pore;
     double *zc_soil = soil_con->zc_soil;
     double *Zsum_soil = soil_con->Zsum_soil;
+    double *dpsi_dT = cell->dpsi_dT;
     double *matric = cell->matric;
+    double *dWdQ_left = energy->dWdQ_left;
+    double *dWdQ_right = energy->dWdQ_right;
+    double *dWdE_left = energy->dWdE_left;
+    double *dWdE_right = energy->dWdE_right;
     double *vapor_flux = cell->vapor_flux;
     double *clay_node = soil_con->clay_node;
     double *conv_vapor = cell->conv_vapor;
+    double *dpsi_dpsi0 = cell->dpsi_dpsi0;
     double *drhodT = cell->drhodT;
-    double *dQvdSMP = cell->dQvdSMP;
+
     // 初始化变量
     size_t Nsnow = snow->Nsnow;
     size_t tmp_Nsnow = Nsnow;
@@ -70,6 +77,7 @@ calc_vapor_flux(double             pressure,
         zc_node[Nsnow] = zc_soil[0] + Zsum_snow[Nsnow-1];
         Zsum_node[Nsnow] = Zsum_soil[0] + Zsum_snow[Nsnow-1];
     }
+
     // 雪层水汽扩散
     if (Nsnow > 0) {
         for (i = 0; i < Nsnow; i++) {
@@ -117,6 +125,7 @@ calc_vapor_flux(double             pressure,
                          (CONST_RGAS * soil_T[0]));
         drhodT[Nsnow] = qsdT * air_density + qsaT * dair_dT * relh;
     }
+
     // 土层水汽扩散
     size_t Nsoil = cell->Nsoil;
     for (i = 0; i < Nsoil; i++) {
@@ -202,15 +211,32 @@ calc_vapor_flux(double             pressure,
         // 水汽通量 = 热梯度项 + 湿度梯度项
         vapor_flux[nidx] = conv_temp * (soil_T[i] - soil_T[i+1]) + 
                             conv_vapor[nidx] * (rel_humid[i] - rel_humid[i+1]);
-        dQvdSMP[i] = CONST_MWWV * CONST_G / CONST_RGAS / soil_T[i] * conv_vapor[nidx];
+
+        double dRH_dpsi_left = rel_humid[i] * CONST_MWWV * CONST_G /
+                                (CONST_RGAS * soil_T[i]) * dpsi_dpsi0[i];
+        double dRH_dpsi_right = rel_humid[i+1] * CONST_MWWV * CONST_G /
+                                (CONST_RGAS * soil_T[i+1]) * dpsi_dpsi0[i+1];
+        // 将水汽通量导数加入界面总水通量导数
+        dWdQ_left[i] += conv_vapor[nidx] * dRH_dpsi_left;
+        dWdQ_right[i] -= conv_vapor[nidx] * dRH_dpsi_right;
+
+        double dRH_dT_left = rel_humid[i] * CONST_MWWV * CONST_G / CONST_RGAS *
+              (dpsi_dT[i] / soil_T[i] - matric[i] / (soil_T[i] * soil_T[i]));
+        double dRH_dT_right = rel_humid[i+1] * CONST_MWWV * CONST_G / CONST_RGAS *
+              (dpsi_dT[i+1] / soil_T[i+1] - matric[i+1] / (soil_T[i+1] * soil_T[i+1]));
+        // 将水汽通量温度导数加入界面总水通量导数
+        dWdE_left[i] += conv_temp + conv_vapor[nidx] * dRH_dT_left;
+        dWdE_right[i] -= conv_temp + conv_vapor[nidx] * dRH_dT_right;
     }
-    dQvdSMP[Nsoil-1] = CONST_MWWV * CONST_G / CONST_RGAS / soil_T[Nsoil-1] *
-                                     conv_vapor[tmp_Nsnow + Nsoil - 1];
     
     // 底部边界条件
     nidx = cell->Nnode - 1;
     if (options.NOFLUX) {
         vapor_flux[nidx] = 0.0;
+        dWdQ_left[Nsoil-1] = 0.0;
+        dWdQ_right[Nsoil-1] = 0.0;
+        dWdE_left[Nsoil-1] = 0.0;
+        dWdE_right[Nsoil-1] = 0.0;
     }
 
     return (0);

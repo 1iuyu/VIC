@@ -106,16 +106,16 @@ update_fluxes(double             step_dt,
                         snow, soil_con);
 
     /***************************************
-      Compute the vapor flux between nodes
-    ***************************************/
-    calc_vapor_flux(pressure, cell, 
-                    snow, soil_con);
-
-    /***************************************
       Compute the hydraulic conductivity
     ***************************************/
     soil_hydraulic_conductivity(energy, cell, 
                                 snow, soil_con);
+
+    /***************************************
+      Compute the vapor flux between nodes
+    ***************************************/
+    calc_vapor_flux(pressure, energy, cell, 
+                    snow, soil_con);
     
     /**********************************
       Bare ground surface energy flux

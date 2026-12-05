@@ -130,7 +130,7 @@ physical_constraints(size_t             Nstate,
     // 线搜索失败返回 ERROR，由外层做时间步减半
     if (iLine >= 5) {
         log_err("physical_constraints: line search failed, "
-                "fNew = %.6e, fOld = %.6e, slopeInit = %.6e, lambda = %.6e",
+                "fNew = %.4f, fOld = %.4f, slopeInit = %.4f, lambda = %.4f",
                  fNew, fOld, slopeInit, lambda);
                  
         return (ERROR);

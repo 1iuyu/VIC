@@ -395,16 +395,16 @@ calc_resid_vec(double             step_dt,
                                  (T[i] - T[i+1]) - CONST_LATVAP * latent_term) * fact[i] - ice_term;
                     // 水量残差项
                     mat_RHS[j+1] = (moist[nidx] - last_moist[nidx]) - ((1.0 - coverage) * flux_soil + coverage *
-                                   (liquid_flux[i-1] + vapor_flux[i-1] / CONST_RHOFW) - liquid_flux[i] - (vapor_flux[i] + 
-                                   transp_sink[nidx]) / CONST_RHOFW - lateral_flow[nidx]) * fact[i] - compress[nidx];
+                                   (liquid_flux[i-1] + vapor_flux[i-1] / CONST_RHOFW) - liquid_flux[i] - vapor_flux[i] /
+                                    CONST_RHOFW - transp_sink[nidx] - lateral_flow[nidx]) * fact[i] - compress[nidx];
                 }
                 else {
                     // 能量残差项
                     mat_RHS[j] = enthalpy[i] - last_enthalpy[i] - (grnd_flux - trans_right * (T[i] - T[i+1]) - 
                                  CONST_LATVAP * vapor_flux[i]) * fact[i] - ice_term;
                     // 水量残差项
-                    mat_RHS[j+1] = (moist[nidx] - last_moist[nidx]) - (flux_grnd - liquid_flux[i] - (vapor_flux[i] + 
-                                   transp_sink[nidx]) / CONST_RHOFW - lateral_flow[nidx]) * fact[i] - compress[nidx];
+                    mat_RHS[j+1] = (moist[nidx] - last_moist[nidx]) - (flux_grnd - liquid_flux[i] - vapor_flux[i] /
+                                    CONST_RHOFW - transp_sink[nidx] - lateral_flow[nidx]) * fact[i] - compress[nidx];
                 }
             }
             else if (i < Nnode - 1) {
@@ -412,16 +412,16 @@ calc_resid_vec(double             step_dt,
                 mat_RHS[j] = enthalpy[i] - last_enthalpy[i] - (trans_left * (T[i-1] - T[i]) - trans_right * 
                             (T[i] - T[i+1]) + CONST_LATVAP * latent_term) * fact[i] - ice_term;
                 // 水量残差项
-                mat_RHS[j+1] = (moist[nidx] - last_moist[nidx]) - (liquid_term + (latent_term - transp_sink[nidx]) / 
-                                CONST_RHOFW - lateral_flow[nidx]) * fact[i] - compress[nidx];
+                mat_RHS[j+1] = (moist[nidx] - last_moist[nidx]) - (liquid_term + latent_term / CONST_RHOFW - 
+                                transp_sink[nidx] - lateral_flow[nidx]) * fact[i] - compress[nidx];
             }
             else {
                 // 能量残差项
                 mat_RHS[j] = enthalpy[i] - last_enthalpy[i] - (trans_left * (T[i-1] - T[i]) + CONST_LATVAP * 
                              latent_term) * fact[i] - ice_term;
                 // 水量残差项
-                mat_RHS[j+1] = (moist[nidx] - last_moist[nidx]) - (liquid_term + (latent_term - transp_sink[nidx]) / 
-                                CONST_RHOFW - lateral_flow[nidx]) * fact[i] - compress[nidx];         
+                mat_RHS[j+1] = (moist[nidx] - last_moist[nidx]) - (liquid_term + latent_term / CONST_RHOFW - 
+                                transp_sink[nidx] - lateral_flow[nidx]) * fact[i] - compress[nidx];         
             }
         }
     }

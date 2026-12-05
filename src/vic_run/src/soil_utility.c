@@ -79,7 +79,7 @@ soil_conductivity(double  liq,
         double denom_dry = dry_soilden + ice +
                            TK_Wairdry * V_air_dry;
         
-        double TK_dry = numer_dry / denom_dry;
+        double TK_dry = 1.25 * numer_dry / denom_dry;
         // 干燥状态下对冰含量的导数
         double dnumer_dice_dry = CONST_KICE +
                                  TK_Wairdry * dVairdry_dice * CONST_KDAIR;
@@ -88,29 +88,25 @@ soil_conductivity(double  liq,
 
         double dTKdry_dice = (dnumer_dice_dry - TK_dry * ddenom_dice_dry) / denom_dry;
         
-        // 在当前液态水含量下，计算湿润公式的热导率及其导数
-        double GAAIR_cur = 0.035 + 0.298 * (liq - TK_VLMT) / (soil_pore - TK_VLMT);
-        double dGAAIR_dliq = 0.298 / (soil_pore - TK_VLMT);
-        double W_air_cur = devries_weight(CONST_KFWICE, CONST_KDAIR, GAAIR_cur);
-        double dW_air_dliq = devries_weight_dga(CONST_KFWICE, CONST_KDAIR, GAAIR_cur) * dGAAIR_dliq;
+        // 计算 TK_VLMT 状态下的湿润公式热导率
+        double V_air_vlmt_raw = soil_pore - TK_VLMT - ice - excess_ice;
+        double V_air_vlmt = max(V_air_vlmt_raw, 0.0);
+        double dVairvlmt_dice = (V_air_vlmt_raw > 0.0) ? -1.0 : 0.0;
+        double GAAIR_vlmt = 0.035;
+        double W_air_vlmt = devries_weight(CONST_KFWICE, CONST_KDAIR, GAAIR_vlmt);
 
-        double numer_wet_cur = wet_soilnum + 
-                               liq * CONST_KFWICE +
-                               ice * CONST_KICE +
-                               W_air_cur * air * CONST_KDAIR;
+        double numer_wet_vlmt = wet_soilnum + 
+                                TK_VLMT * CONST_KFWICE +
+                                ice * CONST_KICE +
+                                W_air_vlmt * V_air_vlmt * CONST_KDAIR;
 
-        double denom_wet_cur = wet_soilden + liq + ice + W_air_cur * air;
+        double denom_wet_vlmt = wet_soilden + TK_VLMT + ice + W_air_vlmt * V_air_vlmt;
 
-        double TK_wet_cur = numer_wet_cur / denom_wet_cur;
+        double TK_wet_vlmt = numer_wet_vlmt / denom_wet_vlmt;
 
-        double dnumer_dliq = CONST_KFWICE + W_air_cur * dair_dliq * 
-                             CONST_KDAIR + dW_air_dliq * air * CONST_KDAIR;
-        double ddenom_dliq = 1.0 + W_air_cur * dair_dliq + dW_air_dliq * air;
-        double dTKwet_dliq = (dnumer_dliq - TK_wet_cur * ddenom_dliq) / denom_wet_cur;
-
-        double dnumer_dice = CONST_KICE + W_air_cur * dair_dice * CONST_KDAIR;
-        double ddenom_dice = 1.0 + W_air_cur * dair_dice;
-        double dTKwet_dice = (dnumer_dice - TK_wet_cur * ddenom_dice) / denom_wet_cur;
+        double dnumer_dice_wet = CONST_KICE + W_air_vlmt * dVairvlmt_dice * CONST_KDAIR;
+        double ddenom_dice_wet = 1.0 + W_air_vlmt * dVairvlmt_dice;
+        double dTKwet_vlmt_dice = (dnumer_dice_wet - TK_wet_vlmt * ddenom_dice_wet) / denom_wet_vlmt;
 
         // 平滑过渡
         double delta_liq = 0.1 * TK_VLMT;
@@ -126,9 +122,9 @@ soil_conductivity(double  liq,
             double S = x * x * (3.0 - 2.0 * x);
             double dS_dliq = 6.0 * x * (1.0 - x) / delta_liq;
 
-            TK = (1.0 - S) * TK_dry + S * TK_wet_cur;
-            (*dTK_dliq) = dS_dliq * (TK_wet_cur - TK_dry) + S * dTKwet_dliq;
-            (*dTK_dice) = (1.0 - S) * dTKdry_dice + S * dTKwet_dice;
+            TK = (1.0 - S) * TK_dry + S * TK_wet_vlmt;
+            (*dTK_dliq) = dS_dliq * (TK_wet_vlmt - TK_dry);
+            (*dTK_dice) = (1.0 - S) * dTKdry_dice + S * dTKwet_vlmt_dice;
         }
     }
 
@@ -352,7 +348,7 @@ distribute_node_moisture_properties(energy_bal_struct *energy,
             }
             else {
                 dtheta_dT[nidx] = 0.0;
-                dFracLiq_dT[nidx] = 0.0;               
+                dFracLiq_dT[nidx] = 0.0;            
                 liq[i] = moist[i];
                 ice[i] = 0.0;
             }
@@ -396,7 +392,7 @@ calc_solids_fractions(soil_con_struct *soil_con)
     double *TK_VLMT = soil_con->TK_VLMT;
     double *TK_Wairdry = soil_con->TK_Wairdry;
     double *wet_soilnum = soil_con->wet_soilnum;
-    double *wet_soilden = soil_con->wet_soilnum;
+    double *wet_soilden = soil_con->wet_soilden;
     double *dry_soilnum = soil_con->dry_soilnum;
     double *dry_soilden = soil_con->dry_soilden;
     double *Cs_soil = soil_con->Cs_soil;

@@ -36,8 +36,11 @@ initialize_soil_con(size_t           Nband,
     }
 
     for (i = 0; i < MAX_SOILS; i++) {
+        soil_con->alpha_node[i] = 0.0;
+        soil_con->Cs_soil[i] = 0.0;
         soil_con->expt_node[i] = 0.0;
         soil_con->mpar_node[i] = 0.0;
+        soil_con->lpar_node[i] = 0.0;
         soil_con->clay_node[i] = 0.0;
         soil_con->sand_node[i] = 0.0;
         soil_con->silt_node[i] = 0.0;
@@ -53,6 +56,12 @@ initialize_soil_con(size_t           Nband,
         soil_con->Wpwp_node[i] = 0.0;
         soil_con->Wsat_node[i] = 0.0;
         soil_con->Wmac_node[i] = 0.0;
+        soil_con->wet_soilnum[i] = 0.0;
+        soil_con->wet_soilden[i] = 0.0;
+        soil_con->dry_soilnum[i] = 0.0;
+        soil_con->dry_soilden[i] = 0.0;
+        soil_con->TK_VLMT[i] = 0.0;
+        soil_con->TK_Wairdry[i] = 0.0;
         soil_con->vol_clay[i] = 0.0;
         soil_con->vol_gravel[i] = 0.0;
         soil_con->vol_organic[i] = 0.0;
@@ -62,10 +71,10 @@ initialize_soil_con(size_t           Nband,
     }
 
     for (i = 0; i < Nband; i++) {
-        soil_con->BandElev[i] = 0.;
-        soil_con->AreaFract[i] = 1.;
-        soil_con->Pfactor[i] = 0.;
-        soil_con->Tfactor[i] = 0.;
+        soil_con->BandElev[i] = 0.0;
+        soil_con->AreaFract[i] = 1.0;
+        soil_con->Pfactor[i] = 0.0;
+        soil_con->Tfactor[i] = 0.0;
     }
 }
 
