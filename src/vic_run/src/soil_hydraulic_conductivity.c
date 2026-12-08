@@ -53,14 +53,10 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
     double *liquid_flux = cell->liquid_flux;
     double *soil_imped = cell->soil_imped;
     double *dtheta_dT = energy->dtheta_dT;
-    double *dwat_dpsi0 = cell->dwat_dpsi0;
     double *dtheta_dpsi = cell->dtheta_dpsi;
     double *dconduct_dT = cell->dconduct_dT;
     double *dconduct_dpsi = cell->dconduct_dpsi;
     double *dpsi_dpsi0 = cell->dpsi_dpsi0;
-    double *expt_node = soil_con->expt_node;
-    double *mpar_node = soil_con->mpar_node;
-    double *alpha_node = soil_con->alpha_node;
 
     // 雪层液态水通量
     for (i = 0; i < Nsnow; i++) {
@@ -86,34 +82,8 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
 
     //  计算土壤水和冰的相对饱和度
     for (i = 0; i < Nsoil; i++) {
-        nidx = Nsnow + i;
         double ice_equiv = ice[i] * (CONST_RHOICE / CONST_RHOFW);
         double denom = liq[i] + ice_equiv - Wpwp_node[i];
-        double xnumer = liq[i] - Wpwp_node[i];
-        double ydenom = Wsat_node[i] - ice[i] - Wpwp_node[i];
-        double effSat = max(xnumer / ydenom, MIN_SOILMOIST);
-
-        if (ice[i] > 1.0e-12 && matric[i] < 0.0) {
-            double dpsi_deffSat = 0.0;
-            if (liq[i] < Wsat_node[i]) {
-                double y1 = max(pow(effSat, -1.0 / mpar_node[i]) - 1.0, param.TOL_A);
-                double d1 = (-1.0 / mpar_node[i]) * pow(effSat, -1.0 / mpar_node[i] - 1.0) / 
-                            (Wsat_node[i] - Wpwp_node[i]);
-                double d2 = (1.0 / expt_node[i]) * pow(y1, 1.0 / expt_node[i] - 1.0);
-                dpsi_deffSat = d1 * d2 / alpha_node[i];
-            }
-            else {
-                dpsi_deffSat = 0.0;
-            }
-            dpsi_dpsi0[i] = dwat_dpsi0[i] * dpsi_deffSat * xnumer / (ydenom * ydenom);
-            double deffsat_dT = -dtheta_dT[nidx] * xnumer / (ydenom * ydenom) + dtheta_dT[nidx] / ydenom;
-            dpsi_dT[i] = dpsi_deffSat * deffsat_dT;
-        }
-        else {
-            dpsi_dpsi0[i] = 1.0;
-            dpsi_dT[i] = 0.0;
-        }
-        
         if (denom > 1.0e-10) {  // 防止除零
             frac_ice[i] = min(1.0, ice_equiv / denom);
         }

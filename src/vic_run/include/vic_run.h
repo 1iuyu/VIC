@@ -97,6 +97,7 @@ void hybrid_PHS(size_t, double *, double *, double *, double *, double *,
 void initialize_roughness(double, double, cell_data_struct *, veg_var_struct *);
 double initialize_MOST(double, double, double, double, double, double *);
 double linear_interp(double, double, double, double, double);
+int liquidhead(size_t, energy_bal_struct *, cell_data_struct *, soil_con_struct *);
 double new_snow_density(double);
 double new_snow_radius(double);
 int photosynth_hydrostress(double, double, double, double, double, double, double,

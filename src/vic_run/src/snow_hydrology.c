@@ -205,11 +205,6 @@ snow_hydrology(double             step_dt,
         }
     }
 
-    /*******************************
-      Snowpack hydrology processes
-    *******************************/
-    snow->snowaccum += (snowfrost + snow_dew) * step_dt * coverage;
-    snow->snowaccum = max(snow->swq, snow->snowaccum);
     // soil layer evaporation/deposition
     double soil_inflow = (soil_dew - soil_evap + rainfall) * step_dt * (1.0 - coverage);
     if (soil_inflow < 0.0) {

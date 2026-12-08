@@ -30,7 +30,7 @@ calc_Jacob_mat(double             step_dt,
 	size_t Nnode = cell->Nnode;
     size_t surf_idx = 2 * Nsnow + 1;
     double coverage = snow->coverage;
-    double infil_area = cell->ainfil;
+    double infil_area = cell->infil_area;
     double zc_node[MAX_SNOWS+1] = {0};
     double fact[MAX_NODES] = {0};
     double dEdT_snow = energy->dEdT_snow;
@@ -259,8 +259,8 @@ calc_Jacob_mat(double             step_dt,
 
                     // 主对角项(本层能量对基质势的导数) dE(i)/dψ(i)
                     idx = get_band_idx(j, j+1);
-                    mat_LHS[idx] = Cm_node[i] * dwat_dpsi0[nidx] + dCs_dpsi0[nidx] * (T[i] - last_T[i]) + dCm_dpsi0[nidx] * 
-                                  (moist[nidx] - last_moist[nidx]) + fact[i] * dEdW_left[i];
+                    mat_LHS[idx] = Cm_node[i] * dwat_dpsi0[nidx] + dCs_dpsi0[nidx] * (T[i] - last_T[i]) + 
+                                   dCm_dpsi0[nidx] * (moist[nidx] - last_moist[nidx]) + fact[i] * dEdW_left[i];
                     // 如果土层存在冰
                     if (dtheta_dT[i] > DBL_MIN) {
                         mat_LHS[idx] -= CONST_LATICE * CONST_RHOFW * dwat_dpsi0[nidx];

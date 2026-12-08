@@ -36,7 +36,8 @@ calc_wet_bulb(double  air_temp,
     double mixr = humidity * rel_humid / 100.0 * GRAMS_PER_KG;
 
     double tl = 1.0 / (1.0 / (air_temp - 55.0) - log(rel_humid / 100.0) / 2840.0) + 55.0;
-    double theta_dl = air_temp * pow(CONST_PSREF / (pmb - vapemb), kappad) * pow(air_temp / tl, mixr * 0.00028);
+    double theta_dl = air_temp * pow(CONST_PSREF / (pmb - vapemb), kappad) * 
+                      pow(air_temp / tl, mixr * 0.00028);
     double epott = theta_dl * exp((3.036 / tl - 0.00178) * mixr * (1.0 + 0.000448 * mixr));
     double Teq = epott * pi;
     double X = pow(CONST_TKFRZ / Teq, LAMBDA);

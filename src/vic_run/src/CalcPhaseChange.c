@@ -86,9 +86,9 @@ CalcPhaseChange(energy_bal_struct *energy,
                     dtheta_dT[i] = dFracLiq_dT[i] * theta_moist[i];
                 }
                 else {
-                    dFracLiq_dT[i] = 0.0;
                     dtheta_dT[i] = SoilWaterRetentionCurve(DW_DT_FLAG, nidx, 0.0,
                                                            0.0, xTemp, soil_con);
+                    dFracLiq_dT[i] = dtheta_dT[i] / moist[nidx];
                 }
             }
             else {

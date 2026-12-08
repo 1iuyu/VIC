@@ -24,6 +24,7 @@ calc_resid_vec(double             step_dt,
     size_t Nsnow = snow->Nsnow;
     size_t Nnode = cell->Nnode;
     size_t IFLAG = 0;
+    double coverage = snow->coverage;
     double Qmax = 0.0;
     double fact[MAX_SOILS] = {0};
     double FLOW[MAX_SOILS] = {0};
@@ -102,58 +103,6 @@ calc_resid_vec(double             step_dt,
         }
     }
 
-    double lateral_max = 0.0;
-    double coverage = snow->coverage;
-    // 确定表层的系数
-    for (i = 0; i < Nsoil; i++) {
-        nidx = tmp_Nsnow + i;
-        if (i == 0) {
-            if (matric[i] >= 0.0) {
-                // 允许侧向流出剖面
-                lateral_flow[i] = ksat_node[i] * sin(soil_con->slope * 
-                                (CONST_PI / 180.0)) * dz_soil[i];
-                
-                // 限制侧向流，使得该层不会仅因侧向流而脱饱和
-                lateral_max = cell->infiltration + cell->soil_dew + cell->soil_frost - cell->soil_evap - 
-                              cell->soil_sublim - liquid_flux[nidx] - vapor_flux[nidx] / CONST_RHOFW - 
-                              transp_sink[i] / CONST_RHOFW;
-                if (lateral_max < 0.0) {
-                    lateral_max = 0.0;
-                }
-                if (lateral_flow[i] > lateral_max) {
-                    lateral_flow[i] = lateral_max;
-                }
-            } 
-            else {
-                lateral_flow[i] = 0.0;
-            }
-        }
-        else if (i <= Nsoil - 1) {
-
-            if (matric[i] >= 0.0) {
-
-                // 计算侧向流出剖面
-                lateral_flow[i] = ksat_node[i] * sin(soil_con->slope * 
-                                    (CONST_PI / 180.0)) * dz_soil[i];
-                
-                // 限制侧向流，使该层不会脱饱和
-                lateral_max = liquid_flux[i-1] - liquid_flux[i] +
-                        (vapor_flux[nidx-1] - vapor_flux[nidx]) / CONST_RHOFW - transp_sink[i] / CONST_RHOFW -
-                        fact[nidx] * (liq[i] - last_liq[i] + CONST_RHOICE / CONST_RHOFW * (ice[i] - last_ice[i]));
-                
-                if (lateral_max < 0.0) {
-                    lateral_max = 0.0;
-                }
-                if (lateral_flow[i] > lateral_max) {
-                    lateral_flow[i] = lateral_max;
-                }
-            }
-            else {
-                lateral_flow[i] = 0.0;
-            }
-        }
-    }
-
     // 计算雪层和土层地表热通量
     double grnd_snow = 0.0;
     double grnd_soil = 0.0;
@@ -192,6 +141,56 @@ calc_resid_vec(double             step_dt,
         flux_snow = flux_grnd;
         flux_soil = flux_grnd;
     }
+
+    // 计算土层侧向流出剖面
+    double lateral_max = 0.0;
+    for (i = 0; i < Nsoil; i++) {
+        nidx = tmp_Nsnow + i;
+        if (i == 0) {
+            if (matric[i] >= 0.0) {
+                // 允许侧向流出剖面
+                lateral_flow[i] = ksat_node[i] * sin(soil_con->slope * 
+                                (CONST_PI / 180.0)) * dz_soil[i];
+
+                // 限制侧向流，使得该层不会仅因侧向流而脱饱和
+                lateral_max = flux_grnd - liquid_flux[nidx] - vapor_flux[nidx] / CONST_RHOFW - 
+                              transp_sink[i] - fact[nidx] * (liq[i] - last_liq[i] + CONST_RHOICE / 
+                              CONST_RHOFW * (ice[i] - last_ice[i]));   // [m/s]
+                if (lateral_max < 0.0) {
+                    lateral_max = 0.0;
+                }
+                if (lateral_flow[i] > lateral_max) {
+                    lateral_flow[i] = lateral_max;
+                }
+            } 
+            else {
+                lateral_flow[i] = 0.0;
+            }
+        }
+        else if (i <= Nsoil - 1) {
+            if (matric[i] >= 0.0) {
+                // 计算侧向流出剖面
+                lateral_flow[i] = ksat_node[i] * sin(soil_con->slope * 
+                                    (CONST_PI / 180.0)) * dz_soil[i];
+                
+                // 限制侧向流，使该层不会脱饱和
+                lateral_max = liquid_flux[i-1] - liquid_flux[i] + (vapor_flux[nidx-1] - vapor_flux[nidx]) / 
+                              CONST_RHOFW - transp_sink[i] - fact[nidx] * (liq[i] - last_liq[i] + CONST_RHOICE / 
+                              CONST_RHOFW * (ice[i] - last_ice[i]));
+                
+                if (lateral_max < 0.0) {
+                    lateral_max = 0.0;
+                }
+                if (lateral_flow[i] > lateral_max) {
+                    lateral_flow[i] = lateral_max;
+                }
+            }
+            else {
+                lateral_flow[i] = 0.0;
+            }
+        }
+    }
+
     // 限制最大出流
     for (i = Nsoil - 2; i > 0; i--) {
         if (ice[i] > 0.0) {

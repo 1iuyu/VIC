@@ -83,9 +83,10 @@ apply_phase_change(double             iter_dt,
     if (snow->snow_depth < param.TOL_A || snow->swq < param.TOL_A) {
         snow->swq = 0.0;
         snow->snow_depth = 0.0;
-        snow->coverage = 0.0;
-        snow->snowaccum = 0.0;
     }
+
+    snow->snowaccum += (snow->snow_frost + snow->snow_dew) * step_dt * coverage;
+    snow->snowaccum = max(snow->swq, snow->snowaccum);
 
     // if snow melt, calculate snow coverage
     calc_snow_coverage(step_dt, snowfall, cell,

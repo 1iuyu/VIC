@@ -759,7 +759,7 @@ typedef struct {
     double displacement[2];            /**< displacement height (m) */
     double ref_height[3];              /**< height of meteorological forcing data (m) */
     double asat;                       /**< saturated area fraction */
-    double ainfil;                     /**< Infiltration area fraction */
+    double infil_area;                 /**< Infiltration area fraction */
     double rootmoist;                  /**< total of layer.moist over all layers in the root zone (mm) */
     double zwt;                        /**< average water table position [cm] - using lowest unsaturated layer */
     double max_daylen;                 /**< maximum daylength for this grid cell (s) */
@@ -894,8 +894,6 @@ typedef struct {
     double devap_soil;                 /**< derivative in bare ground soil evaporation w.r.t. soil top layer temperature */
     double devap_terms;                /**< terms in the energy balance that are linear with respect to the surface temperature (W/m^2/K) */
     double error;                      /**< energy balance error (W/m^2) */
-    double energy_error;               
-    double moist_error;
     // Fluxes
     double advection;                  /**< advective flux (Wm-2) */
     double AdvectSub;                  /**< advective flux from understory vegetation (Wm-2) */

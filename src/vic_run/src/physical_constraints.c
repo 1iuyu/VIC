@@ -27,6 +27,7 @@ physical_constraints(size_t             Nstate,
                      veg_lib_struct    *veg_lib)
 {
     int ErrorFlag;
+    const double PEPS = 1.0e-7;
     size_t i, j, iLine, nidx;
 	size_t Nsnow = snow->Nsnow;
 	size_t Nnode = cell->Nnode;
@@ -52,26 +53,7 @@ physical_constraints(size_t             Nstate,
                 if (mat_state[j] + delt_t > CONST_TKFRZ) {
                     delt_t = (CONST_TKFRZ - mat_state[j]) * 0.5;
                 }
-            }
-            else {
-                nidx = i - Nsnow;
-                double xPsi0 = mat_state[j+1] + lambda * mat_RHS[j+1];
-                double Tfrz = calc_tkfrz(xPsi0, NULL);
-                double diff_Tfrz = Tfrz - mat_state[j];
-                if (diff_Tfrz > 0.0) {
-                    if (delt_t > diff_Tfrz) {
-                        delt_t = diff_Tfrz + 1.0e-7;
-                    }
-                }
-                else {
-                    if (delt_t < diff_Tfrz) {
-                        delt_t = diff_Tfrz - 1.0e-7;
-                    }
-                }
-            }
-            // 检查水量在合理范围内
-            delt_q = lambda * mat_RHS[j+1];
-            if (i < Nsnow) {
+                delt_q = lambda * mat_RHS[j+1];
                 frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, mat_state[j], 0.0);
                 frac_ice = mat_state[j+1] - frac_liq;
                 if (-delt_q > frac_liq) {
@@ -80,12 +62,37 @@ physical_constraints(size_t             Nstate,
                 else if (delt_q > 1.0 - frac_liq - frac_ice) {
                     delt_q = 0.5 * (1.0 - frac_liq - frac_ice);
                 }
-                // 更新状态变量
+
                 pack_T[i] = mat_state[j] + delt_t;
                 theta_moist[i] = mat_state[j+1] + delt_q;
             }
             else {
                 nidx = i - Nsnow;
+                delt_q = lambda * mat_RHS[j+1];
+                double diff_psi = 0.0 - mat_state[j+1];
+                if (diff_psi > 0.0) {
+                    if (delt_q > diff_psi + 0.01) {
+                        delt_q = diff_psi + 0.01;
+                    }
+                }
+                else {
+                    if (delt_q < diff_psi - 0.01) {
+                        delt_q = diff_psi - 0.01;
+                    }
+                }
+                double xPsi0 = mat_state[j+1] + delt_q;
+                double Tfrz = calc_tkfrz(xPsi0, NULL);
+                double diff_Tfrz = Tfrz - mat_state[j];
+                if (diff_Tfrz > 0.0) {
+                    if (delt_t > diff_Tfrz) {
+                        delt_t = diff_Tfrz + PEPS;
+                    }
+                }
+                else {
+                    if (delt_t < diff_Tfrz) {
+                        delt_t = diff_Tfrz - PEPS;
+                    }
+                }
                 // 更新状态变量
                 soil_T[nidx] = mat_state[j] + delt_t;
                 total_matric[nidx] = mat_state[j+1] + delt_q;

@@ -333,9 +333,9 @@ distribute_node_moisture_properties(energy_bal_struct *energy,
                                                       0.0, 0.0, soil_con);
             double soil_tkfrz = calc_tkfrz(total_matric[i], NULL);
             if (soil_T[i] < soil_tkfrz) {
-                dFracLiq_dT[nidx] = 0.0;
                 dtheta_dT[nidx] = SoilWaterRetentionCurve(DW_DT_FLAG, i, 0.0,
                                                           0.0, soil_T[i], soil_con);
+                dFracLiq_dT[nidx] = dtheta_dT[nidx] / moist[i];
                 /* compute moisture and ice contents */
                 liq[i] = frozen_soil(i, soil_tkfrz,
                                         soil_T[i], 
@@ -662,4 +662,71 @@ soil_enthalpy(size_t            nidx,
     enthTemp = enthliq + enthice + enthsoil + enthair;
 
     return (enthTemp);
+}
+
+/******************************************************************************
+* @brief    This subroutine computes compute the liquid water matric potential
+*         (and the derivatives w.r.t. total matric potential and temperature).
+******************************************************************************/
+int
+liquidhead(size_t             Nsnow,
+           energy_bal_struct *energy,
+           cell_data_struct  *cell,
+           soil_con_struct   *soil_con)
+{
+    // 初始化
+    extern parameters_struct param;
+    size_t i, nidx;
+    size_t Nsoil = cell->Nsoil;
+    double *ice = cell->ice;
+    double *liq = cell->liq;
+    double *matric = cell->matric;
+    double *dpsi_dT = cell->dpsi_dT;
+    double *dpsi_dpsi0 = cell->dpsi_dpsi0;
+    double *dtheta_dT = energy->dtheta_dT;
+    double *Wpwp_node = soil_con->Wpwp_node;
+    double *Wsat_node = soil_con->Wsat_node;
+    double *dwat_dpsi0 = cell->dwat_dpsi0;
+    double *total_matric = cell->total_matric;
+    double *expt_node = soil_con->expt_node;
+    double *mpar_node = soil_con->mpar_node;
+    double *alpha_node = soil_con->alpha_node;
+    // compute the liquid matric potential and derivatives.
+    for (i = 0; i < Nsoil; i++) {
+        nidx = Nsnow + i;
+        if (ice[i] > 1.0e-12 && total_matric[i] < 0.0) {
+            double dpsi_deffSat = 0.0;
+            double xnumer = liq[i] - Wpwp_node[i];
+            double ydenom = Wsat_node[i] - ice[i] - Wpwp_node[i];
+            double effSat = max(xnumer / ydenom, MIN_SOILMOIST);
+
+            // compute matric head [m]
+            if (effSat < 1.0 && effSat > 0.0) {
+                matric[i] = -1.0 / alpha_node[i] * pow(pow(effSat, -1.0 / mpar_node[i]) - 1.0,
+                             1.0 / expt_node[i]);
+            }
+            else {
+                matric[i] = 0.0;
+            }
+            
+            // compute the derivative of the soil water characteristic [m]
+            if (effSat < Wsat_node[i]) {
+                double y1 = max(pow(effSat, -1.0 / mpar_node[i]) - 1.0, param.TOL_A);
+                double d1 = (-1.0 / mpar_node[i]) * pow(effSat, -1.0 / mpar_node[i] - 1.0) / 
+                            (Wsat_node[i] - Wpwp_node[i]);
+                double d2 = (1.0 / expt_node[i]) * pow(y1, 1.0 / expt_node[i] - 1.0);
+                dpsi_deffSat = -d1 * d2 / alpha_node[i];
+            }
+            dpsi_dpsi0[i] = dwat_dpsi0[i] * dpsi_deffSat * xnumer / (ydenom * ydenom);
+            double deffsat_dT = -dtheta_dT[nidx] * xnumer / (ydenom * ydenom) + dtheta_dT[nidx] / ydenom;
+            dpsi_dT[i] = dpsi_deffSat * deffsat_dT;
+        }
+        else {
+            matric[i] = total_matric[i];
+            dpsi_dpsi0[i] = 1.0;
+            dpsi_dT[i] = 0.0;
+        }
+    }
+
+    return (0);
 }

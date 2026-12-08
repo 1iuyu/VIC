@@ -63,6 +63,9 @@ update_fluxes(double             step_dt,
         }
     }
 
+    // 计算液态水压力水头
+    liquidhead(Nsnow, energy, cell, soil_con);
+
     /********************************
       Calculate active layer depth
     ********************************/

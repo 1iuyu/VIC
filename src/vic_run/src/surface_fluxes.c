@@ -35,8 +35,6 @@ surface_fluxes(double             step_dt,
     const double maxSnowLiqInc = 0.05;
     double fScale[MAX_STATES] = {0};
     double xScale[MAX_STATES] = {0};
-    double mat_RHS[MAX_STATES] = {0};
-    double mat_LHS[MAX_STATES*LAPACK_LDAB] = {0};
     double shortwave_dir[MAX_SWBANDS] = {0};
     double shortwave_dfs[MAX_SWBANDS] = {0};
 
@@ -50,9 +48,6 @@ surface_fluxes(double             step_dt,
     size_t jmin, jmax;
     size_t Nnode = cell->Nnode;
     size_t Nstate = Nnode * 2;
-    int IPIV[MAX_STATES] = {0};
-    double grad[MAX_STATES] = {0};
-    double mat_state[MAX_STATES] = {0};
     double time_accum = 0.0;
     double iter_dt = step_dt;
     double shortwave = force->shortwave;
@@ -117,9 +112,15 @@ surface_fluxes(double             step_dt,
         iter_energy.energy_flag = false;
         iter_energy.moist_flag = false;
         iter = 0;
+        int IPIV[MAX_STATES] = {0};
+        double grad[MAX_STATES] = {0};
+        double mat_RHS[MAX_STATES] = {0};
+        double mat_state[MAX_STATES] = {0};
 
         // 尝试找到一个可接受的步长
         while (!iter_energy.energy_flag || !iter_energy.moist_flag) {
+
+            double mat_LHS[MAX_STATES*LAPACK_LDAB] = {0};
 
             for (i = 0, j = 0; i < Nnode; i++, j+=2) {
                 if (i < iter_snow.Nsnow) {
@@ -297,16 +298,24 @@ surface_fluxes(double             step_dt,
                 else {
                     nidx = i - iter_snow.Nsnow;
                     diff_t = iter_cell.soil_T[nidx] - mat_state[j];
-                    diff_m = iter_cell.total_matric[nidx] - mat_state[j+1];
-                    // 记录土层最大值
-                    double psi_scale = fabs(mat_state[j+1]) + param.TOL_A;
                     max_energy = max(max_energy, fabs(diff_t));
-                    max_matric = max(max_matric, fabs(diff_m) / psi_scale);
+                    diff_m = iter_cell.total_matric[nidx] - mat_state[j+1];
+                    if (mat_state[j+1] > 0.0) {
+                        max_moist = max(max_moist, fabs(diff_m));
+                    }
+                    else {
+                        // 计算 matric(ψ) 的相对误差
+                        double psi_ref = max(max(fabs(mat_state[j+1]), 
+                                    fabs(iter_cell.total_matric[nidx])), param.TOL_A);
+                        double tol_psi = 1.0e-7 + 1.0e-2 * psi_ref;
+                        double err_psi = fabs(diff_m) / tol_psi;
+                        max_matric = max(max_matric, err_psi);
+                    }
                 }
             }
 
             // 检查是否收敛
-            if (max_energy < 0.01 && max_moist < 0.01 && max_matric < 0.01) {
+            if (max_energy < 0.01 && max_moist < 0.01 && max_matric < 1.0) {
                 iter_energy.energy_flag = true;
                 iter_energy.moist_flag = true;
             }
@@ -351,8 +360,8 @@ surface_fluxes(double             step_dt,
         (*snow) = iter_snow;
 
         // 应用最终相变
-        apply_phase_change(iter_dt, step_dt, 
-                           force, energy, 
+        apply_phase_change(iter_dt, step_dt,
+                           force, energy,
                            cell, snow, soil_con);
         time_accum += iter_dt;
         /* 保存当前子时间步结束状态 */
