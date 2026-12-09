@@ -68,6 +68,11 @@ initialize_soil(cell_data_struct *cell,
             cell[veg].dpsi_dT[lidx] = 0.0;
             cell[veg].dpsi_dpsi0[lidx] = 0.0;
             cell[veg].compress[lidx] = 0.0;
+            cell[veg].dcompress_dpsi[lidx] = 0.0;
+            cell[veg].dwat_dpsi0[lidx] = 0.0;
+            cell[veg].dtheta_dpsi[lidx] = 0.0;
+            cell[veg].dbaseflow_dT[lidx] = 0.0;
+            cell[veg].dbaseflow_dpsi[lidx] = 0.0;
         }
         for (lidx = 0; lidx < MAX_NODES; lidx++) {
             cell[veg].liquid_flux[lidx] = 0.0;

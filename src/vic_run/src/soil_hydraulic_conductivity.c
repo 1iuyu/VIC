@@ -95,20 +95,14 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
     // 计算冻土导致的不透水率
     for (i = 0; i < Nsoil; i++) {
         nidx = Nsnow + i;
-        if (i == Nsoil - 1) {
-            soil_imped[i] = pow(10.0, frac_ice[i] * ice_param);
-        }
-        else {
-            soil_imped[i] = pow(10.0, 0.5 * (frac_ice[i] + frac_ice[i+1]) * ice_param);
-        }
-
+        soil_imped[i] = pow(10.0, frac_ice[i] * ice_param);
         double conduct_noice = SoilWaterRetentionCurve(CONDUCT_FLAG, i, 0.0,
                                                        matric[i], 0.0, soil_con);
         // derivative of ice impedance factor with respect to temperature
         dimped_dliq = 0.0;
         dimped_dT = log(10.0) * (-ice_param) * pow(10.0, ice_param * frac_ice[i]) * dtheta_dT[nidx];
         // derivative for macropores
-        if (liq[i] > Wmac_node[i]) {
+        if (liq[i] > Wmac_node[i] && liq[i] < Wsat_node[i]) {
             double relSatMP = (liq[i] - Wmac_node[i]) / (Wsat_node[i] - Wmac_node[i]);
             conduct_mp = (Kmac_node[i] - Ksat_node[i]) * pow(relSatMP, param.SOIL_EXPMAC);
             dmacro_dliq = ((Kmac_node[i] - Ksat_node[i]) / (Wsat_node[i] - Wmac_node[i])) * 
@@ -154,11 +148,15 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
         double zdn = Zsum_soil[i] - zc_soil[i];          /* 界面上节点距离 */
         double zdp = zc_soil[i+1] - Zsum_soil[i];        /* 界面到下节点距离 */
         double denom = conductivity[i] * zdp + conductivity[i+1] * zdn;
-        double k_int = conductivity[i] * conductivity[i+1] * dzp / denom; // 调和平均
-
-        // 中间因子 dK_int/dK_L, dK_int/dK_R （调和平均）
-        double dTKdK_left  = conductivity[i+1] * conductivity[i+1] * dzp * zdn / (denom * denom);
-        double dTKdK_right = conductivity[i] * conductivity[i] * dzp * zdp / (denom * denom);
+        double k_int = 0.0;
+        double dTKdK_left = 0.0;
+        double dTKdK_right = 0.0;
+        if (denom > 0.0) {
+            k_int = conductivity[i] * conductivity[i+1] * dzp / denom; // 调和平均
+            // 中间因子 dK_int/dK_L, dK_int/dK_R （调和平均）
+            dTKdK_left  = conductivity[i+1] * conductivity[i+1] * dzp * zdn / (denom * denom);
+            dTKdK_right = conductivity[i] * conductivity[i] * dzp * zdp / (denom * denom);
+        }
 
         // 界面导水率对左侧/右侧基质吸力的导数
         double dTKdpsi_left  = dTKdK_left  * dconduct_dpsi[i];

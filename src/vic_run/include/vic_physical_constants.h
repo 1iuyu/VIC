@@ -85,6 +85,7 @@
 #define CONST_RHODAIR (CONST_PSTD / (CONST_RDAIR * CONST_TKFRZ))  /**< density of dry air at STP ~ kg/m^3 */
 #define CONST_RHOFW 1.000e3  /**< density of fresh water ~ kg/m^3 */
 #define CONST_RHOICE 0.917e3  /**< density of ice ~ kg/m^3 */
+#define CONST_RHORATIO (CONST_RHOFW / CONST_RHOICE)  /**< ratio of density of fresh water to ice */
 /**< specific heats */
 #define CONST_CPMAIR 1.013e3  /**< specific heat capacity of moist air [J/kg/K] */
 #define CONST_CPWV 1.810e3  /**< specific heat of water vap ~ J/kg/K */

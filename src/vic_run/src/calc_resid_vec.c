@@ -62,6 +62,8 @@ calc_resid_vec(double             step_dt,
     double *enthalpy = energy->enthalpy;
     double *last_enthalpy = energy->last_enthalpy;
     double *conduct_int = cell->conduct_int;
+    double *dbaseflow_dT = cell->dbaseflow_dT;
+    double *dbaseflow_dpsi = cell->dbaseflow_dpsi;
 
     // 计算临时节点深度
     size_t tmp_Nsnow = Nsnow;
@@ -165,6 +167,8 @@ calc_resid_vec(double             step_dt,
             } 
             else {
                 lateral_flow[i] = 0.0;
+                dbaseflow_dT[i] = 0.0;
+                dbaseflow_dpsi[i] = 0.0;
             }
         }
         else if (i <= Nsoil - 1) {
@@ -187,6 +191,8 @@ calc_resid_vec(double             step_dt,
             }
             else {
                 lateral_flow[i] = 0.0;
+                dbaseflow_dT[i] = 0.0;
+                dbaseflow_dpsi[i] = 0.0;
             }
         }
     }

@@ -820,7 +820,7 @@ typedef struct {
     double transp_fact;                 /**< soil water transpiration factor (0 to 1) */
     double root_depth;
     double soil_excess;
-    double root[MAX_SOILS];
+    double root[MAX_SOILS];            /**< root fraction in each layer */
     double hksr_int[MAX_SOILS];        /**< soil-root interface conductance (1/s) */
     double liquid_flux[MAX_NODES];     /**< liquid flux through the soil column (m/s) */
     double vapor_flux[MAX_NODES];      /**< vapor flux through the soil column (mm/s) */
@@ -838,6 +838,8 @@ typedef struct {
     double dcompress_dpsi[MAX_SOILS];  /**< derivative of compressibility with respect to matric potential */
     double dwat_dpsi0[MAX_SOILS];      /**< derivative of soil moisture content with respect to matric potential */
     double dtheta_dpsi[MAX_SOILS];     /**< derivative in the soil water characteristic */
+    double dbaseflow_dT[MAX_SOILS];    /**< derivative in baseflow w.r.t. soil temperture */
+    double dbaseflow_dpsi[MAX_SOILS];  /**< derivative in baseflow w.r.t. matric potential */
     double dCs_dpsi0[MAX_SOILS];       /**< derivatives in heat capacity w.r.t. matric potential (J m-3) */
     double dCm_dpsi0[MAX_SOILS];       /**< derivatives in heat capacity w.r.t. matric potential (J kg-1) */
     double matric[MAX_SOILS];          /**< soil matric potential [m] */
