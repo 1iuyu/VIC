@@ -60,6 +60,7 @@ calc_resid_vec(double             step_dt,
     double *AbsSnowLyr = energy->AbsSnowLyr;
     double *kappa_int = energy->kappa_int;
     double *enthalpy = energy->enthalpy;
+    double *dwat_dpsi0 = cell->dwat_dpsi0;
     double *last_enthalpy = energy->last_enthalpy;
     double *conduct_int = cell->conduct_int;
     double *dbaseflow_dT = cell->dbaseflow_dT;
@@ -153,7 +154,7 @@ calc_resid_vec(double             step_dt,
                 // 允许侧向流出剖面
                 lateral_flow[i] = ksat_node[i] * sin(soil_con->slope * 
                                 (CONST_PI / 180.0)) * dz_soil[i];
-
+                cell->qflux_phys = 0.0;
                 // 限制侧向流，使得该层不会仅因侧向流而脱饱和
                 lateral_max = flux_grnd - liquid_flux[nidx] - vapor_flux[nidx] / CONST_RHOFW - 
                               transp_sink[i] - fact[nidx] * (liq[i] - last_liq[i] + CONST_RHOICE / 
@@ -169,6 +170,8 @@ calc_resid_vec(double             step_dt,
                 lateral_flow[i] = 0.0;
                 dbaseflow_dT[i] = 0.0;
                 dbaseflow_dpsi[i] = 0.0;
+                cell->qflux_phys = (fabs(flux_grnd) + fabs(liquid_flux[0]) + fabs(vapor_flux[0] /
+                                    CONST_RHOFW) + fabs(transp_sink[0])) * fact[0] / dwat_dpsi0[0];
             }
         }
         else if (i <= Nsoil - 1) {

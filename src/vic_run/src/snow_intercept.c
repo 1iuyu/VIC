@@ -51,6 +51,8 @@ snow_intercept(double             step_dt,
     double int_rain = veg_var->int_rain;    // intercepted snow
     double NetVEG = NetLAI + NetSAI;
     double new_snow_density = snow->new_snow_density;
+    veg_var->intsnow_init = int_snow;
+    veg_var->intrain_init = int_rain;
 
     /* Determine the maximum canopy capacity for snow interception [mm] */
     MaxSnowInt = fcanopy * 6.6 * (0.27 + 46.0 / new_snow_density) * NetVEG;
@@ -162,9 +164,7 @@ snow_intercept(double             step_dt,
     veg_var->MaxSnowInt = MaxSnowInt;
     veg_var->MaxRainInt = MaxRainInt;
     veg_var->SnowUnload = SnowUnload;
-    // update the last time step values
-    veg_var->iter_intrain = veg_var->int_rain;
-    veg_var->iter_intsnow = veg_var->int_snow;
+
     /* rain or snow on the ground [mm/s] */
     force->rainf = RainDrip + RainThroughFall; 
     force->snowf = SnowDrip + SnowThroughFall + SnowUnload;

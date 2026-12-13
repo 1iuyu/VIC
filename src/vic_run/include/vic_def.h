@@ -820,6 +820,7 @@ typedef struct {
     double transp_fact;                 /**< soil water transpiration factor (0 to 1) */
     double root_depth;
     double soil_excess;
+    double qflux_phys;
     double root[MAX_SOILS];            /**< root fraction in each layer */
     double hksr_int[MAX_SOILS];        /**< soil-root interface conductance (1/s) */
     double liquid_flux[MAX_NODES];     /**< liquid flux through the soil column (m/s) */
@@ -901,6 +902,7 @@ typedef struct {
     double AdvectSub;                  /**< advective flux from understory vegetation (Wm-2) */
     double AdvectGrnd;                 /**< advective flux from bare ground (Wm-2) */
     double AdvectOver;                 /**< advective flux from overstory vegetation (Wm-2) */
+    double dAdvectOver_dT;             /**< derivative in advective flux from overstory vegetation w.r.t. canopy temperature */
     double grnd_flux;                  /**< ground heat flux (Wm-2) */
     double grnd_snow;                  /**< ground heat flux to snow (Wm-2) */
     double grnd_soil;                  /**< ground heat flux to soil (Wm-2) */
@@ -994,9 +996,9 @@ typedef struct {
     double SnowDrip;            /**< snowmelt dripping from canopy (mm/s) */
     double int_rain;            /**< rain intercepted on canopy (mm) */
     double int_snow;            /**< snow intercepted on canopy (mm) */
+    double intsnow_init;        /**< initial snow intercepted on canopy (mm) */
+    double intrain_init;        /**< initial rain intercepted on canopy (mm) */
     double canopy_swq;          /**< snow water equivalent of the canopy (mm) */
-    double iter_intrain;
-    double iter_intsnow;
     // PHS terms
     double aPAR_sun[MAX_CANOPYS];            /**< par absorbed per unit lai for canopy layer (w/m**2) */
     double aPAR_sha[MAX_CANOPYS];            /**< par absorbed per unit lai for canopy layer (w/m**2) */

@@ -24,8 +24,8 @@ func_canopy_energy_bal(double             step_dt,
     extern parameters_struct param;
     extern option_struct     options;
     /* General Model Parameters */
-    int         ErrorFlag;
-    double      Ra_leaf;
+    int ErrorFlag;
+    double Ra_leaf;
     /* Initialization */
     double Qair = force->Qair;
     double wind = force->wind;
@@ -56,6 +56,9 @@ func_canopy_energy_bal(double             step_dt,
     double Tfoliage = energy->Tfoliage;
     double Tstem = energy->Tstem;
     double Tgrnd = energy->Tgrnd;
+    double intsnow_init = veg_var->intsnow_init;
+    double intrain_init = veg_var->intrain_init;
+    double AdvectOver = energy->AdvectOver;
     double SensibleLeaf = energy->SensibleLeaf;
     double SensibleStem = energy->SensibleStem;
     double LatentLeaf = energy->LatentLeaf;
@@ -63,6 +66,7 @@ func_canopy_energy_bal(double             step_dt,
     double NetLongOver = energy->NetLongOver;
     double EmissLongSub = energy->EmissLongSub;
     double EmissLongGrnd = energy->EmissLongGrnd;
+    double dAdvectOver_dT = energy->dAdvectOver_dT;
     /********************************
       Vegetated canopy energy flux
     ********************************/
@@ -81,6 +85,7 @@ func_canopy_energy_bal(double             step_dt,
     double Cs_turb = 0.0;
     double conv_h = 1000.0;
     double f_abs_stem;
+    double frac_liq = 0.0;
     double RestTerm, coef_flux;
     double sa_leaf, sa_stem;
     double cp_leaf, cp_stem, Ra_stem;
@@ -163,6 +168,7 @@ func_canopy_energy_bal(double             step_dt,
                 &esat_T, &qsat_T, 
                 NULL, &qsdT_leaf,
                 ESAT| QSAT | QSDT);
+
     // 初始化植被/地面表面温度、树冠内部空气温度
     Tcanopy = (Tgrnd + thm) / 2.0; // 初始猜测
     Qair_over = (Qair + Qair_grnd) / 2.0;
@@ -181,7 +187,11 @@ func_canopy_energy_bal(double             step_dt,
     // 初始化迭代变量
     double Tfoliage_init = Tfoliage;
     // double Tstem_init = Tstem;
+    double enth_canopy = 0.0;
     double canopyevap = 0.0;
+    double enthcanopy_init = cp_leaf * (Tfoliage_init - CONST_TKFRZ) + (CONST_CPFWICE * intrain_init + 
+                    CONST_CPICE * intsnow_init) * (Tfoliage_init - CONST_TKFRZ) - CONST_LATICE * intsnow_init;
+
     // 迭代求解冠层温度和相关的能量通量
     do {
         // Perform stability iteration
@@ -298,22 +308,38 @@ func_canopy_energy_bal(double             step_dt,
                                     Tstem - wtg0 * Tgrnd - wta0 * thm - wtl0 * Tfoliage);
         
         LatentLeaf = coef_latent * (wtgaq * qsat_T - wtgq0 * Qair_grnd - wtaq0 * Qair);
-
+        // 根据当前冠层温度计算液态水比例及其温度导数
+        frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, Tfoliage, 0.0);
+        double dFracliq_dT = SnowFreezingCurve(DERILIQ_FLAG, Tfoliage, 0.0);
+        // 当前试探温度对应的冠层冰水量
+        double canopy_liq = canopy_swq * frac_liq;
+        double canopy_ice = canopy_swq - canopy_liq;
+        // 当前冠层总焓
+        enth_canopy = cp_leaf * (Tfoliage - CONST_TKFRZ) + (CONST_CPFWICE * canopy_liq + 
+                    CONST_CPICE * canopy_ice) * (Tfoliage - CONST_TKFRZ) - CONST_LATICE * canopy_ice;
+        // 冠层总焓对温度的导数
+        double denthcanopy_dT = cp_leaf + CONST_CPFWICE * canopy_liq + CONST_CPICE * canopy_ice + 
+                    canopy_swq * dFracliq_dT * (CONST_CPFWICE - CONST_CPICE) * (Tfoliage - CONST_TKFRZ) +
+                    CONST_LATICE * canopy_swq * dFracliq_dT;
+        // 计算冠层能量平衡的剩余项和系数
         NetLongOver = coef_lw_atmos + coef_lw_canopy * pow(Tfoliage, 4.0);
         RestTerm = (1.0 - f_abs_stem) * (NetShortSub + NetLongOver + coef_lw_grnd * pow(Tgrnd, 4.0)) -
-                    SensibleLeaf - LatentLeaf - (cp_leaf / step_dt) * (Tfoliage - Tfoliage_init);
-        coef_flux = (1.0 - f_abs_stem) * (-4.0 * coef_lw_canopy * pow(Tfoliage, 3.0)) +
-                    coef_sensible * wtga + coef_latent * wtgaq * qsdT_leaf + cp_leaf / step_dt;
+                    SensibleLeaf - LatentLeaf - (enth_canopy - enthcanopy_init) / step_dt + AdvectOver;
+        // 冠层能量残差对温度的负导数
+        coef_flux = (1.0 - f_abs_stem) * (-4.0 * coef_lw_canopy * pow(Tfoliage, 3.0)) + coef_sensible * 
+                    wtga + coef_latent * wtgaq * qsdT_leaf + denthcanopy_dT / step_dt - dAdvectOver_dT;
+
         delt_T = RestTerm / coef_flux;
         Tfoliage += delt_T;
-
+        // 计算潜在蒸发量
         efpot = air_density * (NetVEG / Ra_leaf) *
                 (wtgaq * (qsat_T + qsdT_leaf * delt_T) -
                  wtgq0 * Qair_grnd - wtaq0 * Qair);
+
         canopyevap = rpp * efpot;
         double res_energy = max(0.0, canopyevap - cell->transp - canopy_swq / step_dt);
         canopyevap = min(canopyevap, cell->transp + canopy_swq / step_dt);
-
+        
         // Update 
         SensibleLeaf += coef_sensible * wtga * delt_T + CONST_LATVAP * res_energy;
         SensibleStem += air_density * CONST_CPDAIR * wtstem * (-wtl0 * delt_T);
@@ -368,9 +394,10 @@ func_canopy_energy_bal(double             step_dt,
       Vegetated surface energy flux
     ********************************/
     energy->error = (1.0 - f_abs_stem) * (NetShortSub + coef_lw_atmos + 
-            coef_lw_canopy * pow(Tfoliage, 3.0) * (Tfoliage + 4.0 * 
-            delt_T) + coef_lw_grnd * pow(Tgrnd, 4.0)) - SensibleLeaf - CONST_LATVAP * 
-            canopyevap - ((Tfoliage - Tfoliage_init) * cp_leaf / step_dt);
+            coef_lw_canopy * pow(Tfoliage, 4.0) +
+            coef_lw_grnd * pow(Tgrnd, 4.0)) - SensibleLeaf - CONST_LATVAP * 
+            canopyevap - (enth_canopy - enthcanopy_init) / step_dt + AdvectOver;
+    // 计算树干温度变化
     double dt_stem = 0.0;
     if (options.BIOMASST) {
         if (stem_biomass > 0.0) {
@@ -434,25 +461,14 @@ func_canopy_energy_bal(double             step_dt,
         energy->devap_soil = energy->devap_terms;
     }
 
-    // 更新累积的露水 (kg/m2)
-    double transp = cell->transp * fcanopy; // 转换为区域平均值
-    canopyevap *= fcanopy;
-    double iter_intsnow = veg_var->iter_intsnow;
-    double iter_intrain = veg_var->iter_intrain;
-    if (Tfoliage > CONST_TKFRZ) {
-        if ((canopyevap - transp) * step_dt > iter_intrain) {
-            veg_var->int_snow = max(0.0, iter_intsnow + iter_intrain +
-                     (transp - canopyevap) * step_dt);
-        }
-        veg_var->int_rain = max(0.0, iter_intrain + (transp - canopyevap) * step_dt);
-    }
-    else if (Tfoliage <= CONST_TKFRZ) {
-        if ((canopyevap - transp) * step_dt > iter_intsnow) {
-            veg_var->int_rain = iter_intrain + iter_intsnow + (transp - canopyevap) * step_dt;
-        }
-        veg_var->int_snow = max(0.0, iter_intsnow + (transp - canopyevap) * step_dt);
-    }
+    // 根据冠层温度和冻结曲线重新分配冰水比例
+    frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, Tfoliage, 0.0);
+    double ecanopy_actual = max(0.0, canopyevap - cell->transp);
+    veg_var->int_rain = frac_liq * canopy_swq;
+    veg_var->int_snow = (1.0 - frac_liq) * canopy_swq;
+
     veg_var->canopy_swq = veg_var->int_rain + veg_var->int_snow;
+    veg_var->canopy_swq = max(0.0, veg_var->canopy_swq - ecanopy_actual * step_dt);
     
     // 复制到energy结构体
     cell->Ra_leaf = Ra_leaf;
@@ -460,7 +476,6 @@ func_canopy_energy_bal(double             step_dt,
     energy->Tcanopy = Tcanopy;
     energy->Tstem = Tstem;
     energy->Tfoliage = Tfoliage;
-    cell->transp = transp;
     cell->canopyevap = canopyevap;
     energy->SensibleStem = SensibleStem;
     energy->SensibleLeaf = SensibleLeaf;

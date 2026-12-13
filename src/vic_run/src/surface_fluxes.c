@@ -116,6 +116,7 @@ surface_fluxes(double             step_dt,
         double grad[MAX_STATES] = {0};
         double mat_RHS[MAX_STATES] = {0};
         double mat_state[MAX_STATES] = {0};
+        double mat_moist[MAX_NODES] = {0};
 
         // 尝试找到一个可接受的步长
         while (!iter_energy.energy_flag || !iter_energy.moist_flag) {
@@ -129,6 +130,7 @@ surface_fluxes(double             step_dt,
                 }
                 else {
                     nidx = i - iter_snow.Nsnow;
+                    mat_moist[i] = iter_cell.moist[nidx];
                     mat_state[j] = iter_cell.soil_T[nidx];
                     mat_state[j+1] = iter_cell.total_matric[nidx];
                 }
@@ -178,8 +180,8 @@ surface_fluxes(double             step_dt,
                 fScale[j] = 1.0e-6;
                 xScale[j] = 1.0;
                 // Water equation
-                fScale[j+1] = 100.0;
-                xScale[j+1] = 1.0;
+                fScale[j+1] = 1000.0;
+                xScale[j+1] = 10.0;
             }
 
             /* Scale RHS: R_s = F * R */
@@ -299,23 +301,22 @@ surface_fluxes(double             step_dt,
                     nidx = i - iter_snow.Nsnow;
                     diff_t = iter_cell.soil_T[nidx] - mat_state[j];
                     max_energy = max(max_energy, fabs(diff_t));
-                    diff_m = iter_cell.total_matric[nidx] - mat_state[j+1];
-                    if (mat_state[j+1] > 0.0) {
+                    
+                    // 迭代前后都是非饱和节点：采用总含水量变化判断
+                    if (mat_state[j+1] < 0.0 && iter_cell.total_matric[nidx] < 0.0) {
+                        diff_m = iter_cell.moist[nidx] - mat_moist[i];
                         max_moist = max(max_moist, fabs(diff_m));
                     }
                     else {
-                        // 计算 matric(ψ) 的相对误差
-                        double psi_ref = max(max(fabs(mat_state[j+1]), 
-                                    fabs(iter_cell.total_matric[nidx])), param.TOL_A);
-                        double tol_psi = 1.0e-7 + 1.0e-2 * psi_ref;
-                        double err_psi = fabs(diff_m) / tol_psi;
-                        max_matric = max(max_matric, err_psi);
+                        // 饱和节点或跨越饱和状态的节点：采用压力水头变化判断
+                        diff_m = iter_cell.total_matric[nidx] - mat_state[j+1];
+                        max_matric = max(max_matric, fabs(diff_m));
                     }
                 }
             }
 
             // 检查是否收敛
-            if (max_energy < 0.01 && max_moist < 0.01 && max_matric < 1.0) {
+            if (max_energy < 0.01 && max_moist < 0.001 && max_matric < 0.01) {
                 iter_energy.energy_flag = true;
                 iter_energy.moist_flag = true;
             }
@@ -333,8 +334,13 @@ surface_fluxes(double             step_dt,
                     // 已达到最小时间步长，强制收敛并继续
                     iter_energy.energy_flag = true;
                     iter_energy.moist_flag = true;
+                    // 回滚到上一次成功的状态，跳过本次失败的试算状态
                     if (options.CONTINUEONERROR) {
-                        
+                        iter_cell = (*cell);
+                        iter_energy = (*energy);
+                        iter_veg_var = (*veg_var);
+                        iter_snow = (*snow);
+                        time_accum = step_dt;
                     }
                     break;
                 }

@@ -11,7 +11,7 @@ STARTMONTH             1      # month model simulation starts
 STARTDAY               1      # day model simulation starts
 STARTSEC	           0
 ENDYEAR                1951   # year model simulation ends
-ENDMONTH               1     # month model simulation ends
+ENDMONTH               3     # month model simulation ends
 ENDDAY                 31     # day model simulation ends
 CALENDAR    	       PROLEPTIC_GREGORIAN
 
@@ -66,7 +66,7 @@ RESOLUTION          0.1
 # Output Files and Parameters
 #######################################################################
 RESULT_DIR  ../results # Results directory path
-OUTFILE     fluxes_VIC5_image   12
+OUTFILE     fluxes_VIC5_image   13
 AGGFREQ     NSTEPS   1 
 COMPRESS    FALSE  # TRUE = compress input and output files when done
 OUT_FORMAT  NETCDF4  # NETCDF4 or ASCII
@@ -75,10 +75,11 @@ OUTVAR	    OUT_SWE
 OUTVAR	    OUT_SOIL_TEMP
 OUTVAR      OUT_ZWT
 OUTVAR      OUT_INT_SNOW
-OUTVAR      OUT_INT_RAIN
 OUTVAR      OUT_INFLOW
 OUTVAR      OUT_SNOW_MELT
 OUTVAR      OUT_SNOWF
+OUTVAR      OUT_MATRIC
 OUTVAR      OUT_SOIL_ICE
+OUTVAR      OUT_SOIL_LIQ
 OUTVAR      OUT_SOIL_FROST
 OUTVAR      OUT_SNOW_OUTFLOW

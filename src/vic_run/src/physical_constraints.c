@@ -28,6 +28,7 @@ physical_constraints(size_t             Nstate,
 {
     int ErrorFlag;
     const double PEPS = 1.0e-7;
+    const double CAP_OVER = 0.05;
     size_t i, j, iLine, nidx;
 	size_t Nsnow = snow->Nsnow;
 	size_t Nnode = cell->Nnode;
@@ -70,29 +71,25 @@ physical_constraints(size_t             Nstate,
                 nidx = i - Nsnow;
                 delt_q = lambda * mat_RHS[j+1];
                 double diff_psi = 0.0 - mat_state[j+1];
-                if (diff_psi > 0.0) {
-                    if (delt_q > diff_psi + 0.01) {
-                        delt_q = diff_psi + 0.01;
+                double q_limit = diff_psi - copysign(CAP_OVER, diff_psi);
+                double scale_q = 1.0, scale_t = 1.0;
+                if (fabs(diff_psi) > CAP_OVER) {
+                    if ((diff_psi >= 0.0 && delt_q > q_limit) ||
+                        (diff_psi < 0.0 && delt_q < q_limit)) {
+                        scale_q = q_limit / delt_q;
                     }
                 }
-                else {
-                    if (delt_q < diff_psi - 0.01) {
-                        delt_q = diff_psi - 0.01;
-                    }
-                }
-                double xPsi0 = mat_state[j+1] + delt_q;
+                double xPsi0 = mat_state[j+1] + delt_q * scale_q;;
                 double Tfrz = calc_tkfrz(xPsi0, NULL);
                 double diff_Tfrz = Tfrz - mat_state[j];
-                if (diff_Tfrz > 0.0) {
-                    if (delt_t > diff_Tfrz) {
-                        delt_t = diff_Tfrz + PEPS;
-                    }
+                double t_limit = diff_Tfrz + copysign(PEPS, diff_Tfrz);
+                if ((diff_Tfrz >= 0.0 && delt_t > t_limit) || 
+                    (diff_Tfrz < 0.0 && delt_t < t_limit)) {
+                    scale_t = t_limit / delt_t;
                 }
-                else {
-                    if (delt_t < diff_Tfrz) {
-                        delt_t = diff_Tfrz - PEPS;
-                    }
-                }
+                double scale = min(1.0, min(scale_q, scale_t));
+                delt_q *= scale;
+                delt_t *= scale;
                 // 更新状态变量
                 soil_T[nidx] = mat_state[j] + delt_t;
                 total_matric[nidx] = mat_state[j+1] + delt_q;
@@ -136,9 +133,9 @@ physical_constraints(size_t             Nstate,
     
     // 线搜索失败返回 ERROR，由外层做时间步减半
     if (iLine >= 5) {
-        log_err("physical_constraints: line search failed, "
-                "fNew = %.4f, fOld = %.4f, slopeInit = %.4f, lambda = %.4f",
-                 fNew, fOld, slopeInit, lambda);
+        log_warn("physical_constraints: line search failed, "
+                 "fNew = %.4f, fOld = %.4f, slopeInit = %.4f, lambda = %.4f",
+                  fNew, fOld, slopeInit, lambda);
                  
         return (ERROR);
     }

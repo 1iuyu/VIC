@@ -36,7 +36,6 @@ CalcPhaseChange(energy_bal_struct *energy,
     double *theta_ice = snow->theta_ice;
     double *theta_liq = snow->theta_liq;
     double *theta_moist = snow->theta_moist;
-    double *matric = cell->matric;
     double *last_T = energy->last_T;
     double *dtheta_dT = energy->dtheta_dT;
     double *Cs_node = energy->Cs_node;
@@ -183,12 +182,6 @@ CalcPhaseChange(energy_bal_struct *energy,
             /* Update liquid water and ice */
             liq[nidx] = equil_liq;
             ice[nidx] = (moist[nidx] - equil_liq) * CONST_RHOFW / CONST_RHOICE;
-
-            /* Recalculate matric potential */
-            if (liq[nidx] > Wpwp_node[nidx]) {
-                matric[nidx] = SoilWaterRetentionCurve(MATRIC_FLAG, nidx, 
-                                                       liq[nidx], 0.0, 0.0, soil_con);
-            }
         }
     }
 
