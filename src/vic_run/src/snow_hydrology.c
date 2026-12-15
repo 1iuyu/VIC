@@ -102,8 +102,6 @@ snow_hydrology(double             step_dt,
                             (bare_frac * step_dt);
 
                 if (soilfrost > soil_limit) {
-                    soilfrost -= soil_limit;
-                    snow->swq += soilfrost * step_dt * bare_frac;
                     soilfrost = soil_limit;
                 }
             }
@@ -178,8 +176,6 @@ snow_hydrology(double             step_dt,
                                 (bare_frac * step_dt);
 
                     if (soilfrost > soil_limit) {
-                        soilfrost -= soil_limit;
-                        snow->swq += soilfrost * step_dt * bare_frac;
                         soilfrost = soil_limit;
                     }
                 }

@@ -18,7 +18,7 @@ update_nodes(double             pressure,
 {
     extern parameters_struct param;
     // initialize variables
-    size_t i, nidx;
+    size_t i, nidx, oidx;
     size_t Nsnow = snow->Nsnow;
     size_t old_Nnode = cell->Nnode;
     size_t tmp_Nsnow = snow->Nsnow;
@@ -51,6 +51,10 @@ update_nodes(double             pressure,
     double *last_thtice = snow->last_thtice;
     double *last_thtliq = snow->last_thtliq;
     double *enthalpy = energy->enthalpy;
+    double *zc_snow = snow->zc_snow;
+    double *dtheta_dT = energy->dtheta_dT;
+    double *Zsum_snow = snow->Zsum_snow;
+    double *dFracLiq_dT = energy->dFracLiq_dT;
     double *last_totmatric = cell->last_totmatric;
     double *last_enthalpy = energy->last_enthalpy;
 
@@ -65,6 +69,14 @@ update_nodes(double             pressure,
     // update snow layer properties
     cell->Nnode = tmp_Nnode;
 
+    // 更新节点深度信息
+    double zsum = 0.0;
+    for (i = 0; i < snow->Nsnow; i++) {
+        zc_snow[i] = zsum + dz_snow[i] / 2.0;
+        zsum += dz_snow[i];
+        Zsum_snow[i] = zsum;
+    }
+
     // 更新雪层性质
     for (i = 0; i < Nsnow; i++) {
         theta_ice[i] = min(1.0, pack_ice[i] / (dz_snow[i] * coverage * CONST_RHOICE));
@@ -78,16 +90,30 @@ update_nodes(double             pressure,
 
     // update new snow layer properties
     if (Nsnow != last_Nsnow) {
+        double tmp_dliqdT[MAX_NODES] = {0};
+        double tmp_dFracdT[MAX_NODES] = {0};
+        for (i = 0; i < cell->Nnode; i++) {
+            tmp_dliqdT[i] = dtheta_dT[i];
+            tmp_dFracdT[i] = dFracLiq_dT[i];
+        }
         for (i = 0; i < cell->Nnode; i++) {
             if (i < Nsnow) {
                 T[i] = pack_T[i];
+                dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, pack_T[i], 0.0);
+                dtheta_dT[i] = dFracLiq_dT[i] * theta_moist[i];
             }
             else if (i == Nsnow && cell->h2osfc > param.TOL_A) {
+                last_Nsnow++;
                 T[i] = cell->h2osfc_T;
+                dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, cell->h2osfc_T, 0.0);
+                dtheta_dT[i] = dFracLiq_dT[i] * cell->h2osfc;
             }
             else {
                 nidx = i - tmp_Nsnow;
+                oidx = i - tmp_Nsnow + last_Nsnow;
                 T[i] = soil_T[nidx];
+                dFracLiq_dT[i] = tmp_dFracdT[oidx];
+                dtheta_dT[i] = tmp_dliqdT[oidx];
             }
         }
 
@@ -103,12 +129,14 @@ update_nodes(double             pressure,
         last_enthalpy[i] = enthalpy[i];
     }
 
-    // Update soil states
-    for (i = 0; i < Nsoil; i++) {
-        last_liq[i] = liq[i];
-        last_ice[i] = ice[i];
-        last_moist[i] = moist[i];
-        last_totmatric[i] = total_matric[i];
+    // Update soil layer states
+    if (cell->IS_GLAC || cell->IS_WET) {
+        for (i = 0; i < Nsoil; i++) {
+            last_liq[i] = liq[i];
+            last_ice[i] = ice[i];
+            last_moist[i] = moist[i];
+            last_totmatric[i] = total_matric[i];
+        }
     }
 
     // Update snow states
@@ -150,6 +178,8 @@ update_nodes(double             pressure,
             T[i] = 0.0;
             last_T[i] = 0.0;
             enthalpy[i] = 0.0;
+            dtheta_dT[i] = 0.0;
+            dFracLiq_dT[i] = 0.0;
             last_enthalpy[i] = 0.0;
             energy->kappa_int[i-1] = 0.0;
             energy->kappa_node[i] = 0.0;

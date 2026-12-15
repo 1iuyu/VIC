@@ -820,7 +820,6 @@ typedef struct {
     double transp_fact;                 /**< soil water transpiration factor (0 to 1) */
     double root_depth;
     double soil_excess;
-    double qflux_phys;
     double root[MAX_SOILS];            /**< root fraction in each layer */
     double hksr_int[MAX_SOILS];        /**< soil-root interface conductance (1/s) */
     double liquid_flux[MAX_NODES];     /**< liquid flux through the soil column (m/s) */

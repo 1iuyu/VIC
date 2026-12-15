@@ -8,7 +8,7 @@
 MODEL_STEPS_PER_DAY    8      # number of model time steps per day
 STARTYEAR              1951   # year model simulation starts
 STARTMONTH             1      # month model simulation starts
-STARTDAY               1      # day model simulation starts
+STARTDAY               16      # day model simulation starts
 STARTSEC	           0
 ENDYEAR                1951   # year model simulation ends
 ENDMONTH               3     # month model simulation ends
@@ -66,7 +66,7 @@ RESOLUTION          0.1
 # Output Files and Parameters
 #######################################################################
 RESULT_DIR  ../results # Results directory path
-OUTFILE     fluxes_VIC5_image   13
+OUTFILE     fluxes_VIC5_image   16
 AGGFREQ     NSTEPS   1 
 COMPRESS    FALSE  # TRUE = compress input and output files when done
 OUT_FORMAT  NETCDF4  # NETCDF4 or ASCII
@@ -79,7 +79,10 @@ OUTVAR      OUT_INFLOW
 OUTVAR      OUT_SNOW_MELT
 OUTVAR      OUT_SNOWF
 OUTVAR      OUT_MATRIC
+OUTVAR      OUT_SOIL_MOIST
 OUTVAR      OUT_SOIL_ICE
 OUTVAR      OUT_SOIL_LIQ
 OUTVAR      OUT_SOIL_FROST
+OUTVAR      OUT_SOIL_SUBLIM
+OUTVAR      OUT_SOIL_EVAP
 OUTVAR      OUT_SNOW_OUTFLOW

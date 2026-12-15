@@ -120,6 +120,14 @@ calc_resid_vec(double             step_dt,
     else {
         grnd_flux = energy->shortwave + energy->longwave - 
                                 energy->sensible - energy->latent + energy->advection;
+        // 无显式雪层的融化量
+        if (snow->swq > 0.0 && energy->Tgrnd > CONST_TKFRZ) {
+            double swq_m = snow->swq / MM_PER_M;
+            double melt_energy = max(grnd_flux, 0.0) * step_dt;
+            double melt_mass = min(swq_m, melt_energy / (CONST_RHOFW * CONST_LATICE)); // m
+            grnd_flux -= melt_mass * CONST_RHOFW * CONST_LATICE / step_dt;
+            snow->snow_outflow = melt_mass * MM_PER_M / step_dt; // mm/s  
+        }
         grnd_snow = grnd_flux;
         grnd_soil = grnd_flux;
     }
@@ -140,7 +148,7 @@ calc_resid_vec(double             step_dt,
     }
     else {
         flux_grnd = (cell->infiltration + cell->soil_dew + cell->soil_frost - 
-                    cell->soil_evap - cell->soil_sublim) / CONST_RHOFW;
+                    cell->soil_evap - cell->soil_sublim) / CONST_RHOFW; // covent to m/s
         flux_snow = flux_grnd;
         flux_soil = flux_grnd;
     }
@@ -154,7 +162,7 @@ calc_resid_vec(double             step_dt,
                 // 允许侧向流出剖面
                 lateral_flow[i] = ksat_node[i] * sin(soil_con->slope * 
                                 (CONST_PI / 180.0)) * dz_soil[i];
-                cell->qflux_phys = 0.0;
+
                 // 限制侧向流，使得该层不会仅因侧向流而脱饱和
                 lateral_max = flux_grnd - liquid_flux[nidx] - vapor_flux[nidx] / CONST_RHOFW - 
                               transp_sink[i] - fact[nidx] * (liq[i] - last_liq[i] + CONST_RHOICE / 
@@ -170,8 +178,6 @@ calc_resid_vec(double             step_dt,
                 lateral_flow[i] = 0.0;
                 dbaseflow_dT[i] = 0.0;
                 dbaseflow_dpsi[i] = 0.0;
-                cell->qflux_phys = (fabs(flux_grnd) + fabs(liquid_flux[0]) + fabs(vapor_flux[0] /
-                                    CONST_RHOFW) + fabs(transp_sink[0])) * fact[0] / dwat_dpsi0[0];
             }
         }
         else if (i <= Nsoil - 1) {
@@ -202,39 +208,40 @@ calc_resid_vec(double             step_dt,
 
     // 限制最大出流
     for (i = Nsoil - 2; i > 0; i--) {
+        j = i + Nsnow;
         if (ice[i] > 0.0) {
             Qmax = (Wsat_node[i] - liq[i] - ice[i]) * dz_soil[i] / step_dt;
             if (Qmax < 0.0) {
                 Qmax = 0.0;
             }
             // 检查净流入水量是否超过最大容量
-            if (liquid_flux[i-1] - liquid_flux[i] > Qmax) {
+            if (liquid_flux[j-1] - liquid_flux[j] > Qmax) {
                 IFLAG = 1;  
-                if (liquid_flux[i-1] > 0.0) {
+                if (liquid_flux[j-1] > 0.0) {
                     // 上层水向下流 - 限制上层通量
                     conduct_int[i-1] = 0.0;
-                    liquid_flux[i-1] = liquid_flux[i] + Qmax;
+                    liquid_flux[j-1] = liquid_flux[j] + Qmax;
                     
-                    if (liquid_flux[i-1] < 0.0) {
-                        liquid_flux[i-1] = 0.0;
-                        liquid_flux[i] = liquid_flux[i-1] - Qmax;
-                        if (liquid_flux[i] > 0.0) {
-                            liquid_flux[i] = 0.0;
+                    if (liquid_flux[j-1] < 0.0) {
+                        liquid_flux[j-1] = 0.0;
+                        liquid_flux[j] = liquid_flux[j-1] - Qmax;
+                        if (liquid_flux[j] > 0.0) {
+                            liquid_flux[j] = 0.0;
                         }
                     }
                 } 
                 else {
                     // 下层水向上流 - 限制下层通量
                     conduct_int[i] = 0.0;
-                    liquid_flux[i] = liquid_flux[i-1] - Qmax;
-                    if (liquid_flux[i] > 0.0) {
-                        liquid_flux[i] = 0.0;
+                    liquid_flux[j] = liquid_flux[j-1] - Qmax;
+                    if (liquid_flux[j] > 0.0) {
+                        liquid_flux[j] = 0.0;
                     }
                 }
             }
         }
         // 设置水通量方向指示符（用于平流热输送）
-        if (liquid_flux[i] > 0.0) {
+        if (liquid_flux[j] > 0.0) {
             FLOW[i] = 1.0;   // 水向下流动，热量向下输送
             EPSLON[i] = 0.0;
         } 
@@ -244,7 +251,7 @@ calc_resid_vec(double             step_dt,
         }
     }
     // 处理地表节点
-    if (liquid_flux[0] > 0.0) {
+    if (liquid_flux[Nsnow] > 0.0) {
         FLOW[0] = 1.0;
         EPSLON[0] = 0.0;
     }
@@ -258,39 +265,40 @@ calc_resid_vec(double             step_dt,
         if (Qmax < 0.0) {
             Qmax = 0.0;
         }
-        if (-liquid_flux[0] > Qmax) {
+        if (-liquid_flux[Nsnow] > Qmax) {
             IFLAG = 1;
             conduct_int[0] = 0.0;
-            liquid_flux[0] = -Qmax;
+            liquid_flux[Nsnow] = -Qmax;
         }
     }
     // 如果进行了限制，二次调整
     if (IFLAG > 0) {
         for (i = 1; i < Nsoil - 2; i++) {
+            j = i + Nsnow;
             if (ice[i] > 0.0) {
                 Qmax = (Wsat_node[i] - liq[i] - ice[i]) * dz_soil[i] / step_dt;
                 if (Qmax < 0.0) {
                     Qmax = 0.0;
                 }
-                if (liquid_flux[i-1] - liquid_flux[i] > Qmax) {
-                    if (liquid_flux[i] < 0.0) {
+                if (liquid_flux[j-1] - liquid_flux[j] > Qmax) {
+                    if (liquid_flux[j] < 0.0) {
                         // 下层水向上流 - 限制下层通量
                         conduct_int[i] = 0.0;
-                        liquid_flux[i] = liquid_flux[i-1] - Qmax;
-                        if (liquid_flux[i] > 0.0) {
-                            liquid_flux[i] = 0.0;
-                            liquid_flux[i-1] = liquid_flux[i] + Qmax;
-                            if (liquid_flux[i-1] < 0.0) {
-								liquid_flux[i-1] = 0.0;
+                        liquid_flux[j] = liquid_flux[j-1] - Qmax;
+                        if (liquid_flux[j] > 0.0) {
+                            liquid_flux[j] = 0.0;
+                            liquid_flux[j-1] = liquid_flux[j] + Qmax;
+                            if (liquid_flux[j-1] < 0.0) {
+								liquid_flux[j-1] = 0.0;
 							}
                         }
                     } 
                     else {
                         // 上层水向下流 - 限制上层通量
                         conduct_int[i-1] = 0.0;
-                        liquid_flux[i-1] = liquid_flux[i] + Qmax;
-                        if (liquid_flux[i-1] < 0.0) {
-                            liquid_flux[i-1] = 0.0;
+                        liquid_flux[j-1] = liquid_flux[j] + Qmax;
+                        if (liquid_flux[j-1] < 0.0) {
+                            liquid_flux[j-1] = 0.0;
                         }
                     }
                 }

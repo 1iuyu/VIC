@@ -14,10 +14,7 @@ int
 snow_intercept(double             step_dt,
                double             Tcanopy,  // canopy air temperature
                force_data_struct *force,
-               energy_bal_struct *energy,
-               cell_data_struct  *cell,
                snow_data_struct  *snow,
-               soil_con_struct   *soil_con,
                veg_var_struct    *veg_var)
 {
     extern option_struct     options;   
@@ -168,18 +165,6 @@ snow_intercept(double             step_dt,
     /* rain or snow on the ground [mm/s] */
     force->rainf = RainDrip + RainThroughFall; 
     force->snowf = SnowDrip + SnowThroughFall + SnowUnload;
-    /* Update snow water equivalent and snow depth */
-    if (force->snowf > 0.0 && snow->coverage > 0.0 && new_snow_density > 0.0) {
-        snow->delta_depth = force->snowf / (snow->coverage * new_snow_density);
-    }
-    else {
-        snow->delta_depth = 0.0;
-    }
-
-    /* snowpack water processs */
-    update_snow(step_dt, force,
-                energy, cell, 
-                snow, soil_con);
     
     return (0);
 }

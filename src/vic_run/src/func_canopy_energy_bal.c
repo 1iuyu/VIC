@@ -463,12 +463,9 @@ func_canopy_energy_bal(double             step_dt,
 
     // 根据冠层温度和冻结曲线重新分配冰水比例
     frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, Tfoliage, 0.0);
-    double ecanopy_actual = max(0.0, canopyevap - cell->transp);
     veg_var->int_rain = frac_liq * canopy_swq;
     veg_var->int_snow = (1.0 - frac_liq) * canopy_swq;
-
     veg_var->canopy_swq = veg_var->int_rain + veg_var->int_snow;
-    veg_var->canopy_swq = max(0.0, veg_var->canopy_swq - ecanopy_actual * step_dt);
     
     // 复制到energy结构体
     cell->Ra_leaf = Ra_leaf;

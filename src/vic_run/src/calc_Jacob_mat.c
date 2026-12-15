@@ -168,9 +168,13 @@ calc_Jacob_mat(double             step_dt,
             }
 
             // 下对角项(下层温度对本层温度的导数) dE(i+1)/dT(i)
-            if (i < Nsnow) {
+            if (i < Nsnow - 1) {
                 idx = get_band_idx(j+2, j);
                 mat_LHS[idx] = -fact[i+1] * dEdT_left[i];
+            }
+            else {
+                idx = get_band_idx(j+2, j);
+                mat_LHS[idx] = -fact[i+1] * dEdT_left[i] * coverage;               
             }
 
             // 上对角项(上层温度对本层水量的导数) dE(i-1)/dθ(i)
@@ -180,9 +184,13 @@ calc_Jacob_mat(double             step_dt,
             }
 
             // 下对角项(下层温度对本层水量的导数) dE(i+1)/dθ(i)
-            if (i < Nsnow) {
+            if (i < Nsnow - 1) {
                 idx = get_band_idx(j+2, j+1);
                 mat_LHS[idx] = -fact[i+1] * dEdW_left[i];
+            }
+            else {
+                idx = get_band_idx(j+2, j+1);
+                mat_LHS[idx] = -fact[i+1] * dEdW_left[i] * coverage;                
             }
 
             // 主对角项(本层水量对液态水的导数) dW(i)/dθ(i)
@@ -303,7 +311,7 @@ calc_Jacob_mat(double             step_dt,
             }
 
             // 上对角项(上层温度对本层温度的导数) dE(i-1)/dT(i)
-            if (nidx > 0 || (nidx == 0 && Nsnow > 0)) {
+            if ((nidx > 0) || (nidx == 0 && Nsnow > 0)) {
                 idx = get_band_idx(j-2, j);
                 mat_LHS[idx] = fact[i-1] * dEdT_right[i-1];
             }
@@ -315,7 +323,7 @@ calc_Jacob_mat(double             step_dt,
             }
 
             // 上对角项(上层能量对本层水量的导数) dE(i-1)/dθ(i)
-            if (nidx > 0 || (nidx == 0 && Nsnow > 0)) {
+            if ((nidx > 0) || (nidx == 0 && Nsnow > 0)) {
                 idx = get_band_idx(j-2, j+1);
                 mat_LHS[idx] = fact[i-1] * dEdW_right[i-1];
             }

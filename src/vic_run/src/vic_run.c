@@ -97,16 +97,16 @@ vic_run(all_vars_struct     *all_vars,
                 calc_net_veg(Canopy_Upper, 
                              Canopy_Lower,
                              snow, veg_var);
-
+                // 计算冠层截流
                 ErrorFlag = snow_intercept(step_dt, Tfoliage,
-                                           force, energy, 
-                                           cell, snow, 
-                                           soil_con, veg_var);
+                                           force,
+                                           snow, veg_var);
 
                 if (ErrorFlag == ERROR) {
                     return (ERROR);
                 }
             }
+            
             // 设置土地类型指示器
             if (veg_var->fcanopy > 0.0 && veg_var->NetLAI + 
                                           veg_var->NetSAI > 0.0) {
@@ -119,6 +119,11 @@ vic_run(all_vars_struct     *all_vars,
             /* Initialize snow coverage */
             calc_snow_coverage(step_dt, force->snowf, cell,
                                snow, soil_con, SNOW_ACCU);
+
+            /* snowpack water processs */
+            update_snow(step_dt, force,
+                        energy, cell, 
+                        snow, soil_con);
 
             // 初始化粗糙度
             initialize_roughness(Canopy_Upper,

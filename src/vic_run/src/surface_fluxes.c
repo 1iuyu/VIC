@@ -123,6 +123,15 @@ surface_fluxes(double             step_dt,
 
             double mat_LHS[MAX_STATES*LAPACK_LDAB] = {0};
 
+            // 检查状态变量是否合理
+            ErrorFlag = cheak_err(&iter_energy, &iter_cell,
+                                  &iter_snow, soil_con, 
+                                  &iter_veg_var);
+
+            if (ErrorFlag == ERROR) {
+                return (ERROR);
+            }
+
             for (i = 0, j = 0; i < Nnode; i++, j+=2) {
                 if (i < iter_snow.Nsnow) {
                     mat_state[j] = iter_snow.pack_T[i];
@@ -130,7 +139,7 @@ surface_fluxes(double             step_dt,
                 }
                 else {
                     nidx = i - iter_snow.Nsnow;
-                    mat_moist[i] = iter_cell.moist[nidx];
+                    mat_moist[nidx] = iter_cell.moist[nidx];
                     mat_state[j] = iter_cell.soil_T[nidx];
                     mat_state[j+1] = iter_cell.total_matric[nidx];
                 }
@@ -232,7 +241,7 @@ surface_fluxes(double             step_dt,
                     if (fabs(mat_RHS[j]) > maxTempInc) {
                         mat_RHS[j] = copysign(maxTempInc, mat_RHS[j]);
                     }
-                    if (fabs(mat_RHS[j+1]) > maxPsiInc) {
+                    if (fabs(mat_RHS[j+1]) * xScale[j+1] > maxPsiInc) {
                         mat_RHS[j+1] = copysign(maxPsiInc, mat_RHS[j+1]);
                     }
                 }
@@ -249,15 +258,42 @@ surface_fluxes(double             step_dt,
                 mat_RHS[i] *= xScale[i];
             }
 
+            // 检查不合理增量，压力水头增量过大且会越过饱和
+            bool bad_increment = false;
+            for (i = 0, j = 0; i < Nnode; i++, j+=2) {
+                if (i < iter_snow.Nsnow) {
+                    continue;
+                }
+                nidx = i - iter_snow.Nsnow;
+                if (iter_cell.total_matric[nidx] + mat_RHS[j+1] > 0.0 &&
+                    mat_RHS[j+1] > 1.0) {
+                    bad_increment = true;
+                    break;
+                }
+            }
+
+            if (bad_increment) {
+                if (iter_dt > (SEC_PER_DAY / MAX_SUBDAILY_STEPS_PER_DAY)) {
+                    RESTART_SUB = true;
+                    break;
+                } 
+                else {
+                    // 已达最小步长，无法再减半：强制收敛并继续
+                    iter_energy.energy_flag = true;
+                    iter_energy.moist_flag = true;
+                    break;
+                }
+            }
+
             /**********************************************
                 Physical constraints and line search
             **********************************************/
             ErrorFlag = physical_constraints(Nstate, iter_dt, 
                                              fOld, slopeInit,
-                                             fScale, mat_RHS, 
+                                             fScale, mat_RHS,
                                              mat_state, force, 
                                              &iter_energy, 
-                                             &iter_cell, &iter_snow, 
+                                             &iter_cell, &iter_snow,
                                              soil_con,
                                              &iter_veg_var, veg_lib);
 
@@ -336,13 +372,13 @@ surface_fluxes(double             step_dt,
                     iter_energy.moist_flag = true;
                     // 回滚到上一次成功的状态，跳过本次失败的试算状态
                     if (options.CONTINUEONERROR) {
+                        RESTART_SUB = false;
                         iter_cell = (*cell);
                         iter_energy = (*energy);
                         iter_veg_var = (*veg_var);
                         iter_snow = (*snow);
                         time_accum = step_dt;
                     }
-                    break;
                 }
             }
         }
@@ -368,7 +404,9 @@ surface_fluxes(double             step_dt,
         // 应用最终相变
         apply_phase_change(iter_dt, step_dt,
                            force, energy,
-                           cell, snow, soil_con);
+                           cell, snow, 
+                           veg_var, soil_con);
+                           
         time_accum += iter_dt;
         /* 保存当前子时间步结束状态 */
         update_last_state(energy, cell, snow);

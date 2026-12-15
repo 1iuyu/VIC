@@ -16,6 +16,7 @@ apply_phase_change(double             iter_dt,
                    energy_bal_struct *energy,
                    cell_data_struct  *cell,
                    snow_data_struct  *snow,
+                   veg_var_struct    *veg_var,
                    soil_con_struct   *soil_con)
 {
     extern parameters_struct param;
@@ -28,7 +29,6 @@ apply_phase_change(double             iter_dt,
     double excess_flux = 0.0;
     double coverage = snow->coverage;
     double pressure = force->pressure;
-    double snowfall = force->snowf;
     double *pack_ice = snow->pack_ice;
     double *pack_liq = snow->pack_liq;
     double *dz_snow = snow->dz_snow;
@@ -41,19 +41,23 @@ apply_phase_change(double             iter_dt,
     double *pack_melt = snow->pack_melt;
     double *phase_snow = snow->phase_snow;
 
+    // 更新冠层截留量
+    double ecanopy_actual = max(0.0, cell->canopyevap - cell->transp);
+    veg_var->canopy_swq = max(0.0, veg_var->canopy_swq - ecanopy_actual * iter_dt);
+
     // obtain equilibrium state of snow in glacier region
     if (snow->swq > param.SNOW_MAX_SURFACE_SWE && Nsnow > 0) {
         snow_density = pack_ice[0] / (dz_snow[0] * coverage);
         excess_flux = snow->swq - param.SNOW_MAX_SURFACE_SWE;
         pack_ice[0] = pack_ice[0] - excess_flux;
         dz_snow[0] -= excess_flux / snow_density;
-        excess_flux /= step_dt;
+        excess_flux /= iter_dt;
     }
 
     // snow layer compaction, combination, and division
     if (Nsnow > 0) {
         /* snow layer combination */
-        snow_compaction(step_dt, force, snow);
+        snow_compaction(iter_dt, force, snow);
         /* snow layer combination */
         snow_combination(snow);
         /* snow layer division */
@@ -85,15 +89,15 @@ apply_phase_change(double             iter_dt,
         snow->snow_depth = 0.0;
     }
 
-    snow->snowaccum += (snow->snow_frost + snow->snow_dew) * step_dt * coverage;
+    snow->snowaccum += (snow->snow_frost + snow->snow_dew) * iter_dt * coverage;
     snow->snowaccum = max(snow->swq, snow->snowaccum);
 
     // if snow melt, calculate snow coverage
-    calc_snow_coverage(step_dt, snowfall, cell,
+    calc_snow_coverage(0.0, 0.0, cell,
                        snow, soil_con, SNOW_MELT);
 
     /* accumulate glacier excessive flow [mm] */
-    snow->glac_excess = excess_flux * step_dt;
+    snow->glac_excess = excess_flux * iter_dt;
 
     // Update node properties
     update_nodes(pressure, 

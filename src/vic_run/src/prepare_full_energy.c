@@ -146,7 +146,6 @@ prepare_full_energy(double             pressure,
 
             // 计算雪层的焓的温度分量
             enthalpy[i] = snow_enthalpy(difft, integral, theta_moist[i]);
-            enthalpy[i] /= coverage;
 
             // 计算雪的热导率和热容量的偏导数
             tmp_density = (pack_ice[i] + pack_liq[i]) / (dz_snow[i] * coverage);

@@ -62,7 +62,6 @@ calc_snow_coverage(double            step_dt,
             // 数值限制
             snow->snowaccum = min(1.e8, tmp_intsnow);
         }
-        snow->snowaccum += new_snow;
     }
     else if (flag == SNOW_MELT) {
         if (snow->swq <= 0.0) {

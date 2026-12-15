@@ -213,22 +213,22 @@ put_data(all_vars_struct   *all_vars,
 
             /** record soil surface dew rate [mm/s] */
             if (output_var[OUT_SOIL_DEW]) {
-                out_data[OUT_SOIL_DEW][veg][0] = cell[veg].soil_dew * dt_sec * MM_PER_M;
+                out_data[OUT_SOIL_DEW][veg][0] = cell[veg].soil_dew * dt_sec;
             }
 
             /** record soil surface frost rate [mm/s] */
             if (output_var[OUT_SOIL_FROST]) {
-                out_data[OUT_SOIL_FROST][veg][0] = cell[veg].soil_frost * dt_sec * MM_PER_M;
+                out_data[OUT_SOIL_FROST][veg][0] = cell[veg].soil_frost * dt_sec;
             }
 
             /** record soil evaporation from soil layer [mm/s] */
             if (output_var[OUT_SOIL_EVAP]) {
-                out_data[OUT_SOIL_EVAP][veg][0] = cell[veg].soil_evap * dt_sec * MM_PER_M;
+                out_data[OUT_SOIL_EVAP][veg][0] = cell[veg].soil_evap * dt_sec; // mm per step
             }
 
             /** record soil surface sublimation rate [mm/s] */
             if (output_var[OUT_SOIL_SUBLIM]) {
-                out_data[OUT_SOIL_SUBLIM][veg][0] += cell[veg].soil_sublim * dt_sec * MM_PER_M;
+                out_data[OUT_SOIL_SUBLIM][veg][0] = cell[veg].soil_sublim * dt_sec;
             }
 
             /** record soil_inflow[mm] **/
@@ -292,7 +292,7 @@ put_data(all_vars_struct   *all_vars,
             }
             if (output_var[OUT_MATRIC]) {
                 for (i = 0; i < cell[veg].Nsoil; i++) {
-                    out_data[OUT_MATRIC][veg][i] = cell[veg].matric[i];
+                    out_data[OUT_MATRIC][veg][i] = cell[veg].total_matric[i];
                 }
             }
             if (output_var[OUT_ROOTMOIST]) {

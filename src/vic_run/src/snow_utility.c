@@ -114,7 +114,6 @@ update_snow(double             step_dt,
     /* 定义局部变量指向结构体成员 */
     double snowfall = force->snowf;
     double rainfall = force->rainf;
-    double air_temp = force->air_temp;
     double pressure = force->pressure;
     double *dz_snow = snow->dz_snow;
     double *pack_T = snow->pack_T;
@@ -123,24 +122,30 @@ update_snow(double             step_dt,
 
     /* initialize */
     size_t new_layer = 0;
-    double delta_depth = snow->delta_depth;
+    double delta_depth = 0.0;
+    double coverage = snow->coverage;
+    double new_snow_density = snow->new_snow_density;
+
+    /* Update snow water equivalent and snow depth */
+    if (snowfall > 0.0 && coverage > 0.0 && new_snow_density > 0.0) {
+        delta_depth = snowfall / (coverage * new_snow_density);
+    }
+    snow->delta_depth = delta_depth;
+
     /* shallow snow or no layer */
     if (snow->Nsnow == 0 && snowfall > 0.0) {
         snow->snow_depth += delta_depth * step_dt;
         snow->swq += snowfall * step_dt;
     }
+
     // 如果没有雪层，且雪深大于0.025m，则创建一个新的雪层
     if (snow->Nsnow == 0 && snow->snow_depth > 0.025 && snow->swq > param.TOL_A) {
         snow->Nsnow = 1;
         new_layer = 1;
         dz_snow[0] = snow->snow_depth;
-        pack_T[0] = min(CONST_TKTRIP, air_temp);
+        pack_T[0] = min(CONST_TKTRIP, energy->Tgrnd);
         pack_ice[0] = snow->swq;
         pack_liq[0] = 0.0;
-        // Update node properties
-        update_nodes(pressure, 
-                     energy,  cell, 
-                     snow, soil_con);
     }
     // 如果有雪层，且雪深大于0.025m，则更新现有雪层的厚度和水当量
     if (snow->Nsnow > 0 && new_layer == 0 && (snowfall > 0.0 || rainfall > 0.0)) {
@@ -148,6 +153,10 @@ update_snow(double             step_dt,
         pack_liq[0] += rainfall * step_dt;
         dz_snow[0] += delta_depth * step_dt;
     }
+    // Update node properties
+    update_nodes(pressure, 
+                 energy,  cell, 
+                 snow, soil_con);
 }
 
 /******************************************************************************
