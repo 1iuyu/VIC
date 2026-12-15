@@ -46,8 +46,8 @@ generate_default_state(all_vars_struct   *all_vars,
     ************************************/
     for (veg = 0; veg <= Nveg; veg++) {
         if (veg_con[veg].Cv > 0) {
-            snow[veg].swq = 0.0;   // [mm] or [kg/m2]
-            snow[veg].snowaccum = 0.0;
+            snow[veg].swq = 10.0;   // [mm] or [kg/m2]
+            snow[veg].snowaccum = 10.0;
             double snow_density = 200.0;   // [kg/m3]
             if (snow[veg].swq > 0.0) {
                 // calculate snow coverage

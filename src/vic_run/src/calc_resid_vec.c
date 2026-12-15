@@ -60,7 +60,6 @@ calc_resid_vec(double             step_dt,
     double *AbsSnowLyr = energy->AbsSnowLyr;
     double *kappa_int = energy->kappa_int;
     double *enthalpy = energy->enthalpy;
-    double *dwat_dpsi0 = cell->dwat_dpsi0;
     double *last_enthalpy = energy->last_enthalpy;
     double *conduct_int = cell->conduct_int;
     double *dbaseflow_dT = cell->dbaseflow_dT;
