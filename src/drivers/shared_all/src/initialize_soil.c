@@ -77,10 +77,6 @@ initialize_soil(cell_data_struct *cell,
         for (lidx = 0; lidx < MAX_NODES; lidx++) {
             cell[veg].liquid_flux[lidx] = 0.0;
             cell[veg].vapor_flux[lidx] = 0.0;
-            cell[veg].conv_vapor[lidx] = 0.0;
-        }
-        for (i = 0; i < MAX_SNOWS+1; i++) {
-            cell[veg].drhodT[i] = 0.0;
         }
         cell[veg].rootmoist = 0.0;
         // Fluxes

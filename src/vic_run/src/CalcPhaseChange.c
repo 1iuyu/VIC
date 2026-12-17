@@ -28,18 +28,21 @@ CalcPhaseChange(energy_bal_struct *energy,
     double frac_liq = 0.0;
     double critDiff = 0.0;
     double ice_trial = 0.0;
+    double coverage = snow->coverage;
     double *ice = cell->ice;
     double *liq = cell->liq;
     double *moist = cell->moist;
     double *soil_T = cell->soil_T;
     double *pack_T = snow->pack_T;
+    double *dz_snow = snow->dz_snow;
+    double *pack_ice = snow->pack_ice;
+    double *pack_liq = snow->pack_liq;
     double *theta_ice = snow->theta_ice;
     double *theta_liq = snow->theta_liq;
     double *theta_moist = snow->theta_moist;
     double *last_T = energy->last_T;
     double *dtheta_dT = energy->dtheta_dT;
     double *Cs_node = energy->Cs_node;
-    double *dFracLiq_dT = energy->dFracLiq_dT;
     double *last_ice = cell->last_ice;
     double *last_thtice = snow->last_thtice;
     double *total_matric = cell->total_matric;
@@ -55,8 +58,8 @@ CalcPhaseChange(energy_bal_struct *energy,
         }
         else {
             nidx = i - Nsnow;
-            tmp_ice = last_ice[i];
-            tmp_T = soil_T[i];
+            tmp_ice = last_ice[nidx];
+            tmp_T = soil_T[nidx];
             tmp_tkfrz = calc_tkfrz(total_matric[nidx], NULL);
             moist[nidx] = SoilWaterRetentionCurve(MOIST_FLAG, nidx, 0.0,
                                                   total_matric[nidx], 0.0, soil_con);
@@ -76,23 +79,6 @@ CalcPhaseChange(energy_bal_struct *energy,
             /* Restrict temperature using the iteration bracket */
             if (xTemp <= tempMin || xTemp >= tempMax) {
                 xTemp = 0.5 * (tempMin + tempMax);
-            }
-
-            // 计算液态水含量对温度的导数
-            if (xTemp < tmp_tkfrz) {
-                if (i < Nsnow) {
-                    dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, xTemp, 0.0);
-                    dtheta_dT[i] = dFracLiq_dT[i] * theta_moist[i];
-                }
-                else {
-                    dtheta_dT[i] = SoilWaterRetentionCurve(DW_DT_FLAG, nidx, 0.0,
-                                                           0.0, xTemp, soil_con);
-                    dFracLiq_dT[i] = dtheta_dT[i] / moist[nidx];
-                }
-            }
-            else {
-                dtheta_dT[i] = 0.0;
-                dFracLiq_dT[i] = 0.0;
             }
 
             // 更新诊断变量
@@ -171,6 +157,8 @@ CalcPhaseChange(energy_bal_struct *energy,
             pack_T[i] = xTemp;
             theta_liq[i] = theta_moist[i] * frac_liq;
             theta_ice[i] = theta_moist[i] * (1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
+            pack_ice[i] = theta_ice[i] * (dz_snow[i] * coverage * CONST_RHOICE);
+            pack_liq[i] = theta_liq[i] * (dz_snow[i] * coverage * CONST_RHOFW);
         }
         else {
             equil_liq = frozen_soil(nidx, tmp_tkfrz, xTemp, moist, soil_con);

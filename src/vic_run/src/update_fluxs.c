@@ -24,7 +24,7 @@ update_fluxes(double             step_dt,
     int    ErrorFlag;
     size_t i, nidx;
     size_t Nsnow = snow->Nsnow;
-    size_t Nnode = cell->Nnode; 
+    size_t Nnode = cell->Nnode;
 
     /********************************
        Updata surface temperature
@@ -33,10 +33,19 @@ update_fluxes(double             step_dt,
     double pressure = force->pressure;
     double Tfoliage = energy->Tfoliage;
     double frac_h2o = cell->frac_h2o;
+    double h2osfc_T = cell->h2osfc_T;
     double *T = energy->T;
+    double *moist = cell->moist;
     double *soil_T = cell->soil_T;
     double *pack_T = snow->pack_T;
-    double h2osfc_T = cell->h2osfc_T;
+    double *dtheta_dT = energy->dtheta_dT;
+    double *theta_moist = snow->theta_moist;
+    double *dFracLiq_dT = energy->dFracLiq_dT;
+    double *total_matric = cell->total_matric;
+
+    /********************************
+      Update surface temperature
+    ********************************/
     if (Nsnow > 0) {
         if (frac_h2o > 0.0) {
             energy->Tgrnd = (1.0 - coverage) * h2osfc_T + coverage * pack_T[0];
@@ -62,9 +71,43 @@ update_fluxes(double             step_dt,
             T[i] = soil_T[nidx];
         }
     }
-
-    // 计算液态水压力水头
-    liquidhead(Nsnow, energy, cell, soil_con);
+    
+    /********************************
+      Liquid head and its derivative
+    ********************************/
+    double tmp_T = 0.0;
+    double tmp_tkfrz = 0.0;
+    for (i = 0; i < Nnode; i++) {
+        if (i < Nsnow) {
+            tmp_T = pack_T[i];
+            tmp_tkfrz = CONST_TKFRZ;
+        }
+        else {
+            nidx = i - Nsnow;
+            tmp_T = soil_T[nidx];
+            tmp_tkfrz = calc_tkfrz(total_matric[nidx], NULL);
+        }
+        if (tmp_T < tmp_tkfrz) {
+            if (i < Nsnow) {
+                dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, tmp_T, 0.0);
+                dtheta_dT[i] = dFracLiq_dT[i] * theta_moist[i];
+            }
+            else {
+                dtheta_dT[i] = SoilWaterRetentionCurve(DW_DT_FLAG, nidx, 0.0,
+                                                       0.0, tmp_T, soil_con);
+                dFracLiq_dT[i] = dtheta_dT[i] / moist[nidx];
+            }
+        }
+        else {
+            dtheta_dT[i] = 0.0;
+            dFracLiq_dT[i] = 0.0;
+        }
+        
+        // 计算液态水压力水头和导数
+        if (nidx >= 0) {
+            liquidhead(nidx, dtheta_dT[i], cell, soil_con);
+        }   
+    }
 
     /********************************
       Calculate active layer depth

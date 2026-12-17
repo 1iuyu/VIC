@@ -796,9 +796,6 @@ typedef struct {
     double storage_aqf;                /**< water storage in aquifer [m] */
     double esoil;
     double evap;                       /**< total net evaporation [mm/s] */
-    double lateral_flow[MAX_SOILS];    /**< lateral flow through the soil column (mm/s) */
-    double drhodT[MAX_SNOWS+1];        /**< density derivative of snowpack (kg/m^3/K) */
-    double conv_vapor[MAX_NODES];      /**< convective vapor flux through the soil column (mm/s) */
     // Canopy terms
     double transp;
     double canopyevap;
@@ -832,6 +829,7 @@ typedef struct {
     double dconduct_dT[MAX_SOILS];
     double dtransp_dpsi[MAX_SOILS];    /**< derivative in transpiration w.r.t. soil matric potential */
     double dtransp_dT[MAX_SOILS];      /**< derivative in transpiration w.r.t. temperature */
+    double lateral_flow[MAX_SOILS];    /**< lateral flow through the soil column (mm/s) */
     double dpsi_dT[MAX_SOILS];         /**< derivative in the liquid water matric potential w.r.t. temperature (m K-1) */
     double dpsi_dpsi0[MAX_SOILS];      /**< derivative in the liquid water matric potential w.r.t. the total water matric potential (-) */
     double compress[MAX_SOILS];        /**< soil compressibility */

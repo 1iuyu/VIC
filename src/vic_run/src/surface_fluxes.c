@@ -116,7 +116,7 @@ surface_fluxes(double             step_dt,
         double grad[MAX_STATES] = {0};
         double mat_RHS[MAX_STATES] = {0};
         double mat_state[MAX_STATES] = {0};
-        double mat_moist[MAX_NODES] = {0};
+        double mat_moist[MAX_SOILS] = {0};
 
         // 尝试找到一个可接受的步长
         while (!iter_energy.energy_flag || !iter_energy.moist_flag) {
@@ -266,7 +266,7 @@ surface_fluxes(double             step_dt,
                 }
                 nidx = i - iter_snow.Nsnow;
                 if (iter_cell.total_matric[nidx] + mat_RHS[j+1] > 0.0 &&
-                    mat_RHS[j+1] > 1.0) {
+                    mat_RHS[j+1] > 1.0 && iter_cell.total_matric[nidx] < 0.0) {
                     bad_increment = true;
                     break;
                 }
@@ -340,7 +340,7 @@ surface_fluxes(double             step_dt,
                     
                     // 迭代前后都是非饱和节点：采用总含水量变化判断
                     if (mat_state[j+1] < 0.0 && iter_cell.total_matric[nidx] < 0.0) {
-                        diff_m = iter_cell.moist[nidx] - mat_moist[i];
+                        diff_m = iter_cell.moist[nidx] - mat_moist[nidx];
                         max_moist = max(max_moist, fabs(diff_m));
                     }
                     else {

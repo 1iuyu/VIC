@@ -173,25 +173,26 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
         double delt_psi = matric[i+1] - matric[i];
 
         // 上界面水量通量对本层水力状态变量的导数
-        dWdQ_left[i] = (-dTKdpsi_left * delt_psi / dzp + conduct_int[i] + dTKdpsi_left) * dpsi_dpsi0[i];
+        dWdQ_left[nidx] = (-dTKdpsi_left * delt_psi / dzp + conduct_int[i] + dTKdpsi_left) * dpsi_dpsi0[i];
 
         // 下界面水量通量对本层水力状态变量的导数
-        dWdQ_right[i] = (-dTKdpsi_right * delt_psi / dzp - conduct_int[i] + dTKdpsi_right) * dpsi_dpsi0[i+1];
+        dWdQ_right[nidx] = (-dTKdpsi_right * delt_psi / dzp - conduct_int[i] + dTKdpsi_right) * dpsi_dpsi0[i+1];
 
         // 上界面水量通量对本层温度状态变量的导数
-        dWdE_left[i] = -dTKdT_left * delt_psi / dzp + conduct_int[i] * dpsi_dT[i] + dTKdT_left;
+        dWdE_left[nidx] = -dTKdT_left * delt_psi / dzp + conduct_int[i] * dpsi_dT[i] + dTKdT_left;
 
         // 下界面水量通量对本层温度状态变量的导数
-        dWdE_right[i] = -dTKdT_right * delt_psi / dzp - conduct_int[i] * dpsi_dT[i+1] + dTKdT_right;
+        dWdE_right[nidx] = -dTKdT_right * delt_psi / dzp - conduct_int[i] * dpsi_dT[i+1] + dTKdT_right;
     }
 
     // 底部边界条件
     if (options.NOFLUX) {
+        nidx = cell->Nnode - 1;
         conduct_int[Nsoil-1] = 0.0;
-        liquid_flux[Nsoil-1] = 0.0;
-        dWdQ_left[Nsoil-1] = 0.0;
-        dWdQ_right[Nsoil-1] = 0.0;
-        dWdE_left[Nsoil-1] = 0.0;
-        dWdE_right[Nsoil-1] = 0.0;
+        liquid_flux[nidx] = 0.0;
+        dWdQ_left[nidx] = 0.0;
+        dWdQ_right[nidx] = 0.0;
+        dWdE_left[nidx] = 0.0;
+        dWdE_right[nidx] = 0.0;
     }
 }

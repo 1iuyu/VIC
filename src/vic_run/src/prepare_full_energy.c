@@ -192,11 +192,6 @@ prepare_full_energy(double             pressure,
         double dTfrz_dpsi0 = 0.0;
         double soil_tkfrz = calc_tkfrz(total_matric[i], &dTfrz_dpsi0);
 
-        // 计算土壤水分含量对土壤基质势的偏导数
-        dwat_dpsi0[i] = SoilWaterRetentionCurve(DW_DPSI_FLAG, i, 0.0, 
-                                                total_matric[i], 0.0, soil_con);
-        dtheta_dpsi[i] = SoilWaterRetentionCurve(DW_DPSI_FLAG, i, 0.0, 
-                                                 matric[i], 0.0, soil_con);
         if (soil_T[i] < soil_tkfrz) {
             dFracLiq_dwat = 0.0;
             dFracIce_dwat = dtheta_dpsi[i];

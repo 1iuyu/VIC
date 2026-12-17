@@ -60,8 +60,7 @@ void ci_func_PHS(bool, size_t, double, double, double *, double *, double *, dou
                  cell_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
 int cheak_err(energy_bal_struct *, cell_data_struct *, snow_data_struct *, 
               soil_con_struct *, veg_var_struct *);
-int distribute_node_moisture_properties(energy_bal_struct *, cell_data_struct *, 
-                                        snow_data_struct *, soil_con_struct *);
+int distribute_node_moisture_properties(cell_data_struct *, snow_data_struct *, soil_con_struct *);
 void distribute_snow_state(double, force_data_struct *, snow_data_struct *);
 double devries_weight(double, double, double);
 double devries_weight_dga(double, double, double);
@@ -99,7 +98,7 @@ void hybrid_PHS(size_t, double *, double *, double *, double *, double *,
 void initialize_roughness(double, double, cell_data_struct *, veg_var_struct *);
 double initialize_MOST(double, double, double, double, double, double *);
 double linear_interp(double, double, double, double, double);
-int liquidhead(size_t, energy_bal_struct *, cell_data_struct *, soil_con_struct *);
+int liquidhead(size_t, double, cell_data_struct *, soil_con_struct *);
 double new_snow_density(double);
 double new_snow_radius(double);
 int photosynth_hydrostress(double, double, double, double, double, double, double,

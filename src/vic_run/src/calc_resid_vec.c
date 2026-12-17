@@ -52,8 +52,6 @@ calc_resid_vec(double             step_dt,
     double *transp_sink = cell->transp_sink;
 	double *vapor_flux = cell->vapor_flux;
     double *lateral_flow = cell->lateral_flow;
-    double *conv_vapor = cell->conv_vapor;
-    double *drhodT = cell->drhodT;
     double *compress = cell->compress;
     double *ksat_node = soil_con->Ksat_node;
     double *Wsat_node = soil_con->Wsat_node;
@@ -186,7 +184,7 @@ calc_resid_vec(double             step_dt,
                                     (CONST_PI / 180.0)) * dz_soil[i];
                 
                 // 限制侧向流，使该层不会脱饱和
-                lateral_max = liquid_flux[i-1] - liquid_flux[i] + (vapor_flux[nidx-1] - vapor_flux[nidx]) / 
+                lateral_max = liquid_flux[nidx-1] - liquid_flux[nidx] + (vapor_flux[nidx-1] - vapor_flux[nidx]) / 
                               CONST_RHOFW - transp_sink[i] - fact[nidx] * (liq[i] - last_liq[i] + CONST_RHOICE / 
                               CONST_RHOFW * (ice[i] - last_ice[i]));
                 
@@ -335,7 +333,7 @@ calc_resid_vec(double             step_dt,
             // 构建右端残差项
             if (Nsnow == 1) {
                 // 能量残差项
-                mat_RHS[j] = enthalpy[i] - last_enthalpy[i] - (grnd_snow - coverage * (trans_right * 
+                mat_RHS[j] = enthalpy[i] - last_enthalpy[i] - (grnd_snow - (trans_right * 
                             (T[i] - T[i+1]) - CONST_LATVAP * vapor_flux[i])) * fact[i] - ice_term;   // [J/m3]
                 // 水量残差项
                 mat_RHS[j+1] = (theta_moist[i] - last_thtmoist[i]) - (flux_snow - (liquid_flux[i] + 
@@ -360,8 +358,8 @@ calc_resid_vec(double             step_dt,
             else {
                 // 能量残差项
                 mat_RHS[j] = enthalpy[i] - last_enthalpy[i] - (trans_left * (T[i-1] - T[i]) - 
-                             coverage * trans_right * (T[i] - T[i+1]) + CONST_LATSUB * (vapor_flux[i-1] - 
-                             vapor_flux[i] * coverage) + AbsSnowLyr[i]) * fact[i] - ice_term;
+                             trans_right * (T[i] - T[i+1]) + CONST_LATSUB * (vapor_flux[i-1] - 
+                             vapor_flux[i]) + AbsSnowLyr[i]) * fact[i] - ice_term;
                 // 水量残差项
                 mat_RHS[j+1] = (theta_moist[i] - last_thtmoist[i]) - (liquid_flux[i-1] - liquid_flux[i] + 
                                (vapor_flux[i-1] - vapor_flux[i]) / CONST_RHOFW) * fact[i];
@@ -387,8 +385,9 @@ calc_resid_vec(double             step_dt,
                     latent_term = vapor_flux[i];
                 }
                 else if (Nsnow > 0) {
-                    trans_left = kappa_int[Nsnow-1] + CONST_LATSUB * 
-                                    conv_vapor[Nsnow-1] * drhodT[Nsnow-1];
+                    adv_left = CONST_RHOFW * CONST_CPFWICE * liquid_flux[Nsnow-1] + 
+                                                    CONST_CPWV * vapor_flux[Nsnow-1];
+                    trans_left = kappa_int[Nsnow-1] + adv_left;
                     latent_term = coverage * vapor_flux[i-1] - vapor_flux[i];
                 }
             }

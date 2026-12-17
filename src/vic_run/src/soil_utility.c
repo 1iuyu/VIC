@@ -272,13 +272,12 @@ set_node_parameters(size_t  Nbedrock,
 *           moisture contents.
 ******************************************************************************/
 int
-distribute_node_moisture_properties(energy_bal_struct *energy,
-                                    cell_data_struct  *cell,
-                                    snow_data_struct  *snow,
-                                    soil_con_struct   *soil_con)
+distribute_node_moisture_properties(cell_data_struct *cell,
+                                    snow_data_struct *snow,
+                                    soil_con_struct  *soil_con)
 {
     extern option_struct     options;
-    size_t i, nidx;
+    size_t i;
     size_t Nsnow = snow->Nsnow;
     size_t Nsoil = cell->Nsoil;
     double *moist = cell->moist;
@@ -292,25 +291,13 @@ distribute_node_moisture_properties(energy_bal_struct *energy,
     double *Wsat_node = soil_con->Wsat_node;
     double *soil_porosity = cell->soil_porosity;
     double *matric = cell->matric;
-    double *dtheta_dT = energy->dtheta_dT;
     double *excess_ice = cell->excess_ice;
     double *total_matric = cell->total_matric;
-    double *dFracLiq_dT = energy->dFracLiq_dT;
 
     /* Initialize snow liquid water and ice */
     for (i = 0; i < Nsnow; i++) {
-        if (pack_T[i] < CONST_TKFRZ) {
-            dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, pack_T[i], 0.0);
-            dtheta_dT[i] = dFracLiq_dT[i] * theta_moist[i];            
-        }
-        else {
-            dtheta_dT[i] = 0.0;
-            dFracLiq_dT[i] = 0.0;            
-        }
-
-        theta_liq[i] = theta_moist[i] *
-                        SnowFreezingCurve(SNOWLIQ_FLAG,
-                                            pack_T[i], 0.0);
+        theta_liq[i] = theta_moist[i] * SnowFreezingCurve(SNOWLIQ_FLAG,
+                                                          pack_T[i], 0.0);
         theta_ice[i] = theta_moist[i] *
                         (1.0 - theta_liq[i] / theta_moist[i]) *
                         (CONST_RHOFW / CONST_RHOICE);
@@ -328,14 +315,10 @@ distribute_node_moisture_properties(energy_bal_struct *energy,
             total_matric[i] = 0.0;
         }
         else {
-            nidx = i + Nsnow;
             total_matric[i] = SoilWaterRetentionCurve(MATRIC_FLAG, i, moist[i], 
                                                       0.0, 0.0, soil_con);
             double soil_tkfrz = calc_tkfrz(total_matric[i], NULL);
             if (soil_T[i] < soil_tkfrz) {
-                dtheta_dT[nidx] = SoilWaterRetentionCurve(DW_DT_FLAG, i, 0.0,
-                                                          0.0, soil_T[i], soil_con);
-                dFracLiq_dT[nidx] = dtheta_dT[nidx] / moist[i];
                 /* compute moisture and ice contents */
                 liq[i] = frozen_soil(i, soil_tkfrz,
                                         soil_T[i], 
@@ -346,9 +329,7 @@ distribute_node_moisture_properties(energy_bal_struct *energy,
                     ice[i] = 0;
                 }
             }
-            else {
-                dtheta_dT[nidx] = 0.0;
-                dFracLiq_dT[nidx] = 0.0;            
+            else {        
                 liq[i] = moist[i];
                 ice[i] = 0.0;
             }
@@ -367,9 +348,6 @@ distribute_node_moisture_properties(energy_bal_struct *energy,
                     soil_porosity[i] = 0.0;
                 }
             }
-            // 计算土壤基质势
-            matric[i] = SoilWaterRetentionCurve(MATRIC_FLAG, i, liq[i], 
-                                                0.0, 0.0, soil_con);
         }
     }
 
@@ -669,63 +647,65 @@ soil_enthalpy(size_t            nidx,
 *         (and the derivatives w.r.t. total matric potential and temperature).
 ******************************************************************************/
 int
-liquidhead(size_t             Nsnow,
-           energy_bal_struct *energy,
+liquidhead(size_t             i,
+           double             dtheta_dT,
            cell_data_struct  *cell,
            soil_con_struct   *soil_con)
 {
     // 初始化
     extern parameters_struct param;
-    size_t i, nidx;
-    size_t Nsoil = cell->Nsoil;
     double *ice = cell->ice;
     double *liq = cell->liq;
     double *matric = cell->matric;
     double *dpsi_dT = cell->dpsi_dT;
     double *dpsi_dpsi0 = cell->dpsi_dpsi0;
-    double *dtheta_dT = energy->dtheta_dT;
     double *Wpwp_node = soil_con->Wpwp_node;
     double *Wsat_node = soil_con->Wsat_node;
     double *dwat_dpsi0 = cell->dwat_dpsi0;
+    double *dtheta_dpsi = cell->dtheta_dpsi;
     double *total_matric = cell->total_matric;
     double *expt_node = soil_con->expt_node;
     double *mpar_node = soil_con->mpar_node;
     double *alpha_node = soil_con->alpha_node;
-    // compute the liquid matric potential and derivatives.
-    for (i = 0; i < Nsoil; i++) {
-        nidx = Nsnow + i;
-        if (ice[i] > 1.0e-12 && total_matric[i] < 0.0) {
-            double dpsi_deffSat = 0.0;
-            double xnumer = liq[i] - Wpwp_node[i];
-            double ydenom = Wsat_node[i] - ice[i] - Wpwp_node[i];
-            double effSat = max(xnumer / ydenom, MIN_SOILMOIST);
 
-            // compute matric head [m]
-            if (effSat < 1.0 && effSat > 0.0) {
-                matric[i] = -1.0 / alpha_node[i] * pow(pow(effSat, -1.0 / mpar_node[i]) - 1.0,
-                             1.0 / expt_node[i]);
-            }
-            else {
-                matric[i] = 0.0;
-            }
-            
-            // compute the derivative of the soil water characteristic [m]
-            if (effSat < Wsat_node[i]) {
-                double y1 = max(pow(effSat, -1.0 / mpar_node[i]) - 1.0, param.TOL_A);
-                double d1 = (-1.0 / mpar_node[i]) * pow(effSat, -1.0 / mpar_node[i] - 1.0) / 
-                            (Wsat_node[i] - Wpwp_node[i]);
-                double d2 = (1.0 / expt_node[i]) * pow(y1, 1.0 / expt_node[i] - 1.0);
-                dpsi_deffSat = -d1 * d2 / alpha_node[i];
-            }
-            dpsi_dpsi0[i] = dwat_dpsi0[i] * dpsi_deffSat * xnumer / (ydenom * ydenom);
-            double deffsat_dT = -dtheta_dT[nidx] * xnumer / (ydenom * ydenom) + dtheta_dT[nidx] / ydenom;
-            dpsi_dT[i] = dpsi_deffSat * deffsat_dT;
+    // compute the liquid matric potential and derivatives.
+    if (ice[i] > 1.0e-12 && total_matric[i] < 0.0) {
+        double dpsi_deffSat = 0.0;
+        double xnumer = liq[i] - Wpwp_node[i];
+        double ydenom = Wsat_node[i] - ice[i] - Wpwp_node[i];
+        double effSat = max(xnumer / ydenom, MIN_SOILMOIST);
+
+        // compute matric head [m]
+        if (effSat < 1.0 && effSat > 0.0) {
+            matric[i] = -1.0 / alpha_node[i] * pow(pow(effSat, -1.0 / mpar_node[i]) - 1.0,
+                         1.0 / expt_node[i]);
         }
         else {
-            matric[i] = total_matric[i];
-            dpsi_dpsi0[i] = 1.0;
-            dpsi_dT[i] = 0.0;
+            matric[i] = 0.0;
         }
+
+        // 计算土壤水分含量对土壤基质势的偏导数
+        dwat_dpsi0[i] = SoilWaterRetentionCurve(DW_DPSI_FLAG, i, 0.0, 
+                                                total_matric[i], 0.0, soil_con);
+        dtheta_dpsi[i] = SoilWaterRetentionCurve(DW_DPSI_FLAG, i, 0.0, 
+                                                 matric[i], 0.0, soil_con);
+        
+        // compute the derivative of the soil water characteristic [m]
+        if (effSat < Wsat_node[i]) {
+            double y1 = max(pow(effSat, -1.0 / mpar_node[i]) - 1.0, param.TOL_A);
+            double d1 = (-1.0 / mpar_node[i]) * pow(effSat, -1.0 / mpar_node[i] - 1.0) / 
+                        (Wsat_node[i] - Wpwp_node[i]);
+            double d2 = (1.0 / expt_node[i]) * pow(y1, 1.0 / expt_node[i] - 1.0);
+            dpsi_deffSat = -d1 * d2 / alpha_node[i];
+        }
+        dpsi_dpsi0[i] = dwat_dpsi0[i] * dpsi_deffSat * xnumer / (ydenom * ydenom);
+        double deffsat_dT = -dtheta_dT * xnumer / (ydenom * ydenom) + dtheta_dT / ydenom;
+        dpsi_dT[i] = dpsi_deffSat * deffsat_dT;
+    }
+    else {
+        matric[i] = total_matric[i];
+        dpsi_dpsi0[i] = 1.0;
+        dpsi_dT[i] = 0.0;
     }
 
     return (0);

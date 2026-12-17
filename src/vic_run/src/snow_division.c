@@ -64,17 +64,17 @@ snow_division(snow_data_struct *snow)
             tmp_pack_ice[0] *= extra_frac;
             tmp_pack_liq[0] *= extra_frac;
             tmp_depth[0] = 0.05;
-        }
 
-        /* update combined snow water & temperature */
-        update_snow_fluxes(&tmp_depth[1], 
-                           &tmp_pack_liq[1],
-                           &tmp_pack_ice[1],
-                           &tmp_pack_T[1],
-                            total_depth, 
-                            extra_liq,
-                            extra_ice,
-                            tmp_pack_T[0]);
+            /* update combined snow water & temperature */
+            update_snow_fluxes(&tmp_depth[1], 
+                               &tmp_pack_liq[1],
+                               &tmp_pack_ice[1],
+                               &tmp_pack_T[1],
+                                total_depth, 
+                                extra_liq,
+                                extra_ice,
+                                tmp_pack_T[0]);
+        }
 
         /* subdivide the second snow layer */
         if (tmp_Nsnow <= 2 && tmp_depth[1] > 0.20) {
