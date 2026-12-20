@@ -26,14 +26,12 @@ prepare_full_energy(double             pressure,
     size_t Nnode = cell->Nnode;
     size_t Nsoil = cell->Nsoil;
     double dzp, zdn, zdp, denom, k_int;
-    double dFracLiq_dwat, dFracIce_dwat;
-    double dFracIce_dT;
+    double dThetaLiq_dwat, dThetaIce_dwat;
+    double dThetaIce_dT;
     double tmp_density = 0.0;
     double qsaT = 0.0, qsdT = 0.0;
     double h2osfc = cell->h2osfc;
     double coverage = snow->coverage;
-    double zc_node[MAX_SNOWS+1] = {0};
-    double Zsum_node[MAX_SNOWS+1] = {0};
     // 指针赋值
     double *T = energy->T;
     double *liq = cell->liq;
@@ -84,20 +82,6 @@ prepare_full_energy(double             pressure,
     double *enthalpy = energy->enthalpy;
     double *last_totmatric = cell->last_totmatric;
     double *dcompress_dpsi = cell->dcompress_dpsi;
-    
-    // 构造临时节点深度矩阵
-    for (i = 0; i < Nsnow; i++) {
-        zc_node[i] = zc_snow[i];
-        Zsum_node[i] = Zsum_snow[i];
-    }
-    if (h2osfc > param.TOL_A) {
-        zc_node[Nsnow] = 0.5 * h2osfc + Zsum_snow[Nsnow-1];
-        Zsum_node[Nsnow] = h2osfc + Zsum_snow[Nsnow-1];
-    }
-    else {
-        zc_node[Nsnow] = zc_soil[0] + Zsum_snow[Nsnow-1];
-        Zsum_node[Nsnow] = Zsum_soil[0] + Zsum_snow[Nsnow-1];
-    }
 
     // 计算雪的热导率和热容量
     if (Nsnow > 0) {
@@ -149,14 +133,14 @@ prepare_full_energy(double             pressure,
 
             // 计算雪的热导率和热容量的偏导数
             tmp_density = (pack_ice[i] + pack_liq[i]) / (dz_snow[i] * coverage);
-            dFracIce_dT = -dtheta_dT[i] * (CONST_RHOFW / CONST_RHOICE);
-            dFracIce_dwat = (1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
+            dThetaIce_dT = -dtheta_dT[i] * (CONST_RHOFW / CONST_RHOICE);
+            dThetaIce_dwat = (1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
             kappa_node[i] = CONST_KDAIR + (7.75e-5 * tmp_density + 1.105e-6 * 
                             tmp_density * tmp_density) * (CONST_KICE - CONST_KDAIR);
             dkappa_dwat[i] = (7.75e-5 + 2.0 * 1.105e-6 * theta_ice[i] * CONST_RHOICE) * 
-                               (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dFracIce_dwat;
+                               (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dThetaIce_dwat;
             dkappa_dT[i] = (7.75e-5 + 2.0 * 1.105e-6 * theta_ice[i] * CONST_RHOICE) * 
-                           (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dFracIce_dT;
+                           (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dThetaIce_dT;
         }
     }
 
@@ -193,12 +177,12 @@ prepare_full_energy(double             pressure,
         double soil_tkfrz = calc_tkfrz(total_matric[i], &dTfrz_dpsi0);
 
         if (soil_T[i] < soil_tkfrz) {
-            dFracLiq_dwat = 0.0;
-            dFracIce_dwat = dtheta_dpsi[i];
+            dThetaLiq_dwat = 0.0;
+            dThetaIce_dwat = dtheta_dpsi[i];
         }
         else {
-            dFracLiq_dwat = dtheta_dpsi[i];
-            dFracIce_dwat = 0.0;
+            dThetaLiq_dwat = dtheta_dpsi[i];
+            dThetaIce_dwat = 0.0;
         }
              
         // 计算土壤压缩性
@@ -225,7 +209,7 @@ prepare_full_energy(double             pressure,
                                              dry_soilden[i],
                                              &dTK_dliq, &dTK_dice);
         // 计算土壤热导率的偏导数
-        dkappa_dwat[nidx] = dTK_dliq * dFracLiq_dwat + dTK_dice * dFracIce_dwat;
+        dkappa_dwat[nidx] = dTK_dliq * dThetaLiq_dwat + dTK_dice * dThetaIce_dwat;
         dkappa_dT[nidx] = (dTK_dliq - dTK_dice) * dtheta_dT[nidx];
 
         // 计算土壤体积热容量的偏导数
@@ -259,28 +243,26 @@ prepare_full_energy(double             pressure,
     for (i = 0; i < Nnode; i++) {
         if (i < Nsnow) {
             /* 雪层内部界面 */
-            dzp = zc_node[i+1] - zc_node[i];
-            zdn = Zsum_node[i] - zc_node[i];       /* 界面上节点距离 */   
-            zdp = zc_node[i+1] - Zsum_node[i];     /* 界面到下节点距离 */
+            dzp = zc_snow[i+1] - zc_snow[i];
+            zdn = Zsum_snow[i] - zc_snow[i];       /* 界面上节点距离 */   
+            zdp = zc_snow[i+1] - Zsum_snow[i];     /* 界面到下节点距离 */
             denom = kappa_node[i] * zdp + kappa_node[i+1] * zdn;
             /* 调和平均公式 */
             if (kappa_node[i] + kappa_node[i+1] > param.TOL_A) {
-                k_int = kappa_node[i] * kappa_node[i+1] * dzp / denom;
-                dTKdW_right = (pow(kappa_node[i], 2.0) * dzp * zdp) / pow(denom, 2.0) * dkappa_dwat[i+1];
-                dTKdW_left  = (pow(kappa_node[i+1], 2.0) * dzp * zdn) / pow(denom, 2.0) * dkappa_dwat[i];
-                dTKdE_right = (pow(kappa_node[i], 2.0) * dzp * zdp) / pow(denom, 2.0) * dkappa_dT[i+1];
-                dTKdE_left  = (pow(kappa_node[i+1], 2.0) * dzp * zdn) / pow(denom, 2.0) * dkappa_dT[i];
+                kappa_int[i] = kappa_node[i] * kappa_node[i+1] / denom; // 等效热导系数[W/m2/K]
+                dTKdW_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dwat[i+1];
+                dTKdW_left  = (pow(kappa_node[i+1], 2.0) * zdn) / pow(denom, 2.0) * dkappa_dwat[i];
+                dTKdE_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dT[i+1];
+                dTKdE_left  = (pow(kappa_node[i+1], 2.0) * zdn) / pow(denom, 2.0) * dkappa_dT[i];
             } 
             else {
                 /* 加权平均公式 */
-                k_int = (kappa_node[i] * zdn + kappa_node[i+1] * zdp) / dzp;
+                kappa_int[i] = (kappa_node[i] * zdn + kappa_node[i+1] * zdp) / dzp;
                 dTKdW_right = zdp / dzp * dkappa_dwat[i+1];
                 dTKdW_left  = zdn / dzp * dkappa_dwat[i];
                 dTKdE_right = zdp / dzp * dkappa_dT[i+1];
                 dTKdE_left  = zdn / dzp * dkappa_dT[i];
             }
-            /* 除以节点间距，得到等效热导[W/m2/K] */
-            kappa_int[i] = k_int / dzp;
         } 
         else if (i == Nsnow && cell->frac_h2o > param.TOL_A) {
             /* 雪-积水界面 */
@@ -290,20 +272,19 @@ prepare_full_energy(double             pressure,
             denom = kappa_node[i] * zdp + kappa_node[i+1] * zdn;
 
             if (kappa_node[i] + kappa_node[i+1] > param.TOL_A) {
-                k_int = kappa_node[i] * kappa_node[i+1] * dzp / denom;
-                dTKdW_right = (pow(kappa_node[i], 2.0) * dzp * zdp) / pow(denom, 2.0) * dkappa_dwat[i+1];
-                dTKdW_left  = (pow(kappa_node[i+1], 2.0) * dzp * zdn) / pow(denom, 2.0) * dkappa_dwat[i];
-                dTKdE_right = (pow(kappa_node[i], 2.0) * dzp * zdp) / pow(denom, 2.0) * dkappa_dT[i+1];
-                dTKdE_left  = (pow(kappa_node[i+1], 2.0) * dzp * zdn) / pow(denom, 2.0) * dkappa_dT[i];
+                kappa_int[i] = kappa_node[i] * kappa_node[i+1] / denom;
+                dTKdW_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dwat[i+1];
+                dTKdW_left  = (pow(kappa_node[i+1], 2.0) * zdn) / pow(denom, 2.0) * dkappa_dwat[i];
+                dTKdE_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dT[i+1];
+                dTKdE_left  = (pow(kappa_node[i+1], 2.0) * zdn) / pow(denom, 2.0) * dkappa_dT[i];
             }
             else {
-                k_int = (kappa_node[i] * zdn + kappa_node[i+1] * zdp) / dzp;
+                kappa_int[i] = (kappa_node[i] * zdn + kappa_node[i+1] * zdp) / dzp;
                 dTKdW_right = zdp / dzp * dkappa_dwat[i+1];
                 dTKdW_left  = zdn / dzp * dkappa_dwat[i];
                 dTKdE_right = zdp / dzp * dkappa_dT[i+1];
                 dTKdE_left  = zdn / dzp * dkappa_dT[i];
             }
-            kappa_int[i] = k_int / dzp;
         }
         else if (i < Nnode - 1) {
             /* 土壤层内部界面 */
@@ -314,21 +295,19 @@ prepare_full_energy(double             pressure,
             denom = kappa_node[i] * zdp + kappa_node[i+1] * zdn;
 
             if (kappa_node[i] + kappa_node[i+1] > param.TOL_A) {
-                k_int = kappa_node[i] * kappa_node[i+1] * dzp / denom;
-                dTKdW_right = (pow(kappa_node[i], 2.0) * dzp * zdp) / pow(denom, 2.0) * dkappa_dwat[i+1];
-                dTKdW_left  = (pow(kappa_node[i+1], 2.0) * dzp * zdn) / pow(denom, 2.0) * dkappa_dwat[i];
-                dTKdE_right = (pow(kappa_node[i], 2.0) * dzp * zdp) / pow(denom, 2.0) * dkappa_dT[i+1];
-                dTKdE_left  = (pow(kappa_node[i+1], 2.0) * dzp * zdn) / pow(denom, 2.0) * dkappa_dT[i];
+                kappa_int[i] = kappa_node[i] * kappa_node[i+1] / denom;
+                dTKdW_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dwat[i+1];
+                dTKdW_left  = (pow(kappa_node[i+1], 2.0) * zdn) / pow(denom, 2.0) * dkappa_dwat[i];
+                dTKdE_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dT[i+1];
+                dTKdE_left  = (pow(kappa_node[i+1], 2.0) * zdn) / pow(denom, 2.0) * dkappa_dT[i];
             }
             else {
-                k_int = (kappa_node[i] * zdn + kappa_node[i+1] * zdp) / dzp;
+                kappa_int[i] = (kappa_node[i] * zdn + kappa_node[i+1] * zdp) / dzp;
                 dTKdW_right = zdp / dzp * dkappa_dwat[i+1];
                 dTKdW_left  = zdn / dzp * dkappa_dwat[i];
                 dTKdE_right = zdp / dzp * dkappa_dT[i+1];
                 dTKdE_left  = zdn / dzp * dkappa_dT[i];
             }
-            /* 除以节点间距，得到等效热导[W/m2/K] */
-            kappa_int[i] = k_int / dzp;
         }
         else {
             // 底部零通量边界

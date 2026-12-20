@@ -29,10 +29,8 @@ calc_resid_vec(double             step_dt,
     double fact[MAX_SOILS] = {0};
     double FLOW[MAX_SOILS] = {0};
     double EPSLON[MAX_SOILS] = {0};
-    double zc_node[MAX_SNOWS+1] = {0};
     // 指针赋值
     double *zc_snow = snow->zc_snow;
-    double *Zsum_snow = snow->Zsum_snow;
     double *dz_soil = soil_con->dz_soil;
     double *dz_snow = snow->dz_snow;
     double *zc_soil = soil_con->zc_soil;
@@ -65,24 +63,12 @@ calc_resid_vec(double             step_dt,
 
     // 计算临时节点深度
     size_t tmp_Nsnow = Nsnow;
-    if (Nsnow > 0) {
-        for (i = 0; i < Nsnow; i++) {
-            zc_node[i] = zc_snow[i];
-        }
-        if (cell->IS_VEG) {
-            zc_node[Nsnow] = zc_soil[0] + Zsum_snow[Nsnow-1];
-        }
-        else if (cell->IS_GLAC) {
-            zc_node[Nsnow] = cell->h2osfc * 0.5 + Zsum_snow[Nsnow-1];
-        }
-    }
-
     // 计算固定的时间步长系数
     double capr = 0.34;  // heat capacity ratio
     for (i = 0; i < Nnode; i++) {
         if (Nsnow > 0 && i < Nsnow) {
             if (i == 0) {
-                fact[i] = step_dt / 0.5 / (zc_node[i] + capr * zc_node[i+1]);
+                fact[i] = step_dt / 0.5 / (zc_snow[i] + capr * zc_snow[i+1]);
             }
             else {
                 fact[i] = step_dt / dz_snow[i];

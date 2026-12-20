@@ -12,6 +12,7 @@
 void ActiveLayer(cell_data_struct *, soil_con_struct *);
 void AdvectedEnergy(force_data_struct *, energy_bal_struct *, 
                     cell_data_struct *, veg_var_struct *);
+double AirEntryPressureHead(double, double);
 bool assert_close_double(double x, double y, double rtol, double abs_tol);
 bool assert_close_float(float x, float y, float rtol, float abs_tol);
 void apply_phase_change(double, double, force_data_struct *, energy_bal_struct *, 
@@ -159,8 +160,8 @@ int update_fluxes(double, force_data_struct *, energy_bal_struct *, cell_data_st
                    snow_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
 void update_nodes(double, energy_bal_struct *, cell_data_struct *, 
                  snow_data_struct *, soil_con_struct *);
-void update_snow_fluxes(double *, double *, double *, double *,
-                           double, double, double, double);
+void comb_snow_fluxes(double *, double *, double *, double *,
+                      double, double, double, double);
 void update_last_state(energy_bal_struct *, cell_data_struct *, snow_data_struct *);
 int vic_run(all_vars_struct *, global_param_struct *, soil_con_struct *,
             veg_con_struct *, veg_lib_struct *);

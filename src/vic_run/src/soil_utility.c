@@ -657,7 +657,7 @@ liquidhead(size_t             i,
     double *ice = cell->ice;
     double *liq = cell->liq;
     double *matric = cell->matric;
-    double *dpsi_dT = cell->dpsi_dT;
+    double *dLiqpsi_dT = cell->dLiqpsi_dT;
     double *dpsi_dpsi0 = cell->dpsi_dpsi0;
     double *Wpwp_node = soil_con->Wpwp_node;
     double *Wsat_node = soil_con->Wsat_node;
@@ -700,13 +700,29 @@ liquidhead(size_t             i,
         }
         dpsi_dpsi0[i] = dwat_dpsi0[i] * dpsi_deffSat * xnumer / (ydenom * ydenom);
         double deffsat_dT = -dtheta_dT * xnumer / (ydenom * ydenom) + dtheta_dT / ydenom;
-        dpsi_dT[i] = dpsi_deffSat * deffsat_dT;
+        dLiqpsi_dT[i] = dpsi_deffSat * deffsat_dT;
     }
     else {
         matric[i] = total_matric[i];
         dpsi_dpsi0[i] = 1.0;
-        dpsi_dT[i] = 0.0;
+        dLiqpsi_dT[i] = 0.0;
     }
 
     return (0);
+}
+
+/******************************************************************************
+* @brief    This subroutine computes compute the air entry pressure head.
+*
+* @note     Air entry pressure head in [m] that corresponds to a maximum 
+*               pore size (using Young-Laplace Equation).
+******************************************************************************/
+double
+AirEntryPressureHead(double MaxPoreSize,
+                     double temperature)
+{
+    // Value for 25 degC vs for 0 degC
+    double SurfTension = (temperature > 293.0) ? 0.07197 : 0.07564;
+	double delta_P = -1.0 * (2.0 * SurfTension) / (0.5 * MaxPoreSize);
+	return delta_P / (CONST_RHOFW * CONST_G);
 }

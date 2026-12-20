@@ -103,8 +103,8 @@ update_fluxes(double             step_dt,
             dFracLiq_dT[i] = 0.0;
         }
         
-        // 计算液态水压力水头和导数
-        if (nidx >= 0) {
+        // 计算土层液态水压力水头和导数
+        if (i >= Nsnow) {
             liquidhead(nidx, dtheta_dT[i], cell, soil_con);
         }   
     }

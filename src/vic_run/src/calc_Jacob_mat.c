@@ -31,7 +31,6 @@ calc_Jacob_mat(double             step_dt,
     size_t sidx = 2 * Nsnow + 1;
     double coverage = snow->coverage;
     double infil_area = cell->infil_area;
-    double zc_node[MAX_SNOWS+1] = {0};
     double fact[MAX_NODES] = {0};
     double dEdT_snow = energy->dEdT_snow;
     double dEdT_soil = energy->dEdT_soil;
@@ -77,24 +76,13 @@ calc_Jacob_mat(double             step_dt,
     double *dFracLiq_dT = energy->dFracLiq_dT;
     double *dcompress_dpsi = cell->dcompress_dpsi;
 
-	/* 计算临时距离节点 */
-    for (i = 0; i < Nsnow; i++) {
-        zc_node[i] = zc_snow[i];
-    }
-    if (cell->IS_VEG) {
-        zc_node[Nsnow] = zc_soil[0] + Zsum_snow[Nsnow-1];
-    }
-    else if (cell->IS_GLAC) {
-        zc_node[Nsnow] = cell->h2osfc * 0.5 + Zsum_snow[Nsnow-1];
-    }
-
     // 计算固定的时间步长系数
     size_t tmp_Nsnow = Nsnow;
     double capr = 0.34;  // heat capacity ratio
     for (i = 0; i < Nnode; i++) {
         if (Nsnow > 0 && i < Nsnow) {
             if (i == 0) {
-                fact[i] = step_dt / 0.5 / (zc_node[i] + capr * zc_node[i+1]);
+                fact[i] = step_dt / 0.5 / (zc_snow[i] + capr * zc_snow[i+1]);
             }
             else {
                 fact[i] = step_dt / dz_snow[i];

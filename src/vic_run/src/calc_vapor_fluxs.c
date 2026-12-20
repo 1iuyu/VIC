@@ -34,8 +34,6 @@ calc_vapor_flux(double             pressure,
     double esdT = 0.0;
     double air_density = 0.0;
     double enhanc_fact = 0.0;
-    double zc_node[MAX_SNOWS+1] = {0};
-    double Zsum_node[MAX_SNOWS+1] = {0};
     double rel_humid[MAX_NODES] = {0};
     double Dv_vapor[MAX_NODES] = {0};
     double Dv_therm[MAX_NODES] = {0};
@@ -55,7 +53,7 @@ calc_vapor_flux(double             pressure,
     double *soil_pore = soil_con->soil_pore;
     double *zc_soil = soil_con->zc_soil;
     double *Zsum_soil = soil_con->Zsum_soil;
-    double *dpsi_dT = cell->dpsi_dT;
+    double *dLiqpsi_dT = cell->dLiqpsi_dT;
     double *matric = cell->matric;
     double *dwat_dpsi0 = cell->dwat_dpsi0;
     double *dtheta_dT = energy->dtheta_dT;
@@ -71,19 +69,6 @@ calc_vapor_flux(double             pressure,
     // 初始化变量
     size_t Nsnow = snow->Nsnow;
     size_t tmp_Nsnow = Nsnow;
-    double h2osfc = cell->h2osfc;
-    for (i = 0; i < tmp_Nsnow; i++) {
-        zc_node[i] = zc_snow[i];
-        Zsum_node[i] = Zsum_snow[i];
-    }
-    if (cell->h2osfc > param.TOL_A) {
-        zc_node[Nsnow] = 0.5 * cell->h2osfc + Zsum_snow[Nsnow-1];
-        Zsum_node[Nsnow] = cell->h2osfc + Zsum_snow[Nsnow-1];
-    }
-    else {
-        zc_node[Nsnow] = zc_soil[0] + Zsum_snow[Nsnow-1];
-        Zsum_node[Nsnow] = Zsum_soil[0] + Zsum_snow[Nsnow-1];
-    }
 
     // 雪层水汽扩散
     if (Nsnow > 0) {
@@ -109,7 +94,7 @@ calc_vapor_flux(double             pressure,
     }
 
     // 表层水汽扩散
-    if (h2osfc > param.TOL_A) {
+    if (cell->h2osfc > param.TOL_A) {
         double h2osfc_T = cell->h2osfc_T;
         svp_flags(h2osfc_T, pressure, 
                   NULL, &qsaT, 
@@ -157,7 +142,7 @@ calc_vapor_flux(double             pressure,
             dRH_dpsi[nidx] = rel_humid[nidx] * CONST_MWWV * CONST_G / (CONST_RGAS * soil_T[i]) *
                           dpsi_dpsi0[i];
             dRH_dT[nidx] = rel_humid[nidx] * CONST_MWWV * CONST_G / CONST_RGAS *
-                        (dpsi_dT[i] / soil_T[i] - matric[i] / (soil_T[i] * soil_T[i]));
+                        (dLiqpsi_dT[i] / soil_T[i] - matric[i] / (soil_T[i] * soil_T[i]));
 
             // 计算土层空气密度
             air_density = (pressure - 0.378 * esaT) / (CONST_RDAIR * soil_T[i]);
@@ -219,9 +204,9 @@ calc_vapor_flux(double             pressure,
     size_t Nnode = cell->Nnode;
     for (i = 0; i < Nnode; i++) {
         if (i < Nsnow) {
-            dzp = zc_node[i+1] - zc_node[i];
-            zdn = Zsum_node[i] - zc_node[i];
-            zdp = zc_node[i+1] - Zsum_node[i];     
+            dzp = zc_snow[i+1] - zc_snow[i];
+            zdn = Zsum_snow[i] - zc_snow[i];
+            zdp = zc_snow[i+1] - Zsum_snow[i];     
         }
         else {
             nidx = i - Nsnow;

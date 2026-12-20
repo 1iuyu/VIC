@@ -52,8 +52,7 @@ initialize_energy(energy_bal_struct *energy,
         }
         energy[veg].FrozenOver = false;
         energy[veg].FrozenGrnd = false;
-        energy[veg].energy_flag = false;
-        energy[veg].moist_flag = false;
+        energy[veg].Conv_flag = false;
         energy[veg].Tcanopy = 0.0;
         energy[veg].Tgrnd = 0.0;
         energy[veg].Tsurf = 0.0;
@@ -74,8 +73,6 @@ initialize_energy(energy_bal_struct *energy,
             energy[veg].enthalpy[i] = 0.0;
             energy[veg].last_enthalpy[i] = 0.0;
         }
-        energy[veg].energy_flag = false;
-        energy[veg].moist_flag = false;
         // Fluxes
         energy[veg].advection = 0.0;
         energy[veg].AdvectOver = 0.0;

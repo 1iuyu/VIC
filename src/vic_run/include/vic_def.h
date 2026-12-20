@@ -830,7 +830,7 @@ typedef struct {
     double dtransp_dpsi[MAX_SOILS];    /**< derivative in transpiration w.r.t. soil matric potential */
     double dtransp_dT[MAX_SOILS];      /**< derivative in transpiration w.r.t. temperature */
     double lateral_flow[MAX_SOILS];    /**< lateral flow through the soil column (mm/s) */
-    double dpsi_dT[MAX_SOILS];         /**< derivative in the liquid water matric potential w.r.t. temperature (m K-1) */
+    double dLiqpsi_dT[MAX_SOILS];      /**< derivative in the liquid water matric potential w.r.t. temperature (m K-1) */
     double dpsi_dpsi0[MAX_SOILS];      /**< derivative in the liquid water matric potential w.r.t. the total water matric potential (-) */
     double compress[MAX_SOILS];        /**< soil compressibility */
     double dcompress_dpsi[MAX_SOILS];  /**< derivative of compressibility with respect to matric potential */
@@ -853,8 +853,7 @@ typedef struct {
     // State variables
     bool FrozenGrnd;                   /**< TRUE = frozen soil present */
     bool FrozenOver;                   /**< TRUE = frozen canopy present */
-    bool energy_flag;                  /**< temperature converge flag */
-    bool moist_flag;                   /**< moisture or matric potential converge flag */
+    bool Conv_flag;                    /**< model time step convergence flag */
     double AlbedoSat[MAX_SWBANDS];     /**< soil surface albedo at saturation (fraction) */
     double AlbedoDry[MAX_SWBANDS];     /**< soil surface albedo at dry (fraction) */
     double kappa_node[MAX_NODES];      /**< thermal conductivity of the soil thermal nodes (W/m/K) */
@@ -997,18 +996,18 @@ typedef struct {
     double intrain_init;        /**< initial rain intercepted on canopy (mm) */
     double canopy_swq;          /**< snow water equivalent of the canopy (mm) */
     // PHS terms
-    double aPAR_sun[MAX_CANOPYS];            /**< par absorbed per unit lai for canopy layer (w/m**2) */
-    double aPAR_sha[MAX_CANOPYS];            /**< par absorbed per unit lai for canopy layer (w/m**2) */
-    double ac_sun[MAX_CANOPYS];              /**< Rubisco-limited gross photosynthesis (umol CO2/m**2/s) */
-    double ac_sha[MAX_CANOPYS];              /**< Rubisco-limited gross photosynthesis (umol CO2/m**2/s) */
-    double ag_sun[MAX_CANOPYS];              /**< co-limited gross leaf photosynthesis (umol CO2/m**2/s) */
-    double ag_sha[MAX_CANOPYS];              /**< co-limited gross leaf photosynthesis (umol CO2/m**2/s) */
-    double aj_sun[MAX_CANOPYS];              /**< RuBP-limited gross photosynthesis (umol CO2/m**2/s) */
-    double aj_sha[MAX_CANOPYS];              /**< RuBP-limited gross photosynthesis (umol CO2/m**2/s) */
-    double ap_sun[MAX_CANOPYS];              /**< product-limited (C3) or CO2-limited (C4) gross photosynthesis (umol CO2/m**2/s) */
-    double ap_sha[MAX_CANOPYS];              /**< product-limited (C3) or CO2-limited (C4) gross photosynthesis (umol CO2/m**2/s) */
-    double an_sun[MAX_CANOPYS];              /**< net sunlit leaf photosynthesis (umol CO2/m**2/s) */
-    double an_sha[MAX_CANOPYS];              /**< net shaded leaf photosynthesis (umol CO2/m**2/s) */
+    double aPAR_sun[MAX_CANOPYS];   /**< par absorbed per unit lai for canopy layer (w/m**2) */
+    double aPAR_sha[MAX_CANOPYS];   /**< par absorbed per unit lai for canopy layer (w/m**2) */
+    double ac_sun[MAX_CANOPYS];     /**< Rubisco-limited gross photosynthesis (umol CO2/m**2/s) */
+    double ac_sha[MAX_CANOPYS];     /**< Rubisco-limited gross photosynthesis (umol CO2/m**2/s) */
+    double ag_sun[MAX_CANOPYS];     /**< co-limited gross leaf photosynthesis (umol CO2/m**2/s) */
+    double ag_sha[MAX_CANOPYS];     /**< co-limited gross leaf photosynthesis (umol CO2/m**2/s) */
+    double aj_sun[MAX_CANOPYS];     /**< RuBP-limited gross photosynthesis (umol CO2/m**2/s) */
+    double aj_sha[MAX_CANOPYS];     /**< RuBP-limited gross photosynthesis (umol CO2/m**2/s) */
+    double ap_sun[MAX_CANOPYS];     /**< product-limited (C3) or CO2-limited (C4) gross photosynthesis (umol CO2/m**2/s) */
+    double ap_sha[MAX_CANOPYS];     /**< product-limited (C3) or CO2-limited (C4) gross photosynthesis (umol CO2/m**2/s) */
+    double an_sun[MAX_CANOPYS];     /**< net sunlit leaf photosynthesis (umol CO2/m**2/s) */
+    double an_sha[MAX_CANOPYS];     /**< net shaded leaf photosynthesis (umol CO2/m**2/s) */
     double RS_sun;              /**< sunlit leaf stomatal resistance [s/m] */
     double RS_sha;              /**< shaded leaf stomatal resistance [s/m] */
     double ksun_vcmax;          /**< leaf to canopy scaling coefficient, sunlit leaf vcmax */
@@ -1029,10 +1028,10 @@ typedef struct {
     size_t last_Nsnow;              /**< Number of snow layers in the model from previous time step */
     double coverage;                /**< fraction of snow band that is covered with snow */
     double density[MAX_SNOWS];      /**< snow density (kg/m^3) */
-    double dz_snow[MAX_SNOWS];      /**< each snow pack depth (m) */
+    double dz_snow[MAX_SNOWS+1];    /**< each snow pack depth (m) */
     double delta_depth;             /**< snow depth increasing rate [m/s] due to snowfall */
-    double Zsum_snow[MAX_SNOWS];    /**< snow interface layer depth (m) */
-    double zc_snow[MAX_SNOWS];      /**< depth of snow thermal nodes (m) */
+    double Zsum_snow[MAX_SNOWS+1];  /**< snow interface layer depth (m) */
+    double zc_snow[MAX_SNOWS+1];    /**< depth of snow thermal nodes (m) */
     double glac_excess;             /**< accumulated glacier excess flow [mm] */
     double snow_depth;              /**< snow depth (m) */
     double snowage;                 /**< snow age (s) */
@@ -1048,13 +1047,23 @@ typedef struct {
     double last_thtliq[MAX_SNOWS];   /**< partial volume of snow liquid water from previous time step */
     double last_thtmoist[MAX_SNOWS]; /**< volumetric water content of each snow pack from previous time step (m3/m3) */
     double snow_porosity[MAX_SNOWS]; /**< snow layer effective porosity [m3/m3] */
-    double snow_frac[MAX_SNOWS];    /**< fraction of each snow pack that is snow (fraction) */
+    double snow_frac[MAX_SNOWS];     /**< fraction of each snow pack that is snow (fraction) */
     double last_snowfrac[MAX_SNOWS]; /**< fraction of each snow pack that is snow from previous time step */
     double snow_outflow;            /**< outflow of liquid water from the snowpack bottom (m/s) */
     double new_snow_density;        /**< bulk density of snowfall [kg/m3] */
     double pack_melt[MAX_SNOWS];    /**< melt rate of each snow pack [m/s] */
     double pack_frze[MAX_SNOWS];    /**< freeze rate of each snow pack [m/s] */
-    double phase_snow[MAX_SNOWS];   /**< last step Phase change heat source W/m2 */
+    double VG_alpha[MAX_SNOWS];     /**< snow layer property in Van Genuchten model. [m^-1] */
+    double VG_expt[MAX_SNOWS];      /**< snow layer property in Van Genuchten model. */
+    double VG_mpar[MAX_SNOWS];      /**< snow layer property in Van Genuchten model. */
+    double VG_airin[MAX_SNOWS];     /**< snow layer air entry pressure in Van Genuchten model. */
+    double VG_satcut[MAX_SNOWS];    /**< saturation at cut-off point air entry pressure */
+    double matric_snow[MAX_SNOWS];  /**< snow layer matric potential [m] */
+    double dconduct_dwat[MAX_SNOWS];
+    double dtheta_dwat[MAX_SNOWS];
+    double Ksat_snow[MAX_SNOWS];    /**< snow layer saturated hydraulic conductivity (m/s) */
+    double Wsat_snow[MAX_SNOWS];    /**< snow layer moisture content at saturation (m3/m3) */
+    double Wpwp_snow[MAX_SNOWS];    /**< snow layer moisture content at residual (m3/m3) */
     double SnowLiq_deriv[MAX_SNOWS]; /**< derivative in vertical liquid water flux at layer interfaces */
     double snow_frost;              /**< snow surface frost rate [mm/s] */
     double snow_sublim;             /**< snow surface sublimation rate [mm/s] */

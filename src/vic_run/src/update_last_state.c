@@ -37,9 +37,6 @@ update_last_state(energy_bal_struct *energy,
     double *last_thtliq = snow->last_thtliq;
     double *theta_moist = snow->theta_moist;
     double *last_thtmoist = snow->last_thtmoist;
-    // Set to the default value
-    energy->energy_flag = false;
-    energy->moist_flag = false;
     
     // Update thermal states
     for (i = 0; i < Nnode; i++) {

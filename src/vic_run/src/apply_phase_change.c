@@ -31,7 +31,6 @@ apply_phase_change(double             iter_dt,
     double *dz_snow = snow->dz_snow;
     double *pack_frze = snow->pack_frze;
     double *pack_melt = snow->pack_melt;
-    double *phase_snow = snow->phase_snow;
 
     // 更新冠层截留量
     double ecanopy_actual = max(0.0, cell->canopyevap - cell->transp);
@@ -103,11 +102,6 @@ apply_phase_change(double             iter_dt,
         if (assert_close_double(iter_dt, step_dt, 0, 1e-12)) {
             pack_frze[i] = 0.0;
             pack_melt[i] = 0.0;
-        }
-        /* No phase change */
-        if (fabs(phase_snow[i]) <= 1.0e-12) {
-            phase_snow[i] = 0.0;
-            continue;
         }
     }
 }

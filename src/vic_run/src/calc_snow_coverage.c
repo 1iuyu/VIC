@@ -69,7 +69,6 @@ calc_snow_coverage(double            step_dt,
             snow->snowaccum = 0.0;
         }
         else if (snow->swq < snow->last_swq) {  // 存在积雪融化
-
             double smr = min(1.0, snow->swq / min(snow->snowaccum, 2000.0));
             snow->coverage = 1.0 - pow(acos(min(1.0, (2.0 * smr - 1.0))) / CONST_PI, n_melt); // n_melt = 200.0
             snow->coverage = min(1.0, max(0.0, snow->coverage));

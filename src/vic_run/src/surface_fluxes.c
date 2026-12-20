@@ -109,8 +109,7 @@ surface_fluxes(double             step_dt,
         bool FIRST_RESID = true;
         bool RESTART_SUB = false;
 
-        iter_energy.energy_flag = false;
-        iter_energy.moist_flag = false;
+        iter_energy.Conv_flag = false;
         iter = 0;
         int IPIV[MAX_STATES] = {0};
         double grad[MAX_STATES] = {0};
@@ -119,7 +118,7 @@ surface_fluxes(double             step_dt,
         double mat_moist[MAX_SOILS] = {0};
 
         // 尝试找到一个可接受的步长
-        while (!iter_energy.energy_flag || !iter_energy.moist_flag) {
+        while (!iter_energy.Conv_flag) {
 
             double mat_LHS[MAX_STATES*LAPACK_LDAB] = {0};
 
@@ -279,8 +278,7 @@ surface_fluxes(double             step_dt,
                 } 
                 else {
                     // 已达最小步长，无法再减半：强制收敛并继续
-                    iter_energy.energy_flag = true;
-                    iter_energy.moist_flag = true;
+                    iter_energy.Conv_flag = true;
                     break;
                 }
             }
@@ -305,8 +303,7 @@ surface_fluxes(double             step_dt,
                 } 
                 else {
                     // 已达到最小时间步长，强制收敛并继续
-                    iter_energy.energy_flag = true;
-                    iter_energy.moist_flag = true;
+                    iter_energy.Conv_flag = true;
                     break;
                 }
             }
@@ -353,8 +350,7 @@ surface_fluxes(double             step_dt,
 
             // 检查是否收敛
             if (max_energy < 0.01 && max_moist < 0.001 && max_matric < 0.01) {
-                iter_energy.energy_flag = true;
-                iter_energy.moist_flag = true;
+                iter_energy.Conv_flag = true;
             }
 
             iter++;
@@ -368,8 +364,7 @@ surface_fluxes(double             step_dt,
                 }
                 else {
                     // 已达到最小时间步长，强制收敛并继续
-                    iter_energy.energy_flag = true;
-                    iter_energy.moist_flag = true;
+                    iter_energy.Conv_flag = true;
                     // 回滚到上一次成功的状态，跳过本次失败的试算状态
                     if (options.CONTINUEONERROR) {
                         RESTART_SUB = false;
@@ -408,8 +403,6 @@ surface_fluxes(double             step_dt,
                            veg_var, soil_con);
                            
         time_accum += iter_dt;
-        /* 保存当前子时间步结束状态 */
-        update_last_state(energy, cell, snow);
         
     }
     while(time_accum < step_dt);

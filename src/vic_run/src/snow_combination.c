@@ -37,14 +37,14 @@ snow_combination(snow_data_struct *snow)
             if (i == 0) {
                 if (snow->Nsnow > 1) {
                     // 将第1层(i+1)合并到第0层(i)
-                    update_snow_fluxes(&dz_snow[0],
-                                       &pack_liq[0],
-                                       &pack_ice[0],
-                                       &pack_T[0],
-                                       dz_snow[1],
-                                       pack_liq[1],
-                                       pack_ice[1],
-                                       pack_T[1]);
+                    comb_snow_fluxes(&dz_snow[0],
+                                     &pack_liq[0],
+                                     &pack_ice[0],
+                                     &pack_T[0],
+                                     dz_snow[1],
+                                     pack_liq[1],
+                                     pack_ice[1],
+                                     pack_T[1]);
                     
                     // 将下面所有层向上移动
                     for (j = i+1; j < snow->Nsnow - 1; j++) {
@@ -93,14 +93,14 @@ snow_combination(snow_data_struct *snow)
             }
             // 如果不是顶层（i > 0），将本层合并到上层
             else {
-                update_snow_fluxes(&dz_snow[i-1],
-                                   &pack_liq[i-1],
-                                   &pack_ice[i-1],
-                                   &pack_T[i-1],
-                                   dz_snow[i],
-                                   pack_liq[i],
-                                   pack_ice[i],
-                                   pack_T[i]);
+                comb_snow_fluxes(&dz_snow[i-1],
+                                 &pack_liq[i-1],
+                                 &pack_ice[i-1],
+                                 &pack_T[i-1],
+                                 dz_snow[i],
+                                 pack_liq[i],
+                                 pack_ice[i],
+                                 pack_T[i]);
                 
                 // 将下面所有层向上移动
                 for (j = i; j < snow->Nsnow - 1; j++) {
@@ -180,14 +180,14 @@ snow_combination(snow_data_struct *snow)
                     source = i;      // 源层（当前薄层）
                 }
 
-                update_snow_fluxes(&dz_snow[target],
-                                   &pack_liq[target],
-                                   &pack_ice[target],
-                                   &pack_T[target],
-                                   dz_snow[source],
-                                   pack_liq[source],
-                                   pack_ice[source],
-                                   pack_T[source]);
+                comb_snow_fluxes(&dz_snow[target],
+                                 &pack_liq[target],
+                                 &pack_ice[target],
+                                 &pack_T[target],
+                                 dz_snow[source],
+                                 pack_liq[source],
+                                 pack_ice[source],
+                                 pack_T[source]);
 
                 // 删除源层，将后面的层前移
                 for (j = source; j < snow->Nsnow - 1; j++) {
