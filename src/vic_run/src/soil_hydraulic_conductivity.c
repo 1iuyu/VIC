@@ -17,6 +17,9 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
 {
     extern parameters_struct param;
     extern option_struct     options;
+    const double MaxResidual = 0.02;   // Maximum residual water content
+    const double ResidualFactor = 0.75;
+    const double MinPore = 1.0e-8;
     /* Initialize variables */
     size_t i, nidx;
     size_t Nsoil = cell->Nsoil;
@@ -81,14 +84,36 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
     for (i = 0; i < Nsnow; i++) {
         double theta_range = Wsat_snow[i] - Wpwp_snow[i];
         // Derivatives of saturated water content
-        double dThetaSat_dT = dtheta_dT[i] * (CONST_RHOFW / CONST_RHOICE);
-        double dThetaSat_dwat = -(1.0 - dtheta_dwat[i]) * (CONST_RHOFW / CONST_RHOICE);
+        double dThetaSat_dT = dtheta_dT[i];
+        double dThetaSat_dwat = -(1.0 - dtheta_dwat[i]);
+        // Derivatives of residual water content
+        double dWpwp_dT = 0.0;
+        double dWpwp_dwat = 0.0;
+        // Residual water content is controlled by liquid water
+        double wpwp_liq = ResidualFactor * max(theta_liq[i], 0.0);
+        double wpwp_old = Wpwp_snow[i];
+
+        // Apply the same active-branch logic as the Wpwp_snow calculation
+        if (wpwp_liq > MaxResidual && wpwp_liq > wpwp_old) {
+            dWpwp_dT = (theta_liq[i] > 0.0) ? ResidualFactor * dtheta_dT[i] : 0.0;
+            dWpwp_dwat = (theta_liq[i] > 0.0) ? ResidualFactor * dtheta_dwat[i] : 0.0;
+        }
+
+        // Saturation constraint
+        double wpwp_limit = max(Wsat_snow[i] - MinPore, 0.0);
+
+        if (wpwp_limit < min(MaxResidual, max(wpwp_old, wpwp_liq))) {
+            dWpwp_dT = (Wsat_snow[i] > MinPore) ? dThetaSat_dT : 0.0;
+            dWpwp_dwat = (Wsat_snow[i] > MinPore) ? dThetaSat_dwat : 0.0;
+        }
         if (theta_range > 1.0e-10) {
             relSatMP = (theta_liq[i] - Wpwp_snow[i]) / theta_range;
             relSatMP = min(1.0, max(0.0, relSatMP));
             // Effective saturation derivatives
-            dSe_dT = (dtheta_dT[i] - relSatMP * dThetaSat_dT) / theta_range;
-            dSe_dwat = (dtheta_dwat[i] - relSatMP * dThetaSat_dwat) / theta_range;     
+            dSe_dT = (dtheta_dT[i] - relSatMP * dThetaSat_dT - 
+                     (1.0 - relSatMP) * dWpwp_dT) / theta_range;;
+            dSe_dwat = (dtheta_dwat[i] - relSatMP * dThetaSat_dwat - 
+                       (1.0 - relSatMP) * dWpwp_dwat) / theta_range;
         }
         // Dry snow: no matrix liquid water transport
         if (theta_range <= 1.0e-10) {

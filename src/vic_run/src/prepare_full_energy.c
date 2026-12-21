@@ -80,6 +80,7 @@ prepare_full_energy(double             pressure,
     double *kappa_node = energy->kappa_node;
     double *kappa_int = energy->kappa_int;
     double *enthalpy = energy->enthalpy;
+    double *dtheta_dwat = snow->dtheta_dwat;
     double *last_totmatric = cell->last_totmatric;
     double *dcompress_dpsi = cell->dcompress_dpsi;
 
@@ -141,6 +142,20 @@ prepare_full_energy(double             pressure,
                                (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dThetaIce_dwat;
             dkappa_dT[i] = (7.75e-5 + 2.0 * 1.105e-6 * theta_ice[i] * CONST_RHOICE) * 
                            (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dThetaIce_dT;
+
+            // Derivatives of snow density
+            double dDensity_dT = CONST_RHOICE * dThetaIce_dT +
+                                CONST_RHOFW * dtheta_dT[i];
+
+            double dDensity_dwat = CONST_RHOICE * dThetaIce_dwat +
+                                CONST_RHOFW * dtheta_dwat[i];
+
+            // Derivatives of thermal conductivity
+            double dkappa_drho = (7.75e-5 + 2.0 * 1.105e-6 * tmp_density) *
+                                (CONST_KICE - CONST_KDAIR);
+
+            dkappa_dT[i] = dkappa_drho * dDensity_dT;
+            dkappa_dwat[i] = dkappa_drho * dDensity_dwat;
         }
     }
 
