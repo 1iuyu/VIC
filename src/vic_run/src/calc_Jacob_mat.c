@@ -46,7 +46,6 @@ calc_Jacob_mat(double             step_dt,
     double *zc_soil = soil_con->zc_soil;
     double *zc_snow = snow->zc_snow;
     double *dz_snow = snow->dz_snow;
-    double *Zsum_snow = snow->Zsum_snow;
     double *Cs_node = energy->Cs_node;
     double *Cm_node = energy->Cm_node;
     double *dWdQ_surf = energy->dWdQ_surf;

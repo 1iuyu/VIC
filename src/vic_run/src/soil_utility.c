@@ -647,7 +647,7 @@ soil_enthalpy(size_t            nidx,
 *         (and the derivatives w.r.t. total matric potential and temperature).
 ******************************************************************************/
 int
-liquidhead(size_t             i,
+LiquidHead(size_t             i,
            double             dtheta_dT,
            cell_data_struct  *cell,
            soil_con_struct   *soil_con)

@@ -66,14 +66,14 @@ snow_division(snow_data_struct *snow)
             tmp_depth[0] = 0.05;
 
             /* update combined snow water & temperature */
-            update_snow_fluxes(&tmp_depth[1], 
-                               &tmp_pack_liq[1],
-                               &tmp_pack_ice[1],
-                               &tmp_pack_T[1],
-                                total_depth, 
-                                extra_liq,
-                                extra_ice,
-                                tmp_pack_T[0]);
+            comb_snow_fluxes(&tmp_depth[1], 
+                             &tmp_pack_liq[1],
+                             &tmp_pack_ice[1],
+                             &tmp_pack_T[1],
+                             total_depth, 
+                             extra_liq,
+                             extra_ice,
+                             tmp_pack_T[0]);
         }
 
         /* subdivide the second snow layer */
@@ -110,14 +110,14 @@ snow_division(snow_data_struct *snow)
             tmp_depth[1] = 0.20;
 
             /* update combined snow water & temperature */
-            update_snow_fluxes(&tmp_depth[2], 
-                               &tmp_pack_liq[2],
-                               &tmp_pack_ice[2],
-                               &tmp_pack_T[2],
-                                total_depth, 
-                                extra_liq,
-                                extra_ice,
-                                tmp_pack_T[1]);
+            comb_snow_fluxes(&tmp_depth[2], 
+                             &tmp_pack_liq[2],
+                             &tmp_pack_ice[2],
+                             &tmp_pack_T[2],
+                             total_depth, 
+                             extra_liq,
+                             extra_ice,
+                             tmp_pack_T[1]);
         }
         /* 分裂层 2 → 新增层 3 */
         if (tmp_Nsnow <= 3 && tmp_depth[2] > 0.5) {
@@ -152,14 +152,14 @@ snow_division(snow_data_struct *snow)
             tmp_pack_liq[2] *= extra_frac;
             tmp_depth[2] = 0.5;
 
-            update_snow_fluxes(&tmp_depth[3], 
-                               &tmp_pack_liq[3], 
-                               &tmp_pack_ice[3],
-                               &tmp_pack_T[3], 
-                               total_depth, 
-                               extra_liq, 
-                               extra_ice,
-                               tmp_pack_T[2]);
+            comb_snow_fluxes(&tmp_depth[3], 
+                             &tmp_pack_liq[3], 
+                             &tmp_pack_ice[3],
+                             &tmp_pack_T[3], 
+                             total_depth, 
+                             extra_liq, 
+                             extra_ice,
+                             tmp_pack_T[2]);
         }
 
         /* 分裂层 3 → 新增层 4 */
@@ -195,14 +195,14 @@ snow_division(snow_data_struct *snow)
             tmp_pack_liq[3] *= extra_frac;
             tmp_depth[3] = 1.0;
 
-            update_snow_fluxes(&tmp_depth[4], 
-                               &tmp_pack_liq[4], 
-                               &tmp_pack_ice[4],
-                               &tmp_pack_T[4], 
-                               total_depth, 
-                               extra_liq, 
-                               extra_ice,
-                               tmp_pack_T[3]);
+            comb_snow_fluxes(&tmp_depth[4], 
+                             &tmp_pack_liq[4], 
+                             &tmp_pack_ice[4],
+                             &tmp_pack_T[4], 
+                             total_depth, 
+                             extra_liq, 
+                             extra_ice,
+                             tmp_pack_T[3]);
         }
     }
 

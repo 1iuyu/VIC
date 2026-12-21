@@ -819,14 +819,9 @@ typedef struct {
     double soil_excess;
     double root[MAX_SOILS];            /**< root fraction in each layer */
     double hksr_int[MAX_SOILS];        /**< soil-root interface conductance (1/s) */
-    double liquid_flux[MAX_NODES];     /**< liquid flux through the soil column (m/s) */
-    double vapor_flux[MAX_NODES];      /**< vapor flux through the soil column (mm/s) */
     double soil_imped[MAX_SOILS];      /**< frost content of the frozen sublayer */
     double transp_sink[MAX_SOILS];     /**< transpiration sink term [m/s] */
-    double conductivity[MAX_SOILS];    /**< soil hydraulic conductivity [m/s] */
-    double conduct_int[MAX_SOILS];     /**< soil hydraulic conductivity for interface between layers */
     double dconduct_dpsi[MAX_SOILS];
-    double dconduct_dT[MAX_SOILS];
     double dtransp_dpsi[MAX_SOILS];    /**< derivative in transpiration w.r.t. soil matric potential */
     double dtransp_dT[MAX_SOILS];      /**< derivative in transpiration w.r.t. temperature */
     double lateral_flow[MAX_SOILS];    /**< lateral flow through the soil column (mm/s) */
@@ -885,7 +880,12 @@ typedef struct {
     double dCs_dtheta[MAX_NODES];      /**< derivatives in heat capacity w.r.t. volumetric liquid water content (J m-3) */
     double dFracLiq_dT[MAX_NODES];     /**< derivatives in liquid water content w.r.t. temperature */
     double dkappa_dT[MAX_NODES];       /**< derivative in thermal conductivity w.r.t. temperature */
-    double dkappa_dwat[MAX_NODES];     /**< derivative in thermal conductivity w.r.t. matric head or volumetric liquid water */
+    double dkappa_dwat[MAX_NODES];     /**< derivative in thermal conductivity w.r.t. volumetric liquid water */
+    double dconduct_dT[MAX_NODES];     /**< derivative of hydraulic conductivity w.r.t. temperature */
+    double liquid_flux[MAX_NODES];     /**< liquid flux through the soil column (m/s) */
+    double vapor_flux[MAX_NODES];      /**< vapor flux through the soil column (mm/s) */
+    double conductivity[MAX_NODES];    /**< snow and soil layers hydraulic conductivity [m/s] */
+    double conduct_int[MAX_NODES];     /**< snow and soil hydraulic conductivity for interface between layers */
     double dEdT_snow;
     double dEdT_soil;
     double dEdT_terms;                 /**< terms in the energy balance that are linear with respect to the surface temperature (W/m^2/K) */
@@ -1035,7 +1035,7 @@ typedef struct {
     double glac_excess;             /**< accumulated glacier excess flow [mm] */
     double snow_depth;              /**< snow depth (m) */
     double snowage;                 /**< snow age (s) */
-    double radius[MAX_SNOWS];       /**< effective grain radius [m-6] */
+    double radius[MAX_SNOWS];       /**< effective grain radius [microns] or [m-6] */
     double pack_T[MAX_SNOWS];       /**< temperature of each snow pack (k) */
     double pack_ice[MAX_SNOWS];     /**< ice content of the snow pack (mm) */
     double pack_liq[MAX_SNOWS];     /**< liquid water content of the snow pack (mm) */

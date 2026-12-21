@@ -21,6 +21,7 @@ update_fluxes(double             step_dt,
               veg_lib_struct    *veg_lib)
 {
     extern option_struct options;
+    extern parameters_struct param;
     int    ErrorFlag;
     size_t i, nidx;
     size_t Nsnow = snow->Nsnow;
@@ -40,6 +41,7 @@ update_fluxes(double             step_dt,
     double *pack_T = snow->pack_T;
     double *dtheta_dT = energy->dtheta_dT;
     double *theta_moist = snow->theta_moist;
+    double *dtheta_dwat = snow->dtheta_dwat;
     double *dFracLiq_dT = energy->dFracLiq_dT;
     double *total_matric = cell->total_matric;
 
@@ -82,6 +84,10 @@ update_fluxes(double             step_dt,
             tmp_T = pack_T[i];
             tmp_tkfrz = CONST_TKFRZ;
         }
+        else if (i == Nsnow && cell->h2osfc > param.TOL_A) {
+            tmp_T = cell->h2osfc_T;
+            tmp_tkfrz = CONST_TKFRZ;
+        }
         else {
             nidx = i - Nsnow;
             tmp_T = soil_T[nidx];
@@ -91,6 +97,10 @@ update_fluxes(double             step_dt,
             if (i < Nsnow) {
                 dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, tmp_T, 0.0);
                 dtheta_dT[i] = dFracLiq_dT[i] * theta_moist[i];
+            }
+            else if (i == Nsnow && cell->h2osfc > param.TOL_A) {
+                dFracLiq_dT[i] = SnowFreezingCurve(DERILIQ_FLAG, tmp_T, 0.0);
+                dtheta_dT[i] = dFracLiq_dT[i] * cell->h2osfc;
             }
             else {
                 dtheta_dT[i] = SoilWaterRetentionCurve(DW_DT_FLAG, nidx, 0.0,
@@ -103,10 +113,16 @@ update_fluxes(double             step_dt,
             dFracLiq_dT[i] = 0.0;
         }
         
-        // 计算土层液态水压力水头和导数
-        if (i >= Nsnow) {
-            liquidhead(nidx, dtheta_dT[i], cell, soil_con);
-        }   
+        // 计算液态水压力水头和导数
+        if (i < Nsnow) {
+            dtheta_dwat[i] = SnowFreezingCurve(SNOWLIQ_FLAG, pack_T[i], 0.0);
+        }
+        else if (i == Nsnow && cell->h2osfc > param.TOL_A) {
+            dtheta_dwat[i] = SnowFreezingCurve(SNOWLIQ_FLAG, cell->h2osfc_T, 0.0);
+        }
+        else {
+            LiquidHead(nidx, dtheta_dT[i], cell, soil_con);
+        }
     }
 
     /********************************

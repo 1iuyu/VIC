@@ -56,16 +56,13 @@ initialize_soil(cell_data_struct *cell,
             cell[veg].total_matric[lidx] = 0.0;
             cell[veg].last_totmatric[lidx] = 0.0;
             cell[veg].soil_imped[lidx] = 0.0;
-            cell[veg].conductivity[lidx] = 0.0;
-            cell[veg].conduct_int[lidx] = 0.0;
             cell[veg].transp_sink[lidx] = 0.0;
             cell[veg].root[lidx] = 0.0;
             cell[veg].hksr_int[lidx] = 0.0;
             cell[veg].dconduct_dpsi[lidx] = 0.0;
-            cell[veg].dconduct_dT[lidx] = 0.0;
             cell[veg].dtransp_dpsi[lidx] = 0.0;
             cell[veg].dtransp_dT[lidx] = 0.0;
-            cell[veg].dpsi_dT[lidx] = 0.0;
+            cell[veg].dLiqpsi_dT[lidx] = 0.0;
             cell[veg].dpsi_dpsi0[lidx] = 0.0;
             cell[veg].compress[lidx] = 0.0;
             cell[veg].dcompress_dpsi[lidx] = 0.0;
@@ -73,10 +70,6 @@ initialize_soil(cell_data_struct *cell,
             cell[veg].dtheta_dpsi[lidx] = 0.0;
             cell[veg].dbaseflow_dT[lidx] = 0.0;
             cell[veg].dbaseflow_dpsi[lidx] = 0.0;
-        }
-        for (lidx = 0; lidx < MAX_NODES; lidx++) {
-            cell[veg].liquid_flux[lidx] = 0.0;
-            cell[veg].vapor_flux[lidx] = 0.0;
         }
         cell[veg].rootmoist = 0.0;
         // Fluxes

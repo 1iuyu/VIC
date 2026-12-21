@@ -22,7 +22,7 @@ calc_snow_coverage(double            step_dt,
     /* initialization */
     double coverage = 0.0;
     double topo_std = soil_con->topo_std;
-    double facter = 1.0e-3 * (topo_std * 3.3 - 9.5);
+    double facter = min(max(1.0e-3 * (topo_std * 3.3 - 9.5), 0.01), 1.0);
     double n_melt = 200.0 / max(10.0, topo_std) * facter;
     /* glacier snow cover fraction */
     if (cell->IS_GLAC) {
@@ -31,7 +31,7 @@ calc_snow_coverage(double            step_dt,
 
     if (flag == SNOW_ACCU) {
         double new_snow = snowfall * step_dt;
-        double k_accum = 1.15 * pow(topo_std, -0.55);
+        double k_accum = min(max(1.15 * pow(topo_std, -0.55), 0.01), 0.2);
         if (snow->swq <= 0.0) {
             if (new_snow > 0.0) {
                 coverage = tanh(k_accum * new_snow);

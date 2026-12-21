@@ -49,6 +49,7 @@ func_canopy_energy_bal(double             step_dt,
     double *Z0m_grnd = cell->Z0m_grnd;
     double *Z0m_sub = cell->Z0m_sub;
     double *displacement = cell->displacement;
+    double *conductivity = energy->conductivity;
     double *ref_height = cell->ref_height;
     double Qair_grnd = cell->Qair_grnd;
     double Canopy_Upper = veg_lib->Canopy_Upper;
@@ -240,6 +241,7 @@ func_canopy_energy_bal(double             step_dt,
                                qsat_T, vp_over, 
                                Qair_over, pressure, 
                                air_density, Tfoliage,
+                               conductivity,
                                cell, soil_con,
                                veg_var, veg_lib);
 

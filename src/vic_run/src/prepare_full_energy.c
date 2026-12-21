@@ -25,7 +25,7 @@ prepare_full_energy(double             pressure,
     size_t Nsnow = snow->Nsnow;
     size_t Nnode = cell->Nnode;
     size_t Nsoil = cell->Nsoil;
-    double dzp, zdn, zdp, denom, k_int;
+    double dzp, zdn, zdp, denom;
     double dThetaLiq_dwat, dThetaIce_dwat;
     double dThetaIce_dT;
     double tmp_density = 0.0;
@@ -320,10 +320,10 @@ prepare_full_energy(double             pressure,
 
         // 计算在层间界面处相对于上层和下层状态的通量导数
         if (i < Nnode - 1) {
-            dEdW_left[i]  = -dTKdW_left * (T[i+1] - T[i]) / dzp;
-            dEdW_right[i] = -dTKdW_right * (T[i+1] - T[i]) / dzp;
-            dEdT_left[i]  = -dTKdE_left * (T[i+1] - T[i]) / dzp + kappa_int[i];
-            dEdT_right[i] = -dTKdE_right * (T[i+1] - T[i]) / dzp - kappa_int[i];
+            dEdW_left[i]  = -dTKdW_left * (T[i+1] - T[i]);
+            dEdW_right[i] = -dTKdW_right * (T[i+1] - T[i]);
+            dEdT_left[i]  = -dTKdE_left * (T[i+1] - T[i]) + kappa_int[i];
+            dEdT_right[i] = -dTKdE_right * (T[i+1] - T[i]) - kappa_int[i];
         }
         else {
             dEdW_left[i]  = 0.0;

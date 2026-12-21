@@ -78,8 +78,7 @@ surface_albedo(double             step_dt,
 
     // compute snow age factor
     snow_aging(step_dt, air_temp, 
-               snowfall, energy, 
-               cell, snow, soil_con);
+               snowfall, energy, snow);
                            
     // Diagnose number of canopy layers for radiative transfer
     if (cell->IS_VEG == true) {

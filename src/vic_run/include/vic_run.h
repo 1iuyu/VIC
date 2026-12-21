@@ -103,7 +103,7 @@ int liquidhead(size_t, double, cell_data_struct *, soil_con_struct *);
 double new_snow_density(double);
 double new_snow_radius(double);
 int photosynth_hydrostress(double, double, double, double, double, double, double,
-                           double, double, cell_data_struct *, soil_con_struct *,
+                           double, double, double *, cell_data_struct *, soil_con_struct *,
                            veg_var_struct *, veg_lib_struct *);
 int physical_constraints(size_t, double, double, double, double *, double *, double *,
                          force_data_struct *, energy_bal_struct *, cell_data_struct *,
@@ -114,13 +114,13 @@ double plc(double, double);
 double piecewise_linear_interp(size_t, double *, double *, double);
 int runoff(double, double, energy_bal_struct *, cell_data_struct *, soil_con_struct *);
 void set_node_parameters(size_t, double *, double *, double *, double *);
+int SetVGParamsSnow(size_t, snow_data_struct *);
 void snow_albedo(double, snow_data_struct *, energy_bal_struct *);
 int snow_hydrology(double, force_data_struct *, energy_bal_struct *, 
                    cell_data_struct *, snow_data_struct *, soil_con_struct *);
 int snow_intercept(double, double, force_data_struct *,
                    snow_data_struct *, veg_var_struct *);
-int snow_aging(double, double, double, energy_bal_struct *, cell_data_struct *, 
-               snow_data_struct *, soil_con_struct *);
+int snow_aging(double, double, double, energy_bal_struct *, snow_data_struct *);
 int snow_SNICAR(size_t, double, energy_bal_struct *, cell_data_struct *, snow_data_struct *);
 void snow_combination(snow_data_struct *);
 void snow_compaction(double, force_data_struct *, snow_data_struct *);
@@ -168,6 +168,6 @@ int vic_run(all_vars_struct *, global_param_struct *, soil_con_struct *,
 double volumetric_heat_capacity(double, double, double, double,
                                 double, double, double, double);
 void wet_bulb_Qsat(double, double, double *, double *, double *, double *);
-double wrap_compute_zwt(double, cell_data_struct *, soil_con_struct *);
+double wrap_compute_zwt(double, energy_bal_struct *, cell_data_struct *, soil_con_struct *);
 
 #endif

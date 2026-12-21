@@ -12,6 +12,7 @@
  *****************************************************************************/
 double
 wrap_compute_zwt(double             step_dt,
+                 energy_bal_struct *energy,
                  cell_data_struct  *cell,
                  soil_con_struct   *soil_con)
 {
@@ -43,7 +44,7 @@ wrap_compute_zwt(double             step_dt,
     double *soil_porosity = cell->soil_porosity;
     double *alpha_node = soil_con->alpha_node;
     double *mpar_node = soil_con->mpar_node;
-    double *conductivity = cell->conductivity;
+    double *conductivity = energy->conductivity;
     /* Initialize variables */
     size_t Nsoil = cell->Nsoil;
     double zwt = cell->zwt; // 地下水位
@@ -53,19 +54,19 @@ wrap_compute_zwt(double             step_dt,
         frac_ice[i] = min(1.0, ice[i] / Wsat_node[i]);
     }
     // 寻找第一个非饱和层
-    size_t zwt_lidx = Nsoil;
+    size_t zwt_idx = Nsoil;
     for (i = 0; i < Nsoil; i++) {
         if (zwt <= Zsum_soil[i]) {
-            zwt_lidx = i;
+            zwt_idx = i;
             break;
         }
     }
     double aqf_conduct = 0.0;
-    if (zwt_lidx < Nsoil) {
+    if (zwt_idx < Nsoil) {
         // 非饱和带最底层的水头
-        aqf_conduct = soil_imped[zwt_lidx] * conductivity[zwt_lidx];
-        recharge = aqf_conduct * (1.0 + matric[zwt_lidx] / 
-                         max(zwt - zc_soil[zwt_lidx], param.TOL_A));
+        aqf_conduct = soil_imped[zwt_idx] * conductivity[zwt_idx];
+        recharge = aqf_conduct * (1.0 + matric[zwt_idx] / 
+                         max(zwt - zc_soil[zwt_idx], param.TOL_A));
         double max_flux = 0.01 / step_dt;  // 最大允许通量
         recharge = max(-max_flux, min(max_flux, recharge)); // m/s
     }
@@ -77,13 +78,13 @@ wrap_compute_zwt(double             step_dt,
     aqf_yield = max(0.02, aqf_yield);
     double recharge_flux = recharge * step_dt;
     // 地下水位位于土层下方
-    if (zwt_lidx == Nsoil) {
+    if (zwt_idx == Nsoil) {
         storage_aqf += recharge_flux;
         zwt -= recharge_flux / aqf_yield;
     }
     else {
         if (recharge_flux > 0.0) { // 地下水位上升
-            for (i = zwt_lidx + 1; i > 0; i--) { // 防止i下溢到SIZE_MAX
+            for (i = zwt_idx + 1; i > 0; i--) { // 防止i下溢到SIZE_MAX
                 j = i - 1; // j是当前层的下标
                 aqf_yield1 = (Wsat_node[j] - Wpwp_node[j]) * (1.0 - pow(1.0 + 
                                     pow(alpha_node[j] * zwt, expt_node[j]), -mpar_node[j]));
@@ -106,7 +107,7 @@ wrap_compute_zwt(double             step_dt,
             }        
         }
         else {  // 地下水位下降
-            for (i = zwt_lidx; i < Nsoil; i++) {
+            for (i = zwt_idx; i < Nsoil; i++) {
                 aqf_yield1 = (Wsat_node[i] - Wpwp_node[i]) * (1.0 - pow(1.0 + 
                                         pow(alpha_node[i] * zwt, expt_node[i]), -mpar_node[i]));
                 aqf_yield1 = max(0.02, aqf_yield1);
@@ -126,10 +127,10 @@ wrap_compute_zwt(double             step_dt,
             }
         }
         // 重新计算地下水位
-        zwt_lidx = Nsoil;
+        zwt_idx = Nsoil;
         for (i = 0; i < Nsoil; i++) {
             if (zwt <= Zsum_soil[i]) {
-                zwt_lidx = i;
+                zwt_idx = i;
                 break;
             }
         }
@@ -157,7 +158,7 @@ wrap_compute_zwt(double             step_dt,
     double max_drain = 1.0e-05 * sin(soil_con->slope * (CONST_PI / 180.0));
     // water table above frost table
     if (zwt < frost_zwt && soil_T[Nfrost] <= CONST_TKFRZ) {
-        for (i = zwt_lidx; i < Nfrost; i++) {
+        for (i = zwt_idx; i < Nfrost; i++) {
             lidx = min(Nsoil-1, i+1);
             tmp_imped = pow(10.0, 0.5 * (frac_ice[i] + frac_ice[lidx]) * -6.0);
             q_perch += ksat_node[i] * tmp_imped * dz_soil[i];
@@ -169,7 +170,7 @@ wrap_compute_zwt(double             step_dt,
         drain_perch = max_drain * q_perch * (frost_zwt - zwt);
         double sub_drain = -drain_perch * step_dt;
         double drain_layer = 0.0;
-        for (i = zwt_lidx; i < Nfrost; i++) {
+        for (i = zwt_idx; i < Nfrost; i++) {
             mass_liq = liq[i] * dz_soil[i];
             drain_layer = max(sub_drain, -(mass_liq - MIN_SOILMOIST));
             drain_layer = min(0.0, drain_layer);
@@ -185,10 +186,10 @@ wrap_compute_zwt(double             step_dt,
         }
         drain_perch += sub_drain / step_dt;
         // 重新计算地下水位
-        zwt_lidx = Nsoil;
+        zwt_idx = Nsoil;
         for (i = 0; i < Nsoil; i++) {
             if (zwt <= Zsum_soil[i]) {
-                zwt_lidx = i;
+                zwt_idx = i;
                 break;
             }
         }
@@ -251,8 +252,8 @@ wrap_compute_zwt(double             step_dt,
         double total_ice = 0.0;
         double tmp_liq = 0.0;
         double dz_sum = 0.0;
-        if (zwt_lidx < Nsoil) {
-            for (i = zwt_lidx; i < Nsoil; i++) {
+        if (zwt_idx < Nsoil) {
+            for (i = zwt_idx; i < Nsoil; i++) {
                 dz_sum += dz_soil[i];
                 total_ice += frac_ice[i] * dz_soil[i];
             }
@@ -262,11 +263,11 @@ wrap_compute_zwt(double             step_dt,
             tmp_imped = pow(10.0, -6.0 * frac_ice[Nsoil-1]);
         }
         max_drain = min(0.01 * sin((CONST_PI / 180.0) * soil_con->slope), 0.01);
-        if (zwt_lidx == Nsoil) {
+        if (zwt_idx == Nsoil) {
             decay_fator = expt_node[lidx] / 3.0;
         }
         else {
-            decay_fator = expt_node[zwt_lidx] / 3.0;
+            decay_fator = expt_node[zwt_idx] / 3.0;
         }
         // coef_baseflow = conductivity[layer] * exp(3.0);  // ???
         baseflow = tmp_imped * max_drain * exp(-decay_fator * zwt);
@@ -276,7 +277,7 @@ wrap_compute_zwt(double             step_dt,
         aqf_yield = max(0.02, aqf_yield);
         double baseflow_flux = baseflow * step_dt;
         // 地下水位在土层下方
-        if (zwt_lidx == Nsoil) {
+        if (zwt_idx == Nsoil) {
             storage_aqf -= baseflow_flux;
             zwt += baseflow_flux / aqf_yield;
             tmp_liq = max(0.0, storage_aqf - 5.0);
@@ -289,7 +290,7 @@ wrap_compute_zwt(double             step_dt,
                 log_err("Error: baseflow exceeds soil moisture capacity.");
             }
             else {
-                for (i = zwt_lidx; i < Nsoil; i++) {
+                for (i = zwt_idx; i < Nsoil; i++) {
                     aqf_yield1 = (Wsat_node[i] - Wpwp_node[i]) * (1.0 - pow(1.0 + 
                                         pow(alpha_node[i] * zwt, expt_node[i]), -mpar_node[i]));
                     aqf_yield1 = max(0.02, aqf_yield1);
@@ -309,10 +310,10 @@ wrap_compute_zwt(double             step_dt,
                 storage_aqf += sub_drain;
             }
             // 重新计算地下水位
-            zwt_lidx = Nsoil;
+            zwt_idx = Nsoil;
             for (i = 0; i < Nsoil; i++) {
                 if (zwt <= Zsum_soil[i]) {
-                    zwt_lidx = i;
+                    zwt_idx = i;
                     break;
                 }
             }

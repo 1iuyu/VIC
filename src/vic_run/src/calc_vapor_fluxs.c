@@ -62,7 +62,7 @@ calc_vapor_flux(double             pressure,
     double *dWdQ_right = energy->dWdQ_right;
     double *dWdE_left = energy->dWdE_left;
     double *dWdE_right = energy->dWdE_right;
-    double *vapor_flux = cell->vapor_flux;
+    double *vapor_flux = energy->vapor_flux;
     double *clay_node = soil_con->clay_node;
     double *dpsi_dpsi0 = cell->dpsi_dpsi0;
 
@@ -220,10 +220,10 @@ calc_vapor_flux(double             pressure,
         double dconv_dDv_right = 0.0;
         double denom_vapor = Dv_vapor[i] * zdp + Dv_vapor[i+1] * zdn;
         if (denom_vapor > 0.0) {
-            conv_vapor = Dv_vapor[i] * Dv_vapor[i+1] * dzp / denom_vapor;
-            dconv_dDv_left = Dv_vapor[i+1] * Dv_vapor[i+1] * dzp *
+            conv_vapor = Dv_vapor[i] * Dv_vapor[i+1] / denom_vapor;
+            dconv_dDv_left = Dv_vapor[i+1] * Dv_vapor[i+1] *
                                 zdn / (denom_vapor * denom_vapor);
-            dconv_dDv_right = Dv_vapor[i] * Dv_vapor[i] * dzp *
+            dconv_dDv_right = Dv_vapor[i] * Dv_vapor[i] *
                                 zdp / (denom_vapor * denom_vapor);
         }
         
@@ -252,7 +252,7 @@ calc_vapor_flux(double             pressure,
                 dWdQ_right[i] += dconv_dpsi_right * delt_rho - conv_vapor * drho_dpsi[i+1];
             }
         }
-        else {
+        else if (i < Nnode - 1) {
             double denom_therm = Dv_therm[i] * zdp + Dv_therm[i+1] * zdn;
             double conv_temp = 0.0;
             if (denom_therm > 0.0) {
@@ -272,6 +272,13 @@ calc_vapor_flux(double             pressure,
             // 将水汽通量温度导数加入界面总水通量导数
             dWdE_left[i] += conv_temp + dconv_dT_left * delt_RH + conv_vapor * dRH_dT[i];
             dWdE_right[i] += -conv_temp + dconv_dT_right * delt_RH - conv_vapor * dRH_dT[i+1];
+        }
+        else {
+            vapor_flux[i] = 0.0;
+            dWdQ_left[i] = 0.0;
+            dWdQ_right[i] = 0.0;
+            dWdE_left[i] = 0.0;
+            dWdE_right[i] = 0.0;          
         }
     }
     

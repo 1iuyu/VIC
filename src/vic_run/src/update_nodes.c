@@ -90,10 +90,9 @@ update_nodes(double             pressure,
         double SnowMass = pack_ice[i] + pack_liq[i];
         snow_frac[i] = pack_ice[i] / SnowMass;
         density[i] = pack_ice[i] / (dz_snow[i] * coverage);
+        // 更新雪层van Genuchten水力参数
+        SetVGParamsSnow(i, snow);
     }
-    
-    // 计算雪层van Genuchten水力参数
-    SetVGParamsSnow(snow);
 
     // update new snow layer properties
     if (Nsnow != last_Nsnow) {
@@ -180,8 +179,8 @@ update_nodes(double             pressure,
             dtheta_dT[i] = 0.0;
             dFracLiq_dT[i] = 0.0;
             last_enthalpy[i] = 0.0;
-            cell->liquid_flux[i] = 0.0;
-            cell->vapor_flux[i] = 0.0;
+            energy->liquid_flux[i] = 0.0;
+            energy->vapor_flux[i] = 0.0;
             energy->kappa_int[i-1] = 0.0;
             energy->kappa_node[i] = 0.0;
             energy->Cs_node[i] = 0.0;

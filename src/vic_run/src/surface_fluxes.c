@@ -41,8 +41,7 @@ surface_fluxes(double             step_dt,
     /*******************************************
        Set-up sub-time step controls
     *******************************************/
-    size_t iter = 0;
-    size_t nidx;
+    size_t iter, nidx;
     size_t i, j, k;
     size_t col, row;
     size_t jmin, jmax;
@@ -403,7 +402,6 @@ surface_fluxes(double             step_dt,
                            veg_var, soil_con);
                            
         time_accum += iter_dt;
-        
     }
     while(time_accum < step_dt);
 

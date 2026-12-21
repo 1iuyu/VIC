@@ -16,23 +16,20 @@ snow_aging(double             step_dt,
            double             air_temp,
            double             snowfall,
            energy_bal_struct *energy,
-           cell_data_struct  *cell,
-           snow_data_struct  *snow,
-           soil_con_struct   *soil_con)
+           snow_data_struct  *snow)
 {
     extern option_struct     options;
     extern parameters_struct param;
     extern optical_struct optical;
     // 默认SNICAR积雪反照率方案
     if (options.SNOW_ALBEDO == SNICAR) {
-        size_t i, Nsnow;
+        size_t i, Nsnow = snow->Nsnow;
         double snow_mass = 0.0;
         double grad_temp = 0.0;
         double snow_density = 0.0;
         double *T = energy->T;
         double *radius = snow->radius;
         double *dz_snow = snow->dz_snow;
-        double *dz_soil = soil_con->dz_soil;
         double *pack_frze = snow->pack_frze;
         double *pack_liq = snow->pack_liq;
         double *pack_ice = snow->pack_ice;
@@ -49,21 +46,8 @@ snow_aging(double             step_dt,
         double new_snow_frac;
         double refrz_frac;
         double old_snow_frac;
-        double dz_node[MAX_SNOWS+1] = {0};
         double coverage = snow->coverage;
-        Nsnow = snow->Nsnow;
-        // 设置临时dz_node数组
-        if (Nsnow > 0) {
-            for (i = 0; i < Nsnow; i++) {
-                dz_node[i] = dz_snow[i];
-            }
-            if (cell->IS_VEG || cell->IS_URBAN) {
-                dz_node[Nsnow] = dz_soil[0];
-            }
-            else if (cell->IS_GLAC) {
-                dz_node[Nsnow] = 0.5 * cell->h2osfc;
-            }
-        }
+
         // temperature dependent fresh grain size
         double fresh_radius = new_snow_radius(air_temp);
         
@@ -71,18 +55,18 @@ snow_aging(double             step_dt,
             snow_mass = pack_liq[i] + pack_ice[i];
             if (i == 0) {
                 temp_upper = T[i];
-                temp_lower = (T[i+1] * dz_node[i] + T[i] * 
-                        dz_node[i+1]) / (dz_node[i+1] + dz_node[i]);
+                temp_lower = (T[i+1] * dz_snow[i] + T[i] * 
+                        dz_snow[i+1]) / (dz_snow[i+1] + dz_snow[i]);
             }
             else {
-                temp_upper = (T[i-1] * dz_node[i] + T[i] * 
-                            dz_node[i-1]) / (dz_node[i] + dz_node[i-1]);
-                temp_lower = (T[i+1] * dz_node[i] + T[i] * 
-                            dz_node[i+1]) / (dz_node[i+1] + dz_node[i]);
+                temp_upper = (T[i-1] * dz_snow[i] + T[i] * 
+                            dz_snow[i-1]) / (dz_snow[i] + dz_snow[i-1]);
+                temp_lower = (T[i+1] * dz_snow[i] + T[i] * 
+                            dz_snow[i+1]) / (dz_snow[i+1] + dz_snow[i]);
             }
-            grad_temp = fabs(temp_upper - temp_lower) / (dz_node[i] * coverage);
+            grad_temp = fabs(temp_upper - temp_lower) / (dz_snow[i] * coverage);
 
-            snow_density = snow_mass / (dz_node[i] * coverage);
+            snow_density = snow_mass / (dz_snow[i] * coverage);
             if (snow_density < param.SNOW_NEW_SNOW_DENSITY) {
                 snow_density = param.SNOW_NEW_SNOW_DENSITY;
             }

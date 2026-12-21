@@ -20,6 +20,7 @@ photosynth_hydrostress(double            thm,
                        double            pressure,
                        double            air_density,
                        double            Tfoliage,
+                       double           *conductivity,
                        cell_data_struct *cell,
                        soil_con_struct  *soil_con,
                        veg_var_struct   *veg_var,
@@ -59,7 +60,6 @@ photosynth_hydrostress(double            thm,
     double *an_sun = veg_var->an_sun;
     double *an_sha = veg_var->an_sha;
     double *zc_soil = soil_con->zc_soil;
-    double *conductivity = cell->conductivity;
     double lmrc = fth25(param.PHOTO_LMRHD, param.PHOTO_LMRSE);
     double max_daylen = cell->max_daylen;
     double daylen_fact = min(1.0, max(0.01, (daylen * daylen) / (max_daylen * max_daylen)));

@@ -46,9 +46,9 @@ calc_resid_vec(double             step_dt,
     double *last_thtice = snow->last_thtice;
     double *last_moist = cell->last_moist;
     double *last_thtmoist = snow->last_thtmoist;
-    double *liquid_flux = cell->liquid_flux;
+    double *liquid_flux = energy->liquid_flux;
     double *transp_sink = cell->transp_sink;
-	double *vapor_flux = cell->vapor_flux;
+	double *vapor_flux = energy->vapor_flux;
     double *lateral_flow = cell->lateral_flow;
     double *compress = cell->compress;
     double *ksat_node = soil_con->Ksat_node;
@@ -57,7 +57,7 @@ calc_resid_vec(double             step_dt,
     double *kappa_int = energy->kappa_int;
     double *enthalpy = energy->enthalpy;
     double *last_enthalpy = energy->last_enthalpy;
-    double *conduct_int = cell->conduct_int;
+    double *conduct_int = energy->conduct_int;
     double *dbaseflow_dT = cell->dbaseflow_dT;
     double *dbaseflow_dpsi = cell->dbaseflow_dpsi;
 

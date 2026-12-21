@@ -25,19 +25,19 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
     double dzp, zdn, zdp;
     double relSatMP = 0.0;
     double conduct_mp;
-    double k_int = 0.0;
     double dTKdK_left = 0.0;
     double dTKdK_right = 0.0;
     double dimped_dT, dimped_dliq;
     double dTK_dpsi_noice;
     double dmacro_dliq, dmacro_dpsi, dmacro_dT;
     double dmicro_dT, dmicro_dpsi;
+    double dCdQ_left, dCdQ_right;
+    double dCdT_left, dCdT_right;
     double *ice = cell->ice;
     double *liq = cell->liq;
     double frac_ice[MAX_SOILS] = {0};
     double dhdT_snow[MAX_SNOWS] = {0};
     double dhdQ_snow[MAX_SNOWS] = {0};
-    double *pack_T = snow->pack_T;
     double *VG_airin = snow->VG_airin;
     double *VG_satcut = snow->VG_satcut;
     double *Ksat_snow = snow->Ksat_snow;
@@ -64,13 +64,13 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
     double *Zsum_snow = snow->Zsum_snow;
     double *zc_soil = soil_con->zc_soil;
     double *Zsum_soil = soil_con->Zsum_soil;
-    double *conductivity = cell->conductivity;
-    double *conduct_int = cell->conduct_int;
-    double *liquid_flux = cell->liquid_flux;
+    double *conductivity = energy->conductivity;
+    double *conduct_int = energy->conduct_int;
+    double *liquid_flux = energy->liquid_flux;
     double *soil_imped = cell->soil_imped;
     double *dtheta_dT = energy->dtheta_dT;
     double *dtheta_dpsi = cell->dtheta_dpsi;
-    double *dconduct_dT = cell->dconduct_dT;
+    double *dconduct_dT = energy->dconduct_dT;
     double *dconduct_dpsi = cell->dconduct_dpsi;
     double *dpsi_dpsi0 = cell->dpsi_dpsi0;
     double *dLiqpsi_dT = cell->dLiqpsi_dT;
@@ -80,10 +80,9 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
     double dSe_dwat = 0.0;
     for (i = 0; i < Nsnow; i++) {
         double theta_range = Wsat_snow[i] - Wpwp_snow[i];
-        double frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, pack_T[i], 0.0);
         // Derivatives of saturated water content
-        double dThetaSat_dT = dtheta_dT[nidx] * (CONST_RHOFW / CONST_RHOICE);
-        double dThetaSat_dwat = -(1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
+        double dThetaSat_dT = dtheta_dT[i] * (CONST_RHOFW / CONST_RHOICE);
+        double dThetaSat_dwat = -(1.0 - dtheta_dwat[i]) * (CONST_RHOFW / CONST_RHOICE);
         if (theta_range > 1.0e-10) {
             relSatMP = (theta_liq[i] - Wpwp_snow[i]) / theta_range;
             relSatMP = min(1.0, max(0.0, relSatMP));
@@ -196,79 +195,106 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
         // 修正冻土导致的不透水性
         conductivity[nidx] = conduct_mp + soil_imped[i] * conduct_noice;
     }
-
-    // Calculates liquid moisture flux between snow nodes
-    for (i = 0; i < Nsnow - 1; i++) {
-        double dzp = zc_snow[i+1] - zc_snow[i];
-        double zdn = Zsum_snow[i] - zc_snow[i];
-        double zdp = zc_snow[i+1] - Zsum_snow[i];
+    
+    // 计算层间调和平均传导系数
+    size_t Nnode = cell->Nnode;
+    for (i = 0; i < Nnode; i++) {
+        // Calculates liquid moisture flux between snow nodes
+        if (i < Nsnow) {
+            dzp = zc_snow[i+1] - zc_snow[i];
+            zdn = Zsum_snow[i] - zc_snow[i];
+            zdp = zc_snow[i+1] - Zsum_snow[i];
+        }
+        else {
+            nidx = i - Nsnow;
+            dzp = zc_soil[nidx+1] - zc_soil[nidx];
+            zdn = Zsum_soil[nidx] - zc_soil[nidx];          /* 界面上节点距离 */
+            zdp = zc_soil[nidx+1] - Zsum_soil[nidx];        /* 界面到下节点距离 */
+        }
         double denom = conductivity[i] * zdp + conductivity[i+1] * zdn;
         if (denom > 1.0e-30) {
             conduct_int[i] = conductivity[i] * conductivity[i+1] / denom;
             dTKdK_left = conductivity[i+1] * conductivity[i+1] * zdn / (denom * denom);
             dTKdK_right = conductivity[i] * conductivity[i] * zdp / (denom * denom);
         }
-
-        double head_diff = matric_snow[i] - matric_snow[i+1] + dzp;
+        else {
+            conduct_int[i] = 0.0;
+            dTKdK_left = 0.0;
+            dTKdK_right = 0.0;
+        }
 
         // Interface liquid water flux
+        double head_diff = 0.0;
+        if (i < Nsnow) {
+            if (i < Nsnow - 1) {
+                head_diff = matric_snow[i] - matric_snow[i+1] + dzp;
+            }
+            else if (i == Nsnow - 1) {
+                head_diff = matric_snow[i] - matric[0] + dzp;
+            }
+        }
+        else {
+            head_diff = matric[nidx] - matric[nidx+1] + dzp;
+        }
         liquid_flux[i] = conduct_int[i] * head_diff;
 
         // Derivatives of interface conductivity
-        double dCdT_left = dTKdK_left * dconduct_dT[i];
-        double dCdT_right = dTKdK_right * dconduct_dT[i+1];
-
-        double dCdQ_left = dTKdK_left * dconduct_dwat[i];
-        double dCdQ_right = dTKdK_right * dconduct_dwat[i+1];
-
-        // Flux derivatives with respect to temperature
-        dWdE_left[i] = dCdT_left * head_diff + conduct_int[i] * dhdT_snow[i];
-        dWdE_right[i] = dCdT_right * head_diff - conduct_int[i] * dhdT_snow[i+1];
-
-        // Flux derivatives with respect to total water content
-        dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdQ_snow[i];
-        dWdQ_right[i] = dCdQ_right * head_diff - conduct_int[i] * dhdQ_snow[i+1];
-    }
-
-    // Calculates the liquid moisture flux between soil nodes.
-    for (i = 0; i < Nsoil - 1; i++) {
-        nidx = Nsnow + i;
-        // 设置临时变量
-        dzp = zc_soil[i+1] - zc_soil[i];
-        zdn = Zsum_soil[i] - zc_soil[i];          /* 界面上节点距离 */
-        zdp = zc_soil[i+1] - Zsum_soil[i];        /* 界面到下节点距离 */
-        double denom = conductivity[nidx] * zdp + conductivity[nidx+1] * zdn;
-        if (denom > 0.0) {
-            conduct_int[nidx] = conductivity[nidx] * conductivity[nidx+1] / denom; // 调和平均
-            // 中间因子 dK_int/dK_L, dK_int/dK_R （调和平均）
-            dTKdK_left  = conductivity[nidx+1] * conductivity[nidx+1] * zdn / (denom * denom);
-            dTKdK_right = conductivity[nidx] * conductivity[nidx] * zdp / (denom * denom);
+        if (i < Nsnow) {
+            dCdT_left = dTKdK_left * dconduct_dT[i];
+            dCdT_right = dTKdK_right * dconduct_dT[i+1];
+            if (i < Nsnow - 1) {
+                dCdQ_left = dTKdK_left * dconduct_dwat[i];
+                dCdQ_right = dTKdK_right * dconduct_dwat[i+1];
+                // Flux derivatives with respect to temperature
+                dWdE_left[i] = dCdT_left * head_diff + conduct_int[i] * dhdT_snow[i];
+                dWdE_right[i] = dCdT_right * head_diff - conduct_int[i] * dhdT_snow[i+1];
+                // Flux derivatives with respect to total water content
+                dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdQ_snow[i];
+                dWdQ_right[i] = dCdQ_right * head_diff - conduct_int[i] * dhdQ_snow[i+1];
+            }
+            else if (i == Nsnow - 1) {
+                dCdQ_left = dTKdK_left * dconduct_dwat[i];
+                dCdQ_right = dTKdK_right * dconduct_dpsi[0];
+                double delt_psi = matric[0] - matric_snow[i];
+                // Flux derivatives with respect to temperature
+                dWdE_left[i] = dCdT_left * head_diff + conduct_int[i] * dhdT_snow[i];
+                dWdE_right[i] = -dCdT_right * delt_psi - conduct_int[i] * dLiqpsi_dT[0] + dCdT_right;
+                // Flux derivatives with respect to total water content
+                dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdQ_snow[i];
+                dWdQ_right[i] = (-dCdQ_right * delt_psi - conduct_int[i] + dCdQ_right) * dpsi_dpsi0[0];
+            }
         }
+        else if (i < Nnode - 1) {
+            // 界面导水率对左侧/右侧基质吸力的导数
+            dCdQ_left  = dTKdK_left  * dconduct_dpsi[nidx];
+            dCdQ_right = dTKdK_right * dconduct_dpsi[nidx+1];
 
-        // 界面导水率对左侧/右侧基质吸力的导数
-        double dTKdpsi_left  = dTKdK_left  * dconduct_dpsi[i];
-        double dTKdpsi_right = dTKdK_right * dconduct_dpsi[i+1];
+            // 界面导水率对左侧/右侧温度的导数
+            dCdT_left  = dTKdK_left  * dconduct_dT[i];
+            dCdT_right = dTKdK_right * dconduct_dT[i+1];
 
-        // 界面导水率对左侧/右侧温度的导数
-        double dTKdT_left  = dTKdK_left  * dconduct_dT[nidx];
-        double dTKdT_right = dTKdK_right * dconduct_dT[nidx+1];
+            double delt_psi = matric[nidx+1] - matric[nidx];
 
-        // 界面水通量
-        liquid_flux[nidx] = conduct_int[nidx] * (matric[i] - matric[i+1] + dzp);
+            // 上界面水量通量对本层水力状态变量的导数
+            dWdQ_left[i] = (-dCdQ_left * delt_psi + conduct_int[i] + dCdQ_left) * dpsi_dpsi0[nidx];
 
-        double delt_psi = matric[i+1] - matric[i];
+            // 下界面水量通量对本层水力状态变量的导数
+            dWdQ_right[i] = (-dCdQ_right * delt_psi - conduct_int[i] + dCdQ_right) * dpsi_dpsi0[nidx+1];
 
-        // 上界面水量通量对本层水力状态变量的导数
-        dWdQ_left[nidx] = (-dTKdpsi_left * delt_psi / dzp + conduct_int[nidx] + dTKdpsi_left) * dpsi_dpsi0[i];
+            // 上界面水量通量对本层温度状态变量的导数
+            dWdE_left[i] = -dCdT_left * delt_psi + conduct_int[i] * dLiqpsi_dT[nidx] + dCdT_left;
 
-        // 下界面水量通量对本层水力状态变量的导数
-        dWdQ_right[nidx] = (-dTKdpsi_right * delt_psi / dzp - conduct_int[nidx] + dTKdpsi_right) * dpsi_dpsi0[i+1];
-
-        // 上界面水量通量对本层温度状态变量的导数
-        dWdE_left[nidx] = -dTKdT_left * delt_psi / dzp + conduct_int[nidx] * dLiqpsi_dT[i] + dTKdT_left;
-
-        // 下界面水量通量对本层温度状态变量的导数
-        dWdE_right[nidx] = -dTKdT_right * delt_psi / dzp - conduct_int[nidx] * dLiqpsi_dT[i+1] + dTKdT_right;
+            // 下界面水量通量对本层温度状态变量的导数
+            dWdE_right[i] = -dCdT_right * delt_psi - conduct_int[i] * dLiqpsi_dT[nidx+1] + dCdT_right;
+        }
+        else {
+            conduct_int[Nnode-1] = 0.0;
+            liquid_flux[i] = 0.0;
+            dWdQ_left[i] = 0.0;
+            dWdQ_right[i] = 0.0;
+            dWdE_left[i] = 0.0;
+            dWdE_right[i] = 0.0;
+        }
     }
 
     // 底部边界条件
