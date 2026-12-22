@@ -18,28 +18,30 @@ snow_aging(double             step_dt,
            energy_bal_struct *energy,
            snow_data_struct  *snow)
 {
-    extern option_struct     options;
+    extern option_struct options;
     extern parameters_struct param;
     extern optical_struct optical;
+
     // 默认SNICAR积雪反照率方案
     if (options.SNOW_ALBEDO == SNICAR) {
         size_t i, Nsnow = snow->Nsnow;
         double snow_mass = 0.0;
         double grad_temp = 0.0;
-        double snow_density = 0.0;
         double *T = energy->T;
         double *radius = snow->radius;
         double *dz_snow = snow->dz_snow;
         double *pack_frze = snow->pack_frze;
         double *pack_liq = snow->pack_liq;
         double *pack_ice = snow->pack_ice;
+        double *frac_snow = snow->snow_frac;
+        double *snow_density = snow->density;
         double temp_upper;
         double temp_lower;
         double delta_new_radius;
         double part;
         double exponent;
         double delta_radius = 0.0;
-        double frac_liq;
+        double frac_liq = 0.0;
         double delta_wet_radius;
         double new_snow;
         double refrz_snow;
@@ -66,18 +68,16 @@ snow_aging(double             step_dt,
             }
             grad_temp = fabs(temp_upper - temp_lower) / (dz_snow[i] * coverage);
 
-            snow_density = snow_mass / (dz_snow[i] * coverage);
-            if (snow_density < param.SNOW_NEW_SNOW_DENSITY) {
-                snow_density = param.SNOW_NEW_SNOW_DENSITY;
-            }
             // best-fit table indices
-            size_t temp_idx = (size_t) round((T[i] - 223.15) / 5.0);
-            size_t grad_idx = (size_t) round(grad_temp / 10.0);
-            size_t dens_idx = (size_t) round((snow_density - 50.0) / 50.0);
+            size_t temp_idx = (size_t)round((T[i] - 223.15) / 5.0);
+            size_t grad_idx = (size_t)round(grad_temp / 10.0);
+            size_t dens_idx = (size_t)round((snow_density[i] - 50.0) / 50.0);
+
             // boundary checks
             temp_idx = min(max(temp_idx, 0), LOOKUP_TEMP - 1);
             grad_idx = min(max(grad_idx, 0), LOOKUP_DTDZ - 1);
             dens_idx = min(max(dens_idx, 0), LOOKUP_DENS - 1);
+
             // best-fit parameters
             double best_tau = optical.tau_table[temp_idx][grad_idx][dens_idx];
             double best_kappa = optical.kappa_table[temp_idx][grad_idx][dens_idx];
@@ -91,7 +91,7 @@ snow_aging(double             step_dt,
             exponent = 1.0 / best_kappa;
             delta_radius = (best_drdt * pow(part, exponent)) * (step_dt / SEC_PER_HOUR);
 
-            frac_liq = min(0.1, (pack_liq[i] / snow_mass));
+            frac_liq = min(0.1, 1.0 - frac_snow[i]);
             delta_wet_radius = 1.0e18 * (step_dt * param.SNOW_WET_C2 * pow(frac_liq, 3.0) /
                                                 (4.0 * CONST_PI * pow(radius[i], 2.0)));
             delta_radius += delta_wet_radius;
@@ -102,6 +102,7 @@ snow_aging(double             step_dt,
             // snow that has re-frozen [mm]
             refrz_snow = max(pack_frze[i], 0.0);
             refrz_frac = refrz_snow / snow_mass;
+
             // fraction of layer mass that is new snow
             if (i == 0) {
                 new_snow_frac = new_snow / snow_mass;

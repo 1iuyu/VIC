@@ -217,7 +217,7 @@ comb_snow_fluxes(double    *depth1,
 *           combined snowpack layer
 ******************************************************************************/
 void
-distribute_snow_state(double             step_dt,
+distribute_snow_state(double             grnd_T,
                       force_data_struct *force,
                       snow_data_struct  *snow)
 
@@ -258,13 +258,13 @@ distribute_snow_state(double             step_dt,
         dz_snow[0] = snow_depth / 2.0;
         dz_snow[1] = snow_depth / 2.0;
     }
-    else if (snow_depth < 0.50) {
+    else if (snow_depth < 0.55) {
         snow->Nsnow = 3;
         dz_snow[0] = 0.05;
         dz_snow[1] = 0.05;
         dz_snow[2] = snow_depth - 0.10;
     }
-    else if (snow_depth < 1.00) {
+    else if (snow_depth < 1.30) {
         snow->Nsnow = 4;
         dz_snow[0] = 0.05;
         dz_snow[1] = 0.05;
@@ -279,31 +279,24 @@ distribute_snow_state(double             step_dt,
         dz_snow[3] = 0.50;
         dz_snow[4] = snow_depth - 0.80;
     }
-
-    size_t i;
+    // 更新温度廓线
     double zsum = 0.0;
-    size_t Nsnow = snow->Nsnow;
+    size_t i, Nsnow = snow->Nsnow;
+    double T_surf = min(air_temp, CONST_TKFRZ);
+    double T_bot  = min(air_temp + (grnd_T - air_temp) * 0.004, CONST_TKFRZ);
     for (i = 0; i < snow->Nsnow; i++) {
         zc_snow[i] = zsum + dz_snow[i] / 2.0;
         zsum += dz_snow[i];
         Zsum_snow[i] = zsum;
-
-        pack_T[i]   = min(air_temp, CONST_TKFRZ);   /* K */
-        pack_ice[i] = swq * (dz_snow[i] / snow_depth);
-        pack_liq[i] = 0.0;
+        double frac = zc_snow[i] / snow_depth;
+        pack_T[i] = T_surf + frac * (T_bot - T_surf);   /* K */
+        double snowlyr_mass = swq * (dz_snow[i] / snow_depth);
+        double frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, pack_T[i], 0.0);
+        pack_liq[i] = frac_liq * snowlyr_mass;
+        pack_ice[i] = snowlyr_mass - pack_liq[i];
     }
 
-    snow->last_Nsnow = snow->Nsnow;
-    snow->last_swq = snow->swq;
-    
-    // snow layer compaction, combination, and division
-    if (Nsnow > 0) {
-        /* snow layer combination */
-        snow_compaction(step_dt, force, snow);
-        /* snow layer division */
-        snow_division(snow);
-    }
-
+    // 更新诊断量
     for (i = 0; i < Nsnow; i++) {
         double SnowMass = pack_ice[i] + pack_liq[i];
         snow_frac[i] = pack_ice[i] / SnowMass;
@@ -315,11 +308,15 @@ distribute_snow_state(double             step_dt,
                         (dz_snow[i] * coverage * CONST_RHOFW)));
         theta_moist[i] = theta_liq[i] + theta_ice[i] *
                             (CONST_RHOICE / CONST_RHOFW);
-        density[i] = pack_ice[i] / (dz_snow[i] * coverage);
+        density[i] = SnowMass / (dz_snow[i] * coverage);
         radius[i] = new_snow_radius(air_temp); // 假设为新雪半径
         // 计算雪层van Genuchten水力参数
         SetVGParamsSnow(i, snow);
     }
+
+    // 记录历史量，供第一步时间推进用
+    snow->last_Nsnow = snow->Nsnow;
+    snow->last_swq = snow->swq;
     for (i = 0; i < Nsnow; i++) {
         last_thtice[i] = theta_ice[i];
         last_thtliq[i] = theta_liq[i];

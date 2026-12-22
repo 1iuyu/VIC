@@ -28,7 +28,6 @@ prepare_full_energy(double             pressure,
     double dzp, zdn, zdp, denom;
     double dThetaLiq_dwat, dThetaIce_dwat;
     double dThetaIce_dT;
-    double tmp_density = 0.0;
     double qsaT = 0.0, qsdT = 0.0;
     double h2osfc = cell->h2osfc;
     double coverage = snow->coverage;
@@ -44,6 +43,7 @@ prepare_full_energy(double             pressure,
     double *Cm_node = energy->Cm_node;
     double *pack_ice = snow->pack_ice;
     double *pack_liq = snow->pack_liq;
+    double *snow_density = snow->density;
     double *Wsat_node = soil_con->Wsat_node;
     double *TK_VLMT = soil_con->TK_VLMT;
     double *TK_Wairdry = soil_con->TK_Wairdry;
@@ -108,19 +108,19 @@ prepare_full_energy(double             pressure,
                     Cs_node[i] += air * CONST_LATVAP * drhodT;
                 }
             }
+
             double difft = pack_T[i] - CONST_TKFRZ;
-            double frac_liq = SnowFreezingCurve(SNOWLIQ_FLAG, pack_T[i], 0.0);
             double integral = 1.0 / param.SNOW_FRZ_SCALE * atan(param.SNOW_FRZ_SCALE * difft);
             Cm_node[i] = (CONST_RHOFW * CONST_CPICE - CONST_RHODAIR * CONST_CPDAIR * 
                          (CONST_RHOFW / CONST_RHOICE)) * (difft - integral) + (CONST_RHOFW * 
                           CONST_CPFWICE - CONST_RHODAIR * CONST_CPDAIR) * integral;
             dCm_dT[i] = (CONST_RHOFW * CONST_CPICE - CONST_RHODAIR * CONST_CPDAIR * 
-                        (CONST_RHOFW / CONST_RHOICE)) * (1.0 - frac_liq) + (CONST_RHOFW *
-                         CONST_CPFWICE - CONST_RHODAIR * CONST_CPDAIR) * frac_liq;
+                        (CONST_RHOFW / CONST_RHOICE)) * (1.0 - dtheta_dwat[i]) + (CONST_RHOFW *
+                         CONST_CPFWICE - CONST_RHODAIR * CONST_CPDAIR) * dtheta_dwat[i];
             
-            dCs_dtheta[i] = CONST_RHOFW * (-CONST_CPICE * (frac_liq - 1.0) + CONST_CPFWICE * 
-                            frac_liq) + CONST_RHODAIR * ((frac_liq - 1.0) * (CONST_RHOFW / 
-                            CONST_RHOICE) - frac_liq) * CONST_CPDAIR;
+            dCs_dtheta[i] = CONST_RHOFW * (-CONST_CPICE * (dtheta_dwat[i] - 1.0) + CONST_CPFWICE * 
+                            dtheta_dwat[i]) + CONST_RHODAIR * ((dtheta_dwat[i] - 1.0) * (CONST_RHOFW / 
+                            CONST_RHOICE) - dtheta_dwat[i]) * CONST_CPDAIR;
             if (pack_T[i] < CONST_TKFRZ) {
                 dCs_dT[i] = (CONST_RHOFW * (-CONST_CPICE + CONST_CPFWICE) + CONST_RHODAIR * 
                             (CONST_RHOFW / CONST_RHOICE - 1.0) * CONST_CPDAIR) * dtheta_dT[i];
@@ -133,27 +133,18 @@ prepare_full_energy(double             pressure,
             enthalpy[i] = snow_enthalpy(difft, integral, theta_moist[i]);
 
             // 计算雪的热导率和热容量的偏导数
-            tmp_density = (pack_ice[i] + pack_liq[i]) / (dz_snow[i] * coverage);
             dThetaIce_dT = -dtheta_dT[i] * (CONST_RHOFW / CONST_RHOICE);
-            dThetaIce_dwat = (1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
-            kappa_node[i] = CONST_KDAIR + (7.75e-5 * tmp_density + 1.105e-6 * 
-                            tmp_density * tmp_density) * (CONST_KICE - CONST_KDAIR);
-            dkappa_dwat[i] = (7.75e-5 + 2.0 * 1.105e-6 * theta_ice[i] * CONST_RHOICE) * 
-                               (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dThetaIce_dwat;
-            dkappa_dT[i] = (7.75e-5 + 2.0 * 1.105e-6 * theta_ice[i] * CONST_RHOICE) * 
-                           (CONST_KICE - CONST_KDAIR) * CONST_RHOICE * dThetaIce_dT;
+            dThetaIce_dwat = (1.0 - dtheta_dwat[i]) * (CONST_RHOFW / CONST_RHOICE);
+            kappa_node[i] = CONST_KDAIR + (7.75e-5 * snow_density[i] + 1.105e-6 * 
+                            snow_density[i] * snow_density[i]) * (CONST_KICE - CONST_KDAIR);
 
             // Derivatives of snow density
-            double dDensity_dT = CONST_RHOICE * dThetaIce_dT +
-                                CONST_RHOFW * dtheta_dT[i];
-
-            double dDensity_dwat = CONST_RHOICE * dThetaIce_dwat +
-                                CONST_RHOFW * dtheta_dwat[i];
+            double dDensity_dT = CONST_RHOICE * dThetaIce_dT + CONST_RHOFW * dtheta_dT[i];
+            double dDensity_dwat = CONST_RHOICE * dThetaIce_dwat + CONST_RHOFW * dtheta_dwat[i];
 
             // Derivatives of thermal conductivity
-            double dkappa_drho = (7.75e-5 + 2.0 * 1.105e-6 * tmp_density) *
+            double dkappa_drho = (7.75e-5 + 2.0 * 1.105e-6 * snow_density[i]) *
                                 (CONST_KICE - CONST_KDAIR);
-
             dkappa_dT[i] = dkappa_drho * dDensity_dT;
             dkappa_dwat[i] = dkappa_drho * dDensity_dwat;
         }

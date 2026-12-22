@@ -189,7 +189,7 @@ snow_SNICAR(size_t             comp_type,
                     memset(mass_cnc_aer, 0, sizeof(mass_cnc_aer));
                 }
                 if (UseAerosol_flag) {
-                // aerosol species 2 optical properties, hydrophobic BC
+                    // aerosol species 2 optical properties, hydrophobic BC
                     ss_alb_aer[1]      = optical.ss_alb_bcphob_dfs[i];
                     asm_prm_aer[1]     = optical.asm_prm_bcphob_dfs[i];
                     ext_cff_mss_aer[1] = optical.ext_cff_mss_bcphob_dfs[i];
@@ -227,6 +227,7 @@ snow_SNICAR(size_t             comp_type,
                     asm_prm_aer[8]     = optical.asm_prm_dust5_dfs[i];
                     ext_cff_mss_aer[8] = optical.ext_cff_mss_dust5_dfs[i];
                 }
+                
                 // 设置光学性质
                 for (j = 0; j < tmp_Nsnow; j++) {
                     double ss_alb_snow = 0.0;

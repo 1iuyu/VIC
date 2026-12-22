@@ -120,6 +120,14 @@ calc_Jacob_mat(double             step_dt,
                 mat_LHS[idx] = (-1.0 + SnowLiqFrac) * CONST_LATICE * CONST_RHOFW + dCs_dtheta[i] *
                                 (T[i] - last_T[i]) + Cm_node[i] + fact[i] * dEdW_left[i] + 
                                 CONST_LATICE * CONST_RHOFW * (T[i] - last_T[i]) * dFracLiq_dT[i];
+
+                // 主对角项(本层水量对液态水的导数) dW(i)/dθ(i)
+                idx = get_band_idx(j+1, j+1);
+                mat_LHS[idx] = fact[i] * dWdQ_left[i] + 1.0;
+
+                // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
+                idx = get_band_idx(j+1, j);
+                mat_LHS[idx] = fact[i] * (dWdE_left[i] - devap_snow);
             }
             else if (i < Nsnow - 1) {
                 // 主对角项(本层能量对温度的导数) dE(i)/dT(i)
@@ -181,40 +189,44 @@ calc_Jacob_mat(double             step_dt,
             }
 
             // 主对角项(本层水量对液态水的导数) dW(i)/dθ(i)
-            idx = get_band_idx(j+1, j+1);
-            mat_LHS[idx] = fact[i] * SnowLiq_deriv[i] * SnowLiqFrac + 1.0;
+            if (i > 0) {
+                idx = get_band_idx(j+1, j+1);
+                mat_LHS[idx] = fact[i] * (dWdQ_left[i] - dWdE_right[i-1]) + 1.0;        
+            }
+
+            // 上对角项(上层水量对本层水量的导数) dW(i-1)/dθ(i)
+            if (i > 0) {
+                idx = get_band_idx(j-1, j+1);
+                mat_LHS[idx] = fact[i] * dWdQ_right[i];
+            }
 
             // 下对角项(下层水量对本层水量的导数) dW(i+1)/dθ(i)
             if (i < Nsnow - 1) {
-                if (theta_ice[i+1] <= param.SNOW_MAX_LIQUID_FRAC) {
-                    idx = get_band_idx(j+3, j+1);
-                    mat_LHS[idx] = -fact[i+1] * SnowLiq_deriv[i] * SnowLiqFrac;
-                }
+                idx = get_band_idx(j+3, j+1);
+                mat_LHS[idx] = -fact[i+1] * dWdQ_left[i];
             }
             else {
                 // 雪层水量变化对表层土壤入渗通量的影响
                 if (sidx - (j + 1) <= LAPACK_KL) {
                     idx = get_band_idx(sidx, j+1);
-                    mat_LHS[idx] -= fact[Nsnow] * infil_area * SnowLiq_deriv[i] * SnowLiqFrac * coverage;
+                    mat_LHS[idx] -= fact[Nsnow] * infil_area * dWdQ_left[i] * coverage;
                 }               
             }
 
             // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
             if (i == 0) {
                 idx = get_band_idx(j+1, j);
-                mat_LHS[idx] = fact[i] * (SnowLiq_deriv[i] * dtheta_dT[i] - devap_snow);
+                mat_LHS[idx] = fact[i] * (dWdE_left[i] - devap_snow);
             }
             else {
                 idx = get_band_idx(j+1, j);
-                mat_LHS[idx] = fact[i] * SnowLiq_deriv[i] * dtheta_dT[i];
+                mat_LHS[idx] = fact[i] * dWdE_left[i];
             }
 
             // 下对角项(下层水量对本层温度的导数) dW(i+1)/dT(i)
             if (i < Nsnow - 1) {
-                if (theta_ice[i+1] <= param.SNOW_MAX_LIQUID_FRAC) {
-                    idx = get_band_idx(j+3, j);
-                    mat_LHS[idx] = -fact[i+1] * SnowLiq_deriv[i] * dtheta_dT[i];
-                }
+                idx = get_band_idx(j+3, j);
+                mat_LHS[idx] = -fact[i+1] * dWdE_left[i];
             }
             else {
                 // 底层雪层温度变化对表层土壤入渗通量的影响

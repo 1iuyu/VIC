@@ -20,11 +20,11 @@ snow_compaction(double             step_dt,
 
     size_t i, Nsnow = snow->Nsnow;
     bool   DRIFT = true;              
-    double pack_press = 0.0;                 // Pressure of overlying snow [kg/m2]
-    double TempDiff;                   // ConstFreezePoint - [K]
-    double SnowVoid;                   // Void (1 - pack_ice - pack_water)
-    double SnowMass = 0.0;                   // Water mass (ice + liquid) [kg/m2]
-    double SnowAgeFac;                 // rate of compaction due to destructive metamorphism [1/s]
+    double pack_press = 0.0;      // Pressure of overlying snow [kg/m2]
+    double TempDiff;              // ConstFreezePoint - [K]
+    double SnowVoid;              // Void (1 - pack_ice - pack_water)
+    double SnowMass = 0.0;        // Water mass (ice + liquid) [kg/m2]
+    double SnowAgeFac;            // rate of compaction due to destructive metamorphism [1/s]
     double SnowAging = 0.0;       // rate of compaction due to destructive metamorphism [1/s]
     double SnowBurden = 0.0;      // rate of compaction of snowpack due to overburden [1/s]
     double SnowMelt = 0.0;        // rate of compaction of snowpack due to melt [1/s]

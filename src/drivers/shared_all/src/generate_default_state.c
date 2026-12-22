@@ -17,7 +17,7 @@ generate_default_state(all_vars_struct   *all_vars,
                        veg_con_struct    *veg_con,
                        veg_lib_struct    *veg_lib)
 {
-    extern global_param_struct global_param;
+    // 初始化变量
     int         ErrorFlag;
     size_t      Nveg;
     size_t      veg;
@@ -39,7 +39,6 @@ generate_default_state(all_vars_struct   *all_vars,
     force = all_vars->force;
     Nveg = veg_con[0].vegetat_type_num;
     double *zc_soil = soil_con->zc_soil;
-    double step_dt = global_param.step_dt;
 
     /************************************
       Initialize snowpack properties
@@ -77,7 +76,7 @@ generate_default_state(all_vars_struct   *all_vars,
                 snow[veg].coverage = coverage;
             }
             // set snow layer properties
-            distribute_snow_state(step_dt, &force[veg], &snow[veg]);
+            distribute_snow_state(soil_con->avg_temp, &force[veg], &snow[veg]);
         }
     }
 

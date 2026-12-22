@@ -89,7 +89,7 @@ update_nodes(double             pressure,
         theta_moist[i] = theta_ice[i] + theta_liq[i];
         double SnowMass = pack_ice[i] + pack_liq[i];
         snow_frac[i] = pack_ice[i] / SnowMass;
-        density[i] = pack_ice[i] / (dz_snow[i] * coverage);
+        density[i] = SnowMass / (dz_snow[i] * coverage);
         // 更新雪层van Genuchten水力参数
         SetVGParamsSnow(i, snow);
     }
@@ -169,6 +169,18 @@ update_nodes(double             pressure,
             snow->pack_frze[i] = 0.0;
             snow->pack_melt[i] = 0.0;
             snow->pack_outflow[i] = 0.0;
+            snow->VG_airin[i] = 0.0;
+            snow->VG_alpha[i] = 0.0;
+            snow->VG_expt[i] = 0.0;
+            snow->VG_mpar[i] = 0.0;
+            snow->VG_satcut[i] = 0.0;
+            snow->matric_snow[i] = 0.0;
+            snow->dconduct_dwat[i] = 0.0;
+            snow->dtheta_dwat[i] = 0.0;
+            snow->Ksat_snow[i] = 0.0;
+            snow->Wsat_snow[i] = 0.0;
+            snow->Wsat_snow[i] = 0.0;
+            snow->SnowLiq_deriv[i] = 0.0;
         }
 
         /* remove old energy layers */

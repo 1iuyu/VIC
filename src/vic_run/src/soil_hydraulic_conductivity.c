@@ -91,10 +91,9 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
         double dWpwp_dwat = 0.0;
         // Residual water content is controlled by liquid water
         double wpwp_liq = ResidualFactor * max(theta_liq[i], 0.0);
-        double wpwp_old = Wpwp_snow[i];
 
         // Apply the same active-branch logic as the Wpwp_snow calculation
-        if (wpwp_liq > MaxResidual && wpwp_liq > wpwp_old) {
+        if (wpwp_liq > MaxResidual && wpwp_liq > Wpwp_snow[i]) {
             dWpwp_dT = (theta_liq[i] > 0.0) ? ResidualFactor * dtheta_dT[i] : 0.0;
             dWpwp_dwat = (theta_liq[i] > 0.0) ? ResidualFactor * dtheta_dwat[i] : 0.0;
         }
@@ -102,7 +101,7 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
         // Saturation constraint
         double wpwp_limit = max(Wsat_snow[i] - MinPore, 0.0);
 
-        if (wpwp_limit < min(MaxResidual, max(wpwp_old, wpwp_liq))) {
+        if (wpwp_limit < min(MaxResidual, max(Wpwp_snow[i], wpwp_liq))) {
             dWpwp_dT = (Wsat_snow[i] > MinPore) ? dThetaSat_dT : 0.0;
             dWpwp_dwat = (Wsat_snow[i] > MinPore) ? dThetaSat_dwat : 0.0;
         }
@@ -280,13 +279,14 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
             else if (i == Nsnow - 1) {
                 dCdQ_left = dTKdK_left * dconduct_dwat[i];
                 dCdQ_right = dTKdK_right * dconduct_dpsi[0];
-                double delt_psi = matric[0] - matric_snow[i];
+
                 // Flux derivatives with respect to temperature
                 dWdE_left[i] = dCdT_left * head_diff + conduct_int[i] * dhdT_snow[i];
-                dWdE_right[i] = -dCdT_right * delt_psi - conduct_int[i] * dLiqpsi_dT[0] + dCdT_right;
+                dWdE_right[i] = dCdT_right * head_diff - conduct_int[i] * dLiqpsi_dT[0];
+
                 // Flux derivatives with respect to total water content
                 dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdQ_snow[i];
-                dWdQ_right[i] = (-dCdQ_right * delt_psi - conduct_int[i] + dCdQ_right) * dpsi_dpsi0[0];
+                dWdQ_right[i] = (dCdQ_right * head_diff - conduct_int[i]) * dpsi_dpsi0[0];
             }
         }
         else if (i < Nnode - 1) {
