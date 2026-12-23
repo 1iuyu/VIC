@@ -154,12 +154,10 @@ update_snow(double             step_dt,
         dz_snow[0] += delta_depth * step_dt;
     }
     // Update node properties
-    if ((snow->Nsnow > 0 && snowfall > 0.0) || 
-        snow->Nsnow != snow->last_Nsnow) {
-        update_nodes(pressure, 
-                    energy,  cell, 
-                    snow, soil_con);
-    }
+    update_nodes(pressure, 
+                 energy,  cell, 
+                 snow, soil_con,
+                 SNOW_ACCU);
 
 }
 

@@ -46,7 +46,8 @@ int calc_surf_humidity(double, double, double, snow_data_struct *, cell_data_str
 int calc_biomass_heat(double *, double *, double *, double *, double *, double *,
                       double *, veg_var_struct *, veg_lib_struct *);
 int calc_dynamicVIC(double, double, double, double, double, double, cell_data_struct *, soil_con_struct *);
-int calc_vapor_flux(double, energy_bal_struct *, cell_data_struct *, snow_data_struct *, soil_con_struct *);
+int calc_vapor_fluxes(double, energy_bal_struct *, cell_data_struct *, snow_data_struct *, soil_con_struct *);
+void calc_liquid_fluxes(energy_bal_struct *, cell_data_struct *, snow_data_struct *, soil_con_struct *);
 void canopy_two_stream(double, energy_bal_struct *, veg_var_struct *, veg_lib_struct *);
 int calc_transp_sink(cell_data_struct *, soil_con_struct *, veg_var_struct *);
 int compute_coszen(double, double, double, unsigned short int, unsigned int, double *, double *);
@@ -133,8 +134,6 @@ int soil_conductivity_init(double, double, double, double, double, double, doubl
                            double *, double *, double *, double *, double *, double *);
 int soil_compress(double, double, double, double, double, double *, double *);
 double soil_enthalpy(size_t, double, cell_data_struct *, soil_con_struct *);
-void soil_hydraulic_conductivity(energy_bal_struct *, cell_data_struct *, snow_data_struct *,
-                                 soil_con_struct *);
 int surface_albedo(double, force_data_struct *, energy_bal_struct *, 
                    cell_data_struct *, snow_data_struct *, soil_con_struct *,
                    veg_var_struct *, veg_lib_struct *);
@@ -159,7 +158,7 @@ void update_snow(double, force_data_struct *, energy_bal_struct *,
 int update_fluxes(double, force_data_struct *, energy_bal_struct *, cell_data_struct *, 
                    snow_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
 void update_nodes(double, energy_bal_struct *, cell_data_struct *, 
-                 snow_data_struct *, soil_con_struct *);
+                  snow_data_struct *, soil_con_struct *, int);
 void comb_snow_fluxes(double *, double *, double *, double *,
                       double, double, double, double);
 void update_last_state(energy_bal_struct *, cell_data_struct *, snow_data_struct *);

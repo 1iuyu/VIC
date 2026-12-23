@@ -228,13 +228,6 @@ func_surf_energy_bal(force_data_struct *force,
         energy->devap_snow = energy->devap_terms;
         energy->devap_soil = energy->devap_terms;
     }
-    // If NOFLUX option is set, set derivatives to zero
-    if (options.NOFLUX) {
-        energy->dEdT_snow = 0.0;
-        energy->dEdT_soil = 0.0;
-        energy->dEdT_terms = 0.0;
-        energy->devap_terms = 0.0;
-    }
 
     return (0);
 }

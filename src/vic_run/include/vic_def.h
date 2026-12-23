@@ -1064,7 +1064,6 @@ typedef struct {
     double Ksat_snow[MAX_SNOWS];    /**< snow layer saturated hydraulic conductivity (m/s) */
     double Wsat_snow[MAX_SNOWS];    /**< snow layer moisture content at saturation (m3/m3) */
     double Wpwp_snow[MAX_SNOWS];    /**< snow layer moisture content at residual (m3/m3) */
-    double SnowLiq_deriv[MAX_SNOWS]; /**< derivative in vertical liquid water flux at layer interfaces */
     double snow_frost;              /**< snow surface frost rate [mm/s] */
     double snow_sublim;             /**< snow surface sublimation rate [mm/s] */
     double snow_dew;                /**< snow surface dew rate [mm/s] */

@@ -26,9 +26,9 @@ calc_resid_vec(double             step_dt,
     size_t IFLAG = 0;
     double coverage = snow->coverage;
     double Qmax = 0.0;
-    double fact[MAX_SOILS] = {0};
-    double FLOW[MAX_SOILS] = {0};
-    double EPSLON[MAX_SOILS] = {0};
+    double fact[MAX_NODES] = {0};
+    double FLOW[MAX_NODES] = {0};
+    double EPSLON[MAX_NODES] = {0};
     // 指针赋值
     double *zc_snow = snow->zc_snow;
     double *dz_soil = soil_con->dz_soil;
@@ -41,6 +41,8 @@ calc_resid_vec(double             step_dt,
     double *last_ice = cell->last_ice;
 	double *matric = cell->matric;
     double *moist = cell->moist;
+    double *Wsat_snow = snow->Wsat_snow;
+    double *theta_liq = snow->theta_liq;
     double *theta_ice = snow->theta_ice;
     double *theta_moist = snow->theta_moist;
     double *last_thtice = snow->last_thtice;
@@ -190,41 +192,47 @@ calc_resid_vec(double             step_dt,
     }
 
     // 限制最大出流
-    for (i = Nsoil - 2; i > 0; i--) {
-        j = i + Nsnow;
-        if (ice[i] > 0.0) {
-            Qmax = (Wsat_node[i] - liq[i] - ice[i]) * dz_soil[i] / step_dt;
-            if (Qmax < 0.0) {
-                Qmax = 0.0;
-            }
+    for (i = Nnode - 2; i > 0; i--) {
+        bool restrict_node = false;
+        if (i < Nsnow) {
+            restrict_node = true;
+            Qmax = (Wsat_snow[i] - theta_liq[i] - theta_ice[i]) * dz_snow[i] / step_dt;    
+        }
+        else {
+            j = i - Nsnow;
+            Qmax = (Wsat_node[j] - liq[j] - ice[j]) * dz_soil[j] / step_dt;
+            restrict_node = (ice[j] > 0.0);
+        }
+        Qmax = max(0.0, Qmax);   
+        if (restrict_node) {
             // 检查净流入水量是否超过最大容量
-            if (liquid_flux[j-1] - liquid_flux[j] > Qmax) {
+            if (liquid_flux[i-1] - liquid_flux[i] > Qmax) {
                 IFLAG = 1;  
-                if (liquid_flux[j-1] > 0.0) {
+                if (liquid_flux[i-1] > 0.0) {
                     // 上层水向下流 - 限制上层通量
                     conduct_int[i-1] = 0.0;
-                    liquid_flux[j-1] = liquid_flux[j] + Qmax;
+                    liquid_flux[i-1] = liquid_flux[i] + Qmax;
                     
-                    if (liquid_flux[j-1] < 0.0) {
-                        liquid_flux[j-1] = 0.0;
-                        liquid_flux[j] = liquid_flux[j-1] - Qmax;
-                        if (liquid_flux[j] > 0.0) {
-                            liquid_flux[j] = 0.0;
+                    if (liquid_flux[i-1] < 0.0) {
+                        liquid_flux[i-1] = 0.0;
+                        liquid_flux[i] = liquid_flux[i-1] - Qmax;
+                        if (liquid_flux[i] > 0.0) {
+                            liquid_flux[i] = 0.0;
                         }
                     }
                 } 
                 else {
                     // 下层水向上流 - 限制下层通量
                     conduct_int[i] = 0.0;
-                    liquid_flux[j] = liquid_flux[j-1] - Qmax;
-                    if (liquid_flux[j] > 0.0) {
-                        liquid_flux[j] = 0.0;
+                    liquid_flux[i] = liquid_flux[i-1] - Qmax;
+                    if (liquid_flux[i] > 0.0) {
+                        liquid_flux[i] = 0.0;
                     }
                 }
             }
         }
         // 设置水通量方向指示符（用于平流热输送）
-        if (liquid_flux[j] > 0.0) {
+        if (liquid_flux[i] > 0.0) {
             FLOW[i] = 1.0;   // 水向下流动，热量向下输送
             EPSLON[i] = 0.0;
         } 
@@ -233,8 +241,8 @@ calc_resid_vec(double             step_dt,
             EPSLON[i] = -1.0;
         }
     }
-    // 处理地表节点
-    if (liquid_flux[Nsnow] > 0.0) {
+    // 处理表层节点
+    if (liquid_flux[0] > 0.0) {
         FLOW[0] = 1.0;
         EPSLON[0] = 0.0;
     }
@@ -250,38 +258,44 @@ calc_resid_vec(double             step_dt,
         }
         if (-liquid_flux[Nsnow] > Qmax) {
             IFLAG = 1;
-            conduct_int[0] = 0.0;
+            conduct_int[Nsnow] = 0.0;
             liquid_flux[Nsnow] = -Qmax;
         }
     }
     // 如果进行了限制，二次调整
     if (IFLAG > 0) {
-        for (i = 1; i < Nsoil - 2; i++) {
-            j = i + Nsnow;
-            if (ice[i] > 0.0) {
-                Qmax = (Wsat_node[i] - liq[i] - ice[i]) * dz_soil[i] / step_dt;
-                if (Qmax < 0.0) {
-                    Qmax = 0.0;
-                }
-                if (liquid_flux[j-1] - liquid_flux[j] > Qmax) {
-                    if (liquid_flux[j] < 0.0) {
+        for (i = 1; i < Nnode - 1; i++) {
+            bool restrict_node = false;
+            if (i < Nsnow) {
+                restrict_node = true;
+                Qmax = (Wsat_snow[i] - theta_liq[i] - theta_ice[i]) * dz_snow[i] / step_dt;      
+            }
+            else {
+                j = i - Nsnow;
+                Qmax = (Wsat_node[j] - liq[j] - ice[j]) * dz_soil[j] / step_dt;
+                restrict_node = (ice[j] > 0.0);
+            }
+            Qmax = max(0.0, Qmax);
+            if (restrict_node) {
+                if (liquid_flux[i-1] - liquid_flux[i] > Qmax) {
+                    if (liquid_flux[i] < 0.0) {
                         // 下层水向上流 - 限制下层通量
                         conduct_int[i] = 0.0;
-                        liquid_flux[j] = liquid_flux[j-1] - Qmax;
-                        if (liquid_flux[j] > 0.0) {
-                            liquid_flux[j] = 0.0;
-                            liquid_flux[j-1] = liquid_flux[j] + Qmax;
-                            if (liquid_flux[j-1] < 0.0) {
-								liquid_flux[j-1] = 0.0;
+                        liquid_flux[i] = liquid_flux[i-1] - Qmax;
+                        if (liquid_flux[i] > 0.0) {
+                            liquid_flux[i] = 0.0;
+                            liquid_flux[i-1] = liquid_flux[i] + Qmax;
+                            if (liquid_flux[i-1] < 0.0) {
+								liquid_flux[i-1] = 0.0;
 							}
                         }
                     } 
                     else {
                         // 上层水向下流 - 限制上层通量
                         conduct_int[i-1] = 0.0;
-                        liquid_flux[j-1] = liquid_flux[j] + Qmax;
-                        if (liquid_flux[j-1] < 0.0) {
-                            liquid_flux[j-1] = 0.0;
+                        liquid_flux[i-1] = liquid_flux[i] + Qmax;
+                        if (liquid_flux[i-1] < 0.0) {
+                            liquid_flux[i-1] = 0.0;
                         }
                     }
                 }
@@ -303,7 +317,7 @@ calc_resid_vec(double             step_dt,
         if (i < Nsnow) {
             adv_right = CONST_RHOFW * CONST_CPFWICE * liquid_flux[i] + 
                         CONST_CPWV * vapor_flux[i];
-            trans_right = kappa_int[i] + adv_right;
+            trans_right = kappa_int[i] + EPSLON[i] * adv_right;
             if (i == 0) {
                 trans_left = 0.0;
                 latent_term = vapor_flux[i];
@@ -311,7 +325,7 @@ calc_resid_vec(double             step_dt,
             else {
                 adv_left = CONST_RHOFW * CONST_CPFWICE * liquid_flux[i-1] + 
                            CONST_CPWV * vapor_flux[i-1];
-                trans_left = kappa_int[i-1] + adv_left;
+                trans_left = kappa_int[i-1] + FLOW[i-1] * adv_left;
                 latent_term = vapor_flux[i-1] - vapor_flux[i];
             }
             // 单位体积内因冰量变化而释放或吸收潜热通量
@@ -356,7 +370,7 @@ calc_resid_vec(double             step_dt,
             if (i < Nnode - 1) {
                 adv_right = CONST_RHOFW * CONST_CPFWICE * liquid_flux[i] + 
                             CONST_CPWV * vapor_flux[i];
-                trans_right = kappa_int[i] + EPSLON[nidx] * adv_right;
+                trans_right = kappa_int[i] + EPSLON[i] * adv_right;
             } 
             else {
                 trans_right = kappa_int[i]; // 底部零通量边界
@@ -371,16 +385,16 @@ calc_resid_vec(double             step_dt,
                     latent_term = vapor_flux[i];
                 }
                 else if (Nsnow > 0) {
-                    adv_left = CONST_RHOFW * CONST_CPFWICE * liquid_flux[Nsnow-1] + 
-                                                    CONST_CPWV * vapor_flux[Nsnow-1];
-                    trans_left = kappa_int[Nsnow-1] + adv_left;
+                    adv_left = CONST_RHOFW * CONST_CPFWICE * liquid_flux[i-1] + 
+                                                    CONST_CPWV * vapor_flux[i-1];
+                    trans_left = kappa_int[Nsnow-1] + FLOW[i-1] * adv_left;
                     latent_term = coverage * vapor_flux[i-1] - vapor_flux[i];
                 }
             }
             else {
                 adv_left = CONST_RHOFW * CONST_CPFWICE * liquid_flux[i-1] +
                                                 CONST_CPWV * vapor_flux[i-1];
-                trans_left = kappa_int[i-1] + FLOW[nidx-1] * adv_left;
+                trans_left = kappa_int[i-1] + FLOW[i-1] * adv_left;
                 latent_term = vapor_flux[i-1] - vapor_flux[i];
                 liquid_term = liquid_flux[i-1] - liquid_flux[i];
             }

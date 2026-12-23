@@ -22,7 +22,7 @@ initialize_options()
     options.ACTIVE_LAYER = true;
     options.CONTINUEONERROR = true;
     options.CORRPREC = false;
-    options.NOFLUX = false;
+    options.NOFLUX = true;
     options.BIOMASST = true;
     options.SNOW_DENSITY = DENS_BRAS;
     options.SNOW_ALBEDO = SNICAR;

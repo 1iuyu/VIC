@@ -496,13 +496,5 @@ func_canopy_energy_bal(double             step_dt,
     }
     energy->Tsurf = EmissLongSub * Tfoliage + (1.0 - EmissLongSub) * sqrt(sqrt(pow(Tgrnd, 4.0)));
 
-    // If NOFLUX option is set, set derivatives to zero
-    if (options.NOFLUX) {
-        energy->dEdT_snow = 0.0;
-        energy->dEdT_soil = 0.0;
-        energy->dEdT_terms = 0.0;
-        energy->devap_terms = 0.0;
-    }
-
     return (0);
 }

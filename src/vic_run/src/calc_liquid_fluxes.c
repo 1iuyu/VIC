@@ -1,7 +1,7 @@
 /******************************************************************************
  * @section DESCRIPTION
  *
- * This subroutine calculate the hydraulic conductivity of the soil layer.
+ * This subroutine calculate the hydraulic conductivity w.r.t. derivatives snow and soil layers
  *****************************************************************************/
 
 #include "vic_run.h"
@@ -10,10 +10,10 @@
  * @brief    Calculate the hydraulic conductivity of the soil layer.
  *****************************************************************************/
 void
-soil_hydraulic_conductivity(energy_bal_struct *energy,
-                            cell_data_struct  *cell,
-                            snow_data_struct  *snow,
-                            soil_con_struct   *soil_con)
+calc_liquid_fluxes(energy_bal_struct *energy,
+                   cell_data_struct  *cell,
+                   snow_data_struct  *snow,
+                   soil_con_struct   *soil_con)
 {
     extern parameters_struct param;
     extern option_struct     options;
@@ -222,7 +222,7 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
     
     // 计算层间调和平均传导系数
     size_t Nnode = cell->Nnode;
-    for (i = 0; i < Nnode; i++) {
+    for (i = 0; i < Nnode - 1; i++) {
         // Calculates liquid moisture flux between snow nodes
         if (i < Nsnow) {
             dzp = zc_snow[i+1] - zc_snow[i];
@@ -312,20 +312,12 @@ soil_hydraulic_conductivity(energy_bal_struct *energy,
             // 下界面水量通量对本层温度状态变量的导数
             dWdE_right[i] = -dCdT_right * delt_psi - conduct_int[i] * dLiqpsi_dT[nidx+1] + dCdT_right;
         }
-        else {
-            conduct_int[Nnode-1] = 0.0;
-            liquid_flux[i] = 0.0;
-            dWdQ_left[i] = 0.0;
-            dWdQ_right[i] = 0.0;
-            dWdE_left[i] = 0.0;
-            dWdE_right[i] = 0.0;
-        }
     }
 
     // 底部边界条件
     if (options.NOFLUX) {
         nidx = cell->Nnode - 1;
-        conduct_int[Nsoil-1] = 0.0;
+        conduct_int[nidx] = 0.0;
         liquid_flux[nidx] = 0.0;
         dWdQ_left[nidx] = 0.0;
         dWdQ_right[nidx] = 0.0;

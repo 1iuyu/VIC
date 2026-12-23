@@ -58,4 +58,8 @@ update_last_state(energy_bal_struct *energy,
         last_thtliq[i] = theta_liq[i];
         last_thtmoist[i] = theta_moist[i];
     }
+
+    // Update last step nodes
+    snow->last_Nsnow = snow->Nsnow;
+    snow->last_swq = snow->swq;
 }

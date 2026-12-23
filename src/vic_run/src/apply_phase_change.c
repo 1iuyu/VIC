@@ -93,9 +93,8 @@ apply_phase_change(double             iter_dt,
     // Update node properties
     update_nodes(pressure, 
                  energy,  cell, 
-                 snow, soil_con);
-    snow->last_Nsnow = snow->Nsnow;
-    snow->last_swq = snow->swq;
+                 snow, soil_con,
+                 SNOW_MELT);
 
     for (i = 0; i < snow->Nsnow; i++) {
         // Initialize phase-change fluxes for this snow layer

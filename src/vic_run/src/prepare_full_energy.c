@@ -20,6 +20,7 @@ prepare_full_energy(double             pressure,
                     soil_con_struct   *soil_con)
 {
     extern parameters_struct param;
+    extern option_struct     options;
     size_t i, nidx;
     // 初始化
     size_t Nsnow = snow->Nsnow;
@@ -246,13 +247,24 @@ prepare_full_energy(double             pressure,
     // 计算界面热导率（调和平均）
     double dTKdE_left, dTKdE_right;
     double dTKdW_left, dTKdW_right;
-    for (i = 0; i < Nnode; i++) {
+    for (i = 0; i < Nnode - 1; i++) {
         if (i < Nsnow) {
             /* 雪层内部界面 */
             dzp = zc_snow[i+1] - zc_snow[i];
             zdn = Zsum_snow[i] - zc_snow[i];       /* 界面上节点距离 */   
             zdp = zc_snow[i+1] - Zsum_snow[i];     /* 界面到下节点距离 */
-            denom = kappa_node[i] * zdp + kappa_node[i+1] * zdn;
+        }
+        else {
+            /* 土壤层内部界面 */
+            nidx = i - tmp_Nsnow;
+            zdn = Zsum_soil[nidx] - zc_soil[nidx];
+            zdp = zc_soil[nidx+1] - Zsum_soil[nidx];
+            dzp = zc_soil[nidx+1] - zc_soil[nidx];
+        }
+        
+        denom = kappa_node[i] * zdp + kappa_node[i+1] * zdn;
+
+        if (i < Nsnow) {
             /* 调和平均公式 */
             if (kappa_node[i] + kappa_node[i+1] > param.TOL_A) {
                 kappa_int[i] = kappa_node[i] * kappa_node[i+1] / denom; // 等效热导系数[W/m2/K]
@@ -269,37 +281,8 @@ prepare_full_energy(double             pressure,
                 dTKdE_right = zdp / dzp * dkappa_dT[i+1];
                 dTKdE_left  = zdn / dzp * dkappa_dT[i];
             }
-        } 
-        else if (i == Nsnow && cell->frac_h2o > param.TOL_A) {
-            /* 雪-积水界面 */
-            dzp = 0.5 * h2osfc + zc_soil[0];
-            zdp = zc_soil[0];
-            zdn = 0.5 * h2osfc;
-            denom = kappa_node[i] * zdp + kappa_node[i+1] * zdn;
-
-            if (kappa_node[i] + kappa_node[i+1] > param.TOL_A) {
-                kappa_int[i] = kappa_node[i] * kappa_node[i+1] / denom;
-                dTKdW_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dwat[i+1];
-                dTKdW_left  = (pow(kappa_node[i+1], 2.0) * zdn) / pow(denom, 2.0) * dkappa_dwat[i];
-                dTKdE_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dT[i+1];
-                dTKdE_left  = (pow(kappa_node[i+1], 2.0) * zdn) / pow(denom, 2.0) * dkappa_dT[i];
-            }
-            else {
-                kappa_int[i] = (kappa_node[i] * zdn + kappa_node[i+1] * zdp) / dzp;
-                dTKdW_right = zdp / dzp * dkappa_dwat[i+1];
-                dTKdW_left  = zdn / dzp * dkappa_dwat[i];
-                dTKdE_right = zdp / dzp * dkappa_dT[i+1];
-                dTKdE_left  = zdn / dzp * dkappa_dT[i];
-            }
         }
         else if (i < Nnode - 1) {
-            /* 土壤层内部界面 */
-            nidx = i - tmp_Nsnow;
-            zdn = Zsum_soil[nidx] - zc_soil[nidx];
-            zdp = zc_soil[nidx+1] - Zsum_soil[nidx];
-            dzp = zc_soil[nidx+1] - zc_soil[nidx];
-            denom = kappa_node[i] * zdp + kappa_node[i+1] * zdn;
-
             if (kappa_node[i] + kappa_node[i+1] > param.TOL_A) {
                 kappa_int[i] = kappa_node[i] * kappa_node[i+1] / denom;
                 dTKdW_right = (pow(kappa_node[i], 2.0) * zdp) / pow(denom, 2.0) * dkappa_dwat[i+1];
@@ -314,14 +297,6 @@ prepare_full_energy(double             pressure,
                 dTKdE_right = zdp / dzp * dkappa_dT[i+1];
                 dTKdE_left  = zdn / dzp * dkappa_dT[i];
             }
-        }
-        else {
-            // 底部零通量边界
-            kappa_int[Nnode-1] = 0.0;
-            dTKdW_right = 0.0;
-            dTKdW_left  = 0.0;
-            dTKdE_right = 0.0;
-            dTKdE_left  = 0.0;
         }
 
         // 计算在层间界面处相对于上层和下层状态的通量导数
@@ -331,11 +306,15 @@ prepare_full_energy(double             pressure,
             dEdT_left[i]  = -dTKdE_left * (T[i+1] - T[i]) + kappa_int[i];
             dEdT_right[i] = -dTKdE_right * (T[i+1] - T[i]) - kappa_int[i];
         }
-        else {
-            dEdW_left[i]  = 0.0;
-            dEdW_right[i] = 0.0;
-            dEdT_left[i]  = 0.0;
-            dEdT_right[i] = 0.0;
-        }
+    }
+
+    // 底部零通量边界
+    if (options.NOFLUX) {
+        nidx = cell->Nnode - 1;
+        kappa_int[nidx]  = 0.0;
+        dEdW_left[nidx]  = 0.0;
+        dEdW_right[nidx] = 0.0;
+        dEdT_left[nidx]  = 0.0;
+        dEdT_right[nidx] = 0.0;
     }
 }
