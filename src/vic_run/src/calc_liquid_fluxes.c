@@ -1,13 +1,16 @@
 /******************************************************************************
  * @section DESCRIPTION
  *
- * This subroutine calculate the hydraulic conductivity w.r.t. derivatives snow and soil layers
+ * This subroutine calculates the liquid water fluxes between snow/soil 
+ * layers and between adjacent layers, and computes the derivatives of 
+ * these fluxes with respect to the state variables.
  *****************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate the hydraulic conductivity of the soil layer.
+ * @brief    Calculate liquid water fluxes between snow/soil layers and
+ *           adjacent layers, together with their derivatives.
  *****************************************************************************/
 void
 calc_liquid_fluxes(energy_bal_struct *energy,
@@ -91,29 +94,31 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         double dWpwp_dwat = 0.0;
         // Residual water content is controlled by liquid water
         double wpwp_liq = ResidualFactor * max(theta_liq[i], 0.0);
-
-        // Apply the same active-branch logic as the Wpwp_snow calculation
-        if (wpwp_liq > MaxResidual && wpwp_liq > Wpwp_snow[i]) {
-            dWpwp_dT = (theta_liq[i] > 0.0) ? ResidualFactor * dtheta_dT[i] : 0.0;
-            dWpwp_dwat = (theta_liq[i] > 0.0) ? ResidualFactor * dtheta_dwat[i] : 0.0;
-        }
-
         // Saturation constraint
         double wpwp_limit = max(Wsat_snow[i] - MinPore, 0.0);
 
-        if (wpwp_limit < min(MaxResidual, max(Wpwp_snow[i], wpwp_liq))) {
-            dWpwp_dT = (Wsat_snow[i] > MinPore) ? dThetaSat_dT : 0.0;
-            dWpwp_dwat = (Wsat_snow[i] > MinPore) ? dThetaSat_dwat : 0.0;
+        // Apply the same active-branch logic as the Wpwp_snow calculation
+        if (wpwp_limit <= MaxResidual + param.TOL_B &&
+            wpwp_limit <= wpwp_liq + param.TOL_B) {
+            if (Wsat_snow[i] > MinPore) {
+                dWpwp_dT   = dThetaSat_dT;
+                dWpwp_dwat = dThetaSat_dwat;
+            }
         }
-        if (theta_range > 1.0e-10) {
-            relSatMP = (theta_liq[i] - Wpwp_snow[i]) / theta_range;
-            relSatMP = min(1.0, max(0.0, relSatMP));
-            // Effective saturation derivatives
-            dSe_dT = (dtheta_dT[i] - relSatMP * dThetaSat_dT - 
-                     (1.0 - relSatMP) * dWpwp_dT) / theta_range;;
-            dSe_dwat = (dtheta_dwat[i] - relSatMP * dThetaSat_dwat - 
-                       (1.0 - relSatMP) * dWpwp_dwat) / theta_range;
+        else if (MaxResidual <= wpwp_liq + param.TOL_B &&
+                 MaxResidual <= wpwp_limit + param.TOL_B) {
+            dWpwp_dT   = 0.0;
+            dWpwp_dwat = 0.0;
         }
+        else if (theta_liq[i] > 0.0) {
+            dWpwp_dT   = ResidualFactor * dtheta_dT[i];
+            dWpwp_dwat = ResidualFactor * dtheta_dwat[i];
+        }
+        else {
+            dWpwp_dT   = 0.0;
+            dWpwp_dwat = 0.0;
+        }
+
         // Dry snow: no matrix liquid water transport
         if (theta_range <= 1.0e-10) {
             matric_snow[i] = -1.0e6;
@@ -124,8 +129,22 @@ calc_liquid_fluxes(energy_bal_struct *energy,
             dhdQ_snow[i] = 0.0;
             continue;
         }
+
+        relSatMP = (theta_liq[i] - Wpwp_snow[i]) / theta_range;
+
+        if (relSatMP <= 1.0e-10) {
+            matric_snow[i]   = -1.0e6;
+            conductivity[i]  = 0.0;
+            dconduct_dT[i]   = 0.0;
+            dconduct_dwat[i] = 0.0;
+            dhdT_snow[i]     = 0.0;
+            dhdQ_snow[i]     = 0.0;
+            continue;
+        }
+
         // Saturated snow: pressure head is limited by air entry pressure
-        if (relSatMP >= 1.0 - 1.0e-10) {
+        double Se_satcut = min(1.0, max(VG_satcut[i], 1.0e-10)); 
+        if (relSatMP >= Se_satcut - 1.0e-10) {
             matric_snow[i] = -VG_airin[i];
             conductivity[i] = Ksat_snow[i];
             dconduct_dT[i] = 0.0;
@@ -134,6 +153,12 @@ calc_liquid_fluxes(energy_bal_struct *energy,
             dhdQ_snow[i] = 0.0;
             continue;
         }
+
+        // Effective saturation derivatives
+        dSe_dT = (dtheta_dT[i] - relSatMP * dThetaSat_dT - 
+                    (1.0 - relSatMP) * dWpwp_dT) / theta_range;;
+        dSe_dwat = (dtheta_dwat[i] - relSatMP * dThetaSat_dwat - 
+                    (1.0 - relSatMP) * dWpwp_dwat) / theta_range;
         // Inverse van Genuchten equation with Ippisch correction
         double A = pow(VG_satcut[i] / relSatMP, 1.0 / VG_mpar[i]);
         double C = A - 1.0;
@@ -148,7 +173,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
 
         // Mualem relative hydraulic conductivity
         double inner = 1.0 - pow(1.0 - pow(relSatMP, 1.0 / VG_mpar[i]), VG_mpar[i]);
-        double relconduct = sqrt(relSatMP) * inner * inner;
+        double rel_conduct = sqrt(relSatMP) * inner * inner;
 
         // Derivative of relative hydraulic conductivity
         double dkr_dSe = 0.5 * inner * inner / sqrt(relSatMP) +
@@ -156,7 +181,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
                          pow(1.0 - pow(relSatMP, 1.0 / VG_mpar[i]), VG_mpar[i] - 1.0) *
                          pow(relSatMP, 1.0 / VG_mpar[i] - 1.0);
 
-        conductivity[i] = Ksat_snow[i] * relconduct;
+        conductivity[i] = Ksat_snow[i] * rel_conduct;
         dconduct_dT[i] = Ksat_snow[i] * dkr_dSe * dSe_dT;
         dconduct_dwat[i] = Ksat_snow[i] * dkr_dSe * dSe_dwat;
     }
@@ -235,7 +260,9 @@ calc_liquid_fluxes(energy_bal_struct *energy,
             zdn = Zsum_soil[nidx] - zc_soil[nidx];          /* 界面上节点距离 */
             zdp = zc_soil[nidx+1] - Zsum_soil[nidx];        /* 界面到下节点距离 */
         }
+
         double denom = conductivity[i] * zdp + conductivity[i+1] * zdn;
+        
         if (denom > 1.0e-30) {
             conduct_int[i] = conductivity[i] * conductivity[i+1] / denom;
             dTKdK_left = conductivity[i+1] * conductivity[i+1] * zdn / (denom * denom);

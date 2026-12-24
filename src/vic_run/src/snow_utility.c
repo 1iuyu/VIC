@@ -420,13 +420,12 @@ SetVGParamsSnow(size_t            i,
     // Saturated liquid water content [m3/m3]
     Wsat_snow[i] = (1.0 - theta_ice[i]) * CONST_RHOICE / CONST_RHOFW;
     // Dynamic residual water content [m3/m3]
-    Wpwp_snow[i] = min(MaxResidual, max(Wpwp_snow[i],
+    Wpwp_snow[i] = min(MaxResidual, max(0.0,
                                 ResidualFactor * max(theta_liq[i], 0.0)));
     // Ensure residual water content is smaller than saturation
     Wpwp_snow[i] = min(Wpwp_snow[i], max(Wsat_snow[i] - MinPore, 0.0));
 
     // Calonne et al. (2012): saturated hydraulic conductivity [m/s]
-    // 0.75 * (2 * radius)^2 = 3.0 * radius^2
     if (1.0 - theta_ice[i] > 0.25) {
         Ksat_snow[i] = CONST_RHOFW * CONST_G / MuWater *
                     TuningFactor * pow(2.0 * tmp_radius, 2.0) *

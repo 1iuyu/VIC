@@ -1,16 +1,16 @@
 /******************************************************************************
  * @section DESCRIPTION
  *
- * This subroutine returns the soil thermal properties, moisture and ice
- * contents for the top two layers for use with the QUICK_FLUX ground heat flux
- * solution.
+ * This subroutine calculates the thermal properties (heat capacity, thermal
+ * conductivity, temperature component of enthalpy) together with their 
+ * derivatives.
  *****************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    This subroutine returns the soil thermal properties, moisture and
- *           ice contents for the layers.
+ * @brief    Calculate thermal properties and derivatives for snow and soil
+ *           layers.
  *****************************************************************************/
 void
 prepare_full_energy(double             pressure,

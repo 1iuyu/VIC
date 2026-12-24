@@ -159,6 +159,8 @@ CalcPhaseChange(energy_bal_struct *energy,
             theta_ice[i] = theta_moist[i] * (1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
             pack_ice[i] = theta_ice[i] * (dz_snow[i] * coverage * CONST_RHOICE);
             pack_liq[i] = theta_liq[i] * (dz_snow[i] * coverage * CONST_RHOFW);
+            // 更新雪层van Genuchten水力参数
+            SetVGParamsSnow(i, snow);
         }
         else {
             equil_liq = frozen_soil(nidx, tmp_tkfrz, xTemp, moist, soil_con);

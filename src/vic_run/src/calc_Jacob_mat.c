@@ -142,7 +142,7 @@ calc_Jacob_mat(double             step_dt,
 
                 // 主对角项(本层水量对液态水的导数) dW(i)/dθ(i)
                 idx = get_band_idx(j+1, j+1);
-                mat_LHS[idx] = fact[i] * (dWdQ_left[i] - dWdQ_right[i-1]) + 1.0;        
+                mat_LHS[idx] = fact[i] * (dWdQ_left[i] - dWdQ_right[i-1]) + 1.0;      
             
                 // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
                 idx = get_band_idx(j+1, j);
@@ -190,20 +190,20 @@ calc_Jacob_mat(double             step_dt,
             // 下对角项(下层水量对本层水量的导数) dW(i+1)/dθ(i)
             if (i < Nsnow - 1) {
                 idx = get_band_idx(j+3, j+1);
-                mat_LHS[idx] = -fact[i+1] * dWdQ_left[i];
+                mat_LHS[idx] = -fact[i+1] * dWdQ_left[i] * SnowLiqFrac;
             }
             else {
                 // 雪层水量变化对表层土壤入渗通量的影响
                 if (sidx - (j + 1) <= LAPACK_KL) {
                     idx = get_band_idx(sidx, j+1);
                     mat_LHS[idx] -= fact[Nsnow] * infil_area * dWdQ_left[i] * coverage;
-                }               
+                }
             }
 
             // 上对角项(上层水量对本层温度的导数) dW(i-1)/dT(i)
             if (i > 0) {
                 idx = get_band_idx(j-1, j);
-                mat_LHS[idx] = fact[i-1] * dWdE_right[i-1];
+                mat_LHS[idx] = fact[i-1] * dWdE_right[i-1] * SnowLiqFrac;
             }
 
             // 下对角项(下层水量对本层温度的导数) dW(i+1)/dT(i)
@@ -240,13 +240,13 @@ calc_Jacob_mat(double             step_dt,
 
                     // 主对角项(本层水量对基质势的导数) dW(i)/dψ(i)
                     idx = get_band_idx(j+1, j+1);
-                    mat_LHS[idx] = fact[i] * (dWdQ_left[i] + dtransp_dpsi[nidx] - coverage * dWdQ_right[i-1]) + 
-                                   dcompress_dpsi[nidx] + dwat_dpsi0[nidx];
+                    mat_LHS[idx] = fact[i] * (dWdQ_left[i] + dtransp_dpsi[nidx] - infil_area * coverage * 
+                                   dWdQ_right[i-1]) + dcompress_dpsi[nidx] + dwat_dpsi0[nidx];
 
                     // 主对角项(本层水量对温度的导数) dW(i)/dT(i)
                     idx = get_band_idx(j+1, j);
                     mat_LHS[idx] = fact[i] * (dWdE_left[i] + dtransp_dT[nidx] - 
-                                   devap_soil * (1.0 - coverage) - coverage * dWdE_right[i-1]);
+                                   devap_soil * (1.0 - coverage) - infil_area * coverage * dWdE_right[i-1]);
                 }
                 else {
                     // 主对角项(本层能量对温度的导数) dE(i)/dT(i) 

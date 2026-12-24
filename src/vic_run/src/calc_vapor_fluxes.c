@@ -1,15 +1,16 @@
 /******************************************************************************
  * @section DESCRIPTION
  *
- * This subroutine calculate the vapor fluxes between soil nodes due to changes
- * in potential gradient and temperature gradient. (The fluxes resulting from 
- * the temperature gradient will be multiplied by an enhancement factor.)
+ * This subroutine calculate the vapor fluxes between snow/soil nodes due to 
+ * changes in potential gradient and temperature gradient. (the latter scaled 
+ * by an enhancement factor), together with their derivatives.
  *****************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate the vapor fluxes between snow and soil nodes.
+ * @brief    Calculate vapor fluxes between snow and soil nodes and their
+ *           derivatives.
  *****************************************************************************/
 int
 calc_vapor_fluxes(double             pressure,
