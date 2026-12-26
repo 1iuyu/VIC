@@ -16,7 +16,7 @@ static const double EPS15 = 1e-15;
 static const double HYP_PI_2 = 1.57079632679489661923;
 static const double HYP_INV_PI = 0.31830988618379067154;
 
-/* ===================== 基础辅助 ===================== */
+/* auxiliary functions */
 
 static double inf_norm(dcomplex z)
 {

@@ -8,8 +8,8 @@
 #include "vic_run.h"
 
 /******************************************************************************
-* @brief    Calculate snow depth via compaction due to destructive metamorphism, 
-*           overburden, & melt.
+* @brief   Calculate snow depth via compaction due to destructive metamorphism, 
+*          overburden, & melt.
 ******************************************************************************/
 void 
 snow_combination(snow_data_struct *snow)

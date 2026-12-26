@@ -371,9 +371,9 @@ snow_enthalpy(double  difft,
         enthair = CONST_RHODAIR * CONST_CPDAIR * (1.0 - theta_moist) * difft;
     }
     else {
-        enthliq  = CONST_RHOFW * CONST_CPFWICE * theta_moist * integral;
-        enthice  = CONST_RHOFW * CONST_CPICE * theta_moist * (difft - integral);
-        enthair  = CONST_RHODAIR * CONST_CPDAIR *
+        enthliq = CONST_RHOFW * CONST_CPFWICE * theta_moist * integral;
+        enthice = CONST_RHOFW * CONST_CPICE * theta_moist * (difft - integral);
+        enthair = CONST_RHODAIR * CONST_CPDAIR *
                    (difft - theta_moist * ((CONST_RHOFW / CONST_RHOICE) *
                    (difft - integral) + integral));
     }
@@ -392,11 +392,9 @@ SetVGParamsSnow(size_t            i,
                 snow_data_struct *snow)
 {
     extern parameters_struct param;
-    const double TuningFactor = 0.75;  //Tuning factor for scaling
+    const double TuningFactor = 0.75;  // Tuning factor for scaling
     const double MuWater = 0.001792;   // Dynamic viscosity [Pa s]
-    const double MaxResidual = 0.02;   // Maximum residual water content
-    const double ResidualFactor = 0.75;
-    const double MinPore = 1.0e-8;
+
     // 初始化变量
     double *VG_alpha = snow->VG_alpha;
     double *VG_mpar = snow->VG_mpar;
@@ -420,10 +418,10 @@ SetVGParamsSnow(size_t            i,
     // Saturated liquid water content [m3/m3]
     Wsat_snow[i] = (1.0 - theta_ice[i]) * CONST_RHOICE / CONST_RHOFW;
     // Dynamic residual water content [m3/m3]
-    Wpwp_snow[i] = min(MaxResidual, max(0.0,
-                                ResidualFactor * max(theta_liq[i], 0.0)));
+    Wpwp_snow[i] = min(param.SNOW_LIQUID_RESID, max(0.0,
+                       param.SNOW_MAX_LIQUID_FRAC * max(theta_liq[i], 0.0)));
     // Ensure residual water content is smaller than saturation
-    Wpwp_snow[i] = min(Wpwp_snow[i], max(Wsat_snow[i] - MinPore, 0.0));
+    Wpwp_snow[i] = min(Wpwp_snow[i], max(Wsat_snow[i] - param.TOL_B, 0.0));
 
     // Calonne et al. (2012): saturated hydraulic conductivity [m/s]
     if (1.0 - theta_ice[i] > 0.25) {

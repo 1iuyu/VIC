@@ -1,14 +1,14 @@
 /******************************************************************************
- * @brief
- *
- * Update variables from current time step for the next implicit calculation.
- *****************************************************************************/
+* @brief
+*
+* Update variables from current time step for the next implicit calculation.
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    This routine should be called after a successful sub-step convergence.
- *****************************************************************************/
+* @brief   This routine should be called after a successful sub-step convergence.
+******************************************************************************/
 void
 update_last_state(energy_bal_struct *energy,
                   cell_data_struct  *cell,

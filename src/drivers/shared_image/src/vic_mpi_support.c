@@ -680,10 +680,6 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
     offsets[i] = offsetof(parameters_struct, EMISS_H2O);
     mpi_types[i++] = MPI_DOUBLE;
 
-    // double VEG_LAI_SNOW_MULTIPLIER
-    offsets[i] = offsetof(parameters_struct, VEG_LAI_SNOW_MULTIPLIER);
-    mpi_types[i++] = MPI_DOUBLE;
-
     // double VEG_LAI_WATER_FACTOR
     offsets[i] = offsetof(parameters_struct, VEG_LAI_WATER_FACTOR);
     mpi_types[i++] = MPI_DOUBLE;
@@ -702,158 +698,6 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
 
     // double VEG_RATIO_RL_B
     offsets[i] = offsetof(parameters_struct, VEG_RATIO_RL_B);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double CANOPY_CLOSURE
-    offsets[i] = offsetof(parameters_struct, CANOPY_CLOSURE);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double CANOPY_RSMAX
-    offsets[i] = offsetof(parameters_struct, CANOPY_RSMAX);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A0
-    offsets[i] = offsetof(parameters_struct, SVP_A0);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A1
-    offsets[i] = offsetof(parameters_struct, SVP_A1);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A2
-    offsets[i] = offsetof(parameters_struct, SVP_A2);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A3
-    offsets[i] = offsetof(parameters_struct, SVP_A3);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A4
-    offsets[i] = offsetof(parameters_struct, SVP_A4);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A5
-    offsets[i] = offsetof(parameters_struct, SVP_A5);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A6
-    offsets[i] = offsetof(parameters_struct, SVP_A6);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A7
-    offsets[i] = offsetof(parameters_struct, SVP_A7);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_A8
-    offsets[i] = offsetof(parameters_struct, SVP_A8);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B0
-    offsets[i] = offsetof(parameters_struct, SVP_B0);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B1
-    offsets[i] = offsetof(parameters_struct, SVP_B1);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B2
-    offsets[i] = offsetof(parameters_struct, SVP_B2);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B3
-    offsets[i] = offsetof(parameters_struct, SVP_B3);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B4
-    offsets[i] = offsetof(parameters_struct, SVP_B4);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B5
-    offsets[i] = offsetof(parameters_struct, SVP_B5);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B6
-    offsets[i] = offsetof(parameters_struct, SVP_B6);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B7
-    offsets[i] = offsetof(parameters_struct, SVP_B7);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_B8
-    offsets[i] = offsetof(parameters_struct, SVP_B8);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C0
-    offsets[i] = offsetof(parameters_struct, SVP_C0);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C1
-    offsets[i] = offsetof(parameters_struct, SVP_C1);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C2
-    offsets[i] = offsetof(parameters_struct, SVP_C2);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C3
-    offsets[i] = offsetof(parameters_struct, SVP_C3);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C4
-    offsets[i] = offsetof(parameters_struct, SVP_C4);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C5
-    offsets[i] = offsetof(parameters_struct, SVP_C5);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C6
-    offsets[i] = offsetof(parameters_struct, SVP_C6);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C7
-    offsets[i] = offsetof(parameters_struct, SVP_C7);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_C8
-    offsets[i] = offsetof(parameters_struct, SVP_C8);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_D0
-    offsets[i] = offsetof(parameters_struct, SVP_D0);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_D1
-    offsets[i] = offsetof(parameters_struct, SVP_D1);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_D2
-    offsets[i] = offsetof(parameters_struct, SVP_D2);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_D3
-    offsets[i] = offsetof(parameters_struct, SVP_D3);
-    mpi_types[i++] = MPI_DOUBLE;
-    
-    // double SVP_D4
-    offsets[i] = offsetof(parameters_struct, SVP_D4);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_D5
-    offsets[i] = offsetof(parameters_struct, SVP_D5);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_D6
-    offsets[i] = offsetof(parameters_struct, SVP_D6);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_D7
-    offsets[i] = offsetof(parameters_struct, SVP_D7);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SVP_D8
-    offsets[i] = offsetof(parameters_struct, SVP_D8);
     mpi_types[i++] = MPI_DOUBLE;
 
     // double SVP_FRZ
@@ -1020,10 +864,6 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
     offsets[i] = offsetof(parameters_struct, SNOW_MAX_LIQUID_FRAC);
     mpi_types[i++] = MPI_DOUBLE;
 
-    // double SNOW_LIQUID_WATER_CAPACITY
-    offsets[i] = offsetof(parameters_struct, SNOW_LIQUID_WATER_CAPACITY);
-    mpi_types[i++] = MPI_DOUBLE;
-
     // double SNOW_NEW_SNOW_DENSITY
     offsets[i] = offsetof(parameters_struct, SNOW_NEW_SNOW_DENSITY);
     mpi_types[i++] = MPI_DOUBLE;
@@ -1046,14 +886,6 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
 
     // double SNOW_NEW_BRAS_DENOM
     offsets[i] = offsetof(parameters_struct, SNOW_NEW_BRAS_DENOM);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SNOW_THERMAL_COND
-    offsets[i] = offsetof(parameters_struct, SNOW_THERMAL_COND);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SNOW_HYDRA_COND
-    offsets[i] = offsetof(parameters_struct, SNOW_HYDRA_COND);
     mpi_types[i++] = MPI_DOUBLE;
 
     // double SNOW_PGRAD
@@ -1138,14 +970,6 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
 
     // double SNOW_NEW_SNOW_NIR
     offsets[i] = offsetof(parameters_struct, SNOW_NEW_SNOW_NIR);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SNOW_RELEASE_FAC
-    offsets[i] = offsetof(parameters_struct, SNOW_RELEASE_FAC);
-    mpi_types[i++] = MPI_DOUBLE;
-
-    // double SNOW_RASNOW
-    offsets[i] = offsetof(parameters_struct, SNOW_RASNOW);
     mpi_types[i++] = MPI_DOUBLE;
 
     // double SNOW_BETADS

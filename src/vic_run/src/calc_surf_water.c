@@ -21,7 +21,7 @@ calc_surf_water(double             step_dt,
     size_t MAX_ITER = 10;
     double fd;
     double dfdd;
-    double beta = -3.0;
+    const double beta = -3.0;
     double surf2soil = 0.0;
     double frac_h2o = cell->frac_h2o;
     double h2osfc = cell->h2osfc;
@@ -29,7 +29,7 @@ calc_surf_water(double             step_dt,
     double slope0 = pow(0.4, 1.0 / beta);
     double micro_sigma = pow(soil_con->slope + slope0, beta);
     if (frac_h2o > param.TOL_B) {
-        if (cell->IS_WET) {
+        if (cell->IS_WET || cell->IS_VEG) {
             double d = 0.0;
             double old_d = 0.0;
             double sigma = MM_PER_M * micro_sigma;
@@ -96,6 +96,7 @@ calc_surf_water(double             step_dt,
     snow->coverage = coverage;
     cell->h2osfc = h2osfc;
     cell->frac_h2o = frac_h2o;
+    
     // Update the number of nodes in the soil column based on the presence of surface water
     if (cell->h2osfc > 0.0) {
         cell->Nnode = cell->Nsoil + snow->Nsnow + 1;

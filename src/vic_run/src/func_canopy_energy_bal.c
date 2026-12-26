@@ -1,16 +1,16 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This routine iterates to determine the temperature of the canopy, and solve
- * the resulting fluxes between the canopy and the atmosphere and the canopy
- * and the ground.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This routine iterates to determine the temperature of the canopy, and solve
+* the resulting fluxes between the canopy and the atmosphere and the canopy
+* and the ground.
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate the canopy energy balance.
- *****************************************************************************/
+* @brief   Calculate the canopy energy balance.
+******************************************************************************/
 int
 func_canopy_energy_bal(double             step_dt,
                        force_data_struct *force,

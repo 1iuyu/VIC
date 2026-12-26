@@ -150,10 +150,12 @@ func_surf_energy_bal(force_data_struct *force,
     double coef_latent = 0.0;
     double coef_longwave = EmissLongGrnd * CONST_STEBOL;
     double coef_sensible = CONST_CPDAIR * air_density / Ra_grnd[1];
+
     // Get saturated vapor pressure at forcing height
     svp_flags(Tgrnd, pressure,
               &esat_Tgrnd, NULL,
               NULL, NULL, ESAT);
+
     double vp = max(Qair * pressure / (0.622 + Qair), esat_Tgrnd * 0.01);
     // 计算露点温度
     if (Tgrnd < CONST_TKFRZ) {
@@ -166,12 +168,15 @@ func_surf_energy_bal(force_data_struct *force,
     if (dqh > 0.0) {
         if (Tgrnd > dew_point) {
             coef_latent = 0.0;
-        } else {
+        } 
+        else {
             coef_latent = air_density / Ra_grnd[2];
         }
-    } else {
+    } 
+    else {
         coef_latent = air_density / (Ra_grnd[2] + cell->Ra_evap);
     }
+
     // 计算分子扩散最小通量（静稳空气限制）
     double sensible_min = CONST_KDAIR / dth / (ref_height[1] - displacement[0]);
     double vapor_min = CONST_VAPDIFF * dqh * air_density / (ref_height[2] - displacement[0]);
@@ -186,6 +191,7 @@ func_surf_energy_bal(force_data_struct *force,
         VaporGrnd = vapor_min;
         coef_latent = CONST_VAPDIFF * air_density;
     }
+    
     // 计算地表的潜热和长波辐射
     cell->esoil = VaporGrnd;
     energy->Tsurf = Tgrnd;

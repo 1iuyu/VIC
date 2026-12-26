@@ -7,8 +7,7 @@
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief  
- * Compute the water sink due to plant transpiration and derivatives. 
+ * @brief  Compute the water sink due to plant transpiration and derivatives. 
  *****************************************************************************/
 int
 calc_transp_sink(cell_data_struct *cell,

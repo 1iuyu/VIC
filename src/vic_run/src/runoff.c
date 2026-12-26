@@ -8,9 +8,21 @@
 #include "vic_run.h"
 
 /******************************************************************************
-* @brief    Calculate infiltration and runoff from the surface, gravity driven
-*           drainage between all soil layers, and generates baseflow from the
-*           bottom layer.
+* @section PRIVATE_FUNCTION.
+*
+* Internal helper functions.
+******************************************************************************/
+static int calc_dynamicVIC(double, double, double, double, double, double, 
+                           cell_data_struct *, soil_con_struct *);
+static int calc_infil_runoff(double, double, double, double, double, double, 
+                             double, double *, double *);
+static int calc_sat_runoff(double, double, double, double, double *, double *);
+
+/******************************************************************************
+* @section PUBLICLY_FUNCTION.
+*
+* Calculate infiltration and runoff from the surface, gravity driven drainage
+* between all soil layers, and generates baseflow from the bottom layer.
 ******************************************************************************/
 int
 runoff(double             step_dt,
@@ -170,7 +182,7 @@ runoff(double             step_dt,
 * @brief    Calculate the saturated area, surface infiltration, saturation 
 *           excess runoff and infiltration excess runoff based on moist.
 ******************************************************************************/
-int
+static int
 calc_dynamicVIC(double            inflow, // m
                 double            i_0,
                 double            i_m,
@@ -356,7 +368,7 @@ calc_dynamicVIC(double            inflow, // m
 /******************************************************************************
 * @brief    Calculate the saturated area and runoff
 ******************************************************************************/
-void
+static int
 calc_sat_runoff(double  i_0,
                 double  i_m,
                 double  y,
@@ -386,12 +398,14 @@ calc_sat_runoff(double  i_0,
     if (*runoff_sat < 0.0) {
         *runoff_sat = 0.0;
     }
+
+    return (0);
 }
 
 /******************************************************************************
 * @brief    Calculate the saturated area and runoff
 ******************************************************************************/
-void
+static int
 calc_infil_runoff(double  step_dt,
                   double  inflow,
                   double  f_m,
@@ -427,6 +441,8 @@ calc_infil_runoff(double  step_dt,
     if (*runoff_infil > inflow) {
         *runoff_infil = inflow;
     }
+
+    return (0);
 }
 
 /******************************************************************************

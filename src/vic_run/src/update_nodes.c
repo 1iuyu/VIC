@@ -1,14 +1,14 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This routine update the nodes properties in the vertical direction.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This routine update the nodes properties in the vertical direction.
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Rebuild the index of the Nnode when the snow layer decreases.
- *****************************************************************************/
+* @brief   Rebuild the index of the Nnode when the snow layer decreases.
+******************************************************************************/
 enum {
     FIELD_NODE,        /* 长度 = Nnode      */
     FIELD_INTF         /* 长度 = Nnode - 1  */
@@ -74,8 +74,8 @@ rebuild_energy_nodes(energy_bal_struct *energy,
 }
 
 /******************************************************************************
- * @brief    This routine update the nodes properties in the vertical direction.
- *****************************************************************************/
+* @brief   This routine update the nodes properties in the vertical direction.
+******************************************************************************/
 void
 update_nodes(double             pressure,
              energy_bal_struct *energy,

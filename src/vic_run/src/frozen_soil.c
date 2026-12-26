@@ -1,16 +1,16 @@
 /******************************************************************************
  * @section DESCRIPTION
  * 
- *    This subroutine computes the maximum amount of unfrozen water that
- *    can exist at the current temperature.
+ * This subroutine computes the maximum amount of unfrozen water that
+ * can exist at the current temperature.
  *****************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    This subroutine computes the maximum amount of unfrozen water that
- *           can exist at the current temperature.
- *****************************************************************************/
+* @brief   This subroutine computes the maximum amount of unfrozen water that
+*          can exist at the current temperature.
+******************************************************************************/
 double
 frozen_soil(size_t             nidx,    // 节点索引
             double             soil_tkfrz,

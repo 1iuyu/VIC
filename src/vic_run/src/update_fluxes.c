@@ -1,15 +1,15 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This routine initializes the fluxes for each cell in the grid. It sets the
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This routine initializes the fluxes for each cell in the grid. It sets the
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    This routine initializes roughness lengths and 
- *           forcing heights for each cell in the grid.
- *****************************************************************************/
+* @brief    This routine initializes roughness lengths and 
+*           forcing heights for each cell in the grid.
+******************************************************************************/
 int
 update_fluxes(double             step_dt,
               force_data_struct *force,

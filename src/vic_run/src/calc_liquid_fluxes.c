@@ -19,10 +19,8 @@ calc_liquid_fluxes(energy_bal_struct *energy,
                    soil_con_struct   *soil_con)
 {
     extern parameters_struct param;
-    extern option_struct     options;
-    const double MaxResidual = 0.02;   // Maximum residual water content
-    const double ResidualFactor = 0.75;
-    const double MinPore = 1.0e-8;
+    extern option_struct options;
+
     /* Initialize variables */
     size_t i, nidx;
     size_t Nsoil = cell->Nsoil;
@@ -89,30 +87,32 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         // Derivatives of saturated water content
         double dThetaSat_dT = dtheta_dT[i];
         double dThetaSat_dwat = -(1.0 - dtheta_dwat[i]);
+
         // Derivatives of residual water content
         double dWpwp_dT = 0.0;
         double dWpwp_dwat = 0.0;
+
         // Residual water content is controlled by liquid water
-        double wpwp_liq = ResidualFactor * max(theta_liq[i], 0.0);
+        double wpwp_liq = param.SNOW_MAX_LIQUID_FRAC * max(theta_liq[i], 0.0);
         // Saturation constraint
-        double wpwp_limit = max(Wsat_snow[i] - MinPore, 0.0);
+        double wpwp_limit = max(Wsat_snow[i] - param.TOL_B, 0.0);
 
         // Apply the same active-branch logic as the Wpwp_snow calculation
-        if (wpwp_limit <= MaxResidual + param.TOL_B &&
+        if (wpwp_limit <= param.SNOW_LIQUID_RESID + param.TOL_B &&
             wpwp_limit <= wpwp_liq + param.TOL_B) {
-            if (Wsat_snow[i] > MinPore) {
+            if (Wsat_snow[i] > param.TOL_B) {
                 dWpwp_dT   = dThetaSat_dT;
                 dWpwp_dwat = dThetaSat_dwat;
             }
         }
-        else if (MaxResidual <= wpwp_liq + param.TOL_B &&
-                 MaxResidual <= wpwp_limit + param.TOL_B) {
+        else if (param.SNOW_LIQUID_RESID <= wpwp_liq + param.TOL_B &&
+                 param.SNOW_LIQUID_RESID <= wpwp_limit + param.TOL_B) {
             dWpwp_dT   = 0.0;
             dWpwp_dwat = 0.0;
         }
         else if (theta_liq[i] > 0.0) {
-            dWpwp_dT   = ResidualFactor * dtheta_dT[i];
-            dWpwp_dwat = ResidualFactor * dtheta_dwat[i];
+            dWpwp_dT   = param.SNOW_MAX_LIQUID_FRAC * dtheta_dT[i];
+            dWpwp_dwat = param.SNOW_MAX_LIQUID_FRAC * dtheta_dwat[i];
         }
         else {
             dWpwp_dT   = 0.0;

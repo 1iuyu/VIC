@@ -7,9 +7,20 @@
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate the aerodynamic resistance for each vegetation layer,
- *           based on Monin-Obukhov (M-O) Similarity Theory (MOST).
- *****************************************************************************/
+* @section PRIVATE_FUNCTION.
+*
+* Internal helper functions.
+******************************************************************************/
+
+static double StabilityFunc1(double zeta);
+static double StabilityFunc2(double zeta);
+
+/******************************************************************************
+* @section PUBLICLY_FUNCTION.
+*
+* Calculate the aerodynamic resistance for each vegetation layer, based on 
+* Monin-Obukhov (M-O) Similarity Theory (MOST).
+******************************************************************************/
 int
 FrictionVelocity(double  L_disp,
                  double  corr_wind,
@@ -116,10 +127,10 @@ FrictionVelocity(double  L_disp,
 
 }
 /******************************************************************************
- * @brief    Calculate the aerodynamic resistance for each vegetation layer,
- *           based on Monin-Obukhov (M-O) Similarity Theory (MOST).
- *****************************************************************************/
-double
+* @brief   Calculate the aerodynamic resistance for each vegetation layer,
+*          based on Monin-Obukhov (M-O) Similarity Theory (MOST).
+******************************************************************************/
+static double
 StabilityFunc1(double zeta)
 {
     double chik, chik2;
@@ -132,10 +143,10 @@ StabilityFunc1(double zeta)
            2.0 * atan(chik) + CONST_PI * 0.5;
 }
 /******************************************************************************
- * @brief    Calculate the aerodynamic resistance for each vegetation layer,
- *           based on Monin-Obukhov (M-O) Similarity Theory (MOST).
- *****************************************************************************/
-double
+* @brief   Calculate the aerodynamic resistance for each vegetation layer,
+*          based on Monin-Obukhov (M-O) Similarity Theory (MOST).
+******************************************************************************/
+static double
 StabilityFunc2(double zeta)
 {
     double chik2;

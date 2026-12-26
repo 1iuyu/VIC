@@ -8,8 +8,18 @@
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief  This subroutine calculates the wet-bulb temperature.
- *****************************************************************************/
+* @section PRIVATE_FUNCTION.
+*
+* Internal helper functions.
+******************************************************************************/
+
+static int wet_bulb_Qsat(double, double, double *, double *, double *, double *);
+
+/******************************************************************************
+* @section PUBLICLY_FUNCTION.
+*
+* This subroutine calculates the wet-bulb temperature.
+******************************************************************************/
 double
 calc_wet_bulb(double  air_temp,
               double  pressure,
@@ -101,10 +111,10 @@ calc_wet_bulb(double  air_temp,
 }
 
 /******************************************************************************
-* @brief    Calculate saturation mixing ratio and the change in saturation 
-*           mixing ratio with respect to temperature.
+* @brief   Calculate saturation mixing ratio and the change in saturation 
+*          mixing ratio with respect to temperature.
 ******************************************************************************/
-void 
+static int
 wet_bulb_Qsat(double    air_temp, 
               double    pressure,
               double   *dlnes_mbdT,
@@ -145,4 +155,6 @@ wet_bulb_Qsat(double    air_temp,
              p0ndplam, vkp * lambd_a) * exp(-lambd_a * goftk);
 
     (*fdT) = -lambd_a * (1.0 / air_temp + vkp * de_mbdT / pminuse + gdT) * (*foftk);
+
+    return (0);
 }

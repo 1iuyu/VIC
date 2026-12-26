@@ -353,12 +353,8 @@ print_parameters(parameters_struct *param)
     fprintf(LOG_DEST, "\tEMISS_ICE: %.4f\n", param->EMISS_ICE);
     fprintf(LOG_DEST, "\tEMISS_SNOW: %.4f\n", param->EMISS_SNOW);
     fprintf(LOG_DEST, "\tEMISS_H2O: %.4f\n", param->EMISS_H2O);
-    fprintf(LOG_DEST, "\tVEG_LAI_SNOW_MULTIPLIER: %.4f\n",
-            param->VEG_LAI_SNOW_MULTIPLIER);
     fprintf(LOG_DEST, "\tVEG_LAI_WATER_FACTOR: %.4f\n",
             param->VEG_LAI_WATER_FACTOR);
-    fprintf(LOG_DEST, "\tCANOPY_CLOSURE: %.4f\n", param->CANOPY_CLOSURE);
-    fprintf(LOG_DEST, "\tCANOPY_RSMAX: %.4f\n", param->CANOPY_RSMAX);
     fprintf(LOG_DEST, "\tPHOTO_LRESC3: %.4f\n", param->PHOTO_LRESC3);
     fprintf(LOG_DEST, "\tPHOTO_LRESC4: %.4f\n", param->PHOTO_LRESC4);
     fprintf(LOG_DEST, "\tPHOTO_OX: %.4f\n", param->PHOTO_OX);
@@ -370,13 +366,10 @@ print_parameters(parameters_struct *param)
     fprintf(LOG_DEST, "\tPHOTO_ER: %.4f\n", param->PHOTO_ER);
     fprintf(LOG_DEST, "\tSNOW_MAX_SURFACE_SWE: %.4f\n",
             param->SNOW_MAX_SURFACE_SWE);
-    fprintf(LOG_DEST, "\tSNOW_LIQUID_WATER_CAPACITY: %.4f\n",
-            param->SNOW_LIQUID_WATER_CAPACITY);
     fprintf(LOG_DEST, "\tSNOW_NEW_SNOW_DENSITY: %.4f\n",
             param->SNOW_NEW_SNOW_DENSITY);
     fprintf(LOG_DEST, "\tSNOW_NEW_SNOW_DENS_MAX: %.4f\n",
             param->SNOW_NEW_SNOW_DENS_MAX);
-    fprintf(LOG_DEST, "\tSNOW_THERMAL_COND: %.4f\n", param->SNOW_THERMAL_COND);
 }
 
 /******************************************************************************

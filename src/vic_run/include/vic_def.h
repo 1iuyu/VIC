@@ -339,20 +339,12 @@ typedef struct {
     double EMISS_SNOW;  /**< Emissivity of snow */
     double EMISS_H2O;  /**< Emissivity of open water surface */
     // Vegetation Parameters
-    double VEG_LAI_SNOW_MULTIPLIER;  /**< multiplier to calculate the amount of available snow interception as a function of LAI (m) */
     double VEG_LAI_WATER_FACTOR;  /**< Coefficient multiplied by the LAI to determine the amount of water that can be stored in the canopy */
     double VEG_RATIO_DH_A;  /**< Ratio of displacement height (m) to vegetation height (m). Canopy_Upper <= 1.0 */
     double VEG_RATIO_DH_B;  /**< Ratio of displacement height (m) to vegetation height (m). Canopy_Upper > 1.0 */
     double VEG_RATIO_RL_A;  /**< Ratio of roughness length (m) to vegetation height (m). Canopy_Upper <= 1.0 */
     double VEG_RATIO_RL_B;  /**< Ratio of roughness length (m) to vegetation height (m). Canopy_Upper > 1.0 */
-    // Canopy Parameters
-    double CANOPY_CLOSURE;  /**< Threshold vapor pressure deficit for stomatal closure (Pa) */
-    double CANOPY_RSMAX;  /**< Maximum allowable resistance (s/m) */
     // Saturation Vapor Pressure Parameters
-    double SVP_A0, SVP_A1, SVP_A2, SVP_A3, SVP_A4, SVP_A5, SVP_A6, SVP_A7, SVP_A8;  /**< constant for saturated vapor pressure curve (kPa) */
-    double SVP_B0, SVP_B1, SVP_B2, SVP_B3, SVP_B4, SVP_B5, SVP_B6, SVP_B7, SVP_B8;  /**< constant for saturated vapor pressure curve (kPa) */
-    double SVP_C0, SVP_C1, SVP_C2, SVP_C3, SVP_C4, SVP_C5, SVP_C6, SVP_C7, SVP_C8;  /**< constant for saturated vapor pressure curve (kPa) */
-    double SVP_D0, SVP_D1, SVP_D2, SVP_D3, SVP_D4, SVP_D5, SVP_D6, SVP_D7, SVP_D8;  /**< constant for saturated vapor pressure curve (kPa) */
     double SVP_FRZ;
     double SVP_RDAIR;
     // Photosynthesis Parameters
@@ -399,15 +391,13 @@ typedef struct {
     // Snow Parameters
     double SNOW_MAX_SURFACE_SWE;  /**< maximum depth of the surface layer in water equivalent (m) */
     double SNOW_MAX_LIQUID_FRAC;
-    double SNOW_LIQUID_WATER_CAPACITY;  /**< water holding capacity of snow as a fraction of snow-water-equivalent */
+    double SNOW_LIQUID_RESID;  /**< water holding capacity of snow as a fraction of snow-water-equivalent */
     double SNOW_NEW_SNOW_DENSITY;  /**< density of new fallen snow */
     double SNOW_NEW_SNOW_DENS_MAX; /**< new snow density max for Hedstrom and Pomeroy 1998 equation [Warren et al. 1999, Bormann et al. 2013, Maidment Figure 7.2.3] */
     double SNOW_NEW_SNT_C1; /**< Constant in Sntherm new snow density computation. */
     double SNOW_NEW_SNT_C2; /**< Constant in Sntherm new snow density computation. */
     double SNOW_NEW_SNT_C3; /**< Constant in Sntherm new snow density computation. */
     double SNOW_NEW_BRAS_DENOM;  /**< Constant in Bras new snow density computation. */
-    double SNOW_THERMAL_COND;    /**< thermal conductivity of snow (W/(m·K)) */
-    double SNOW_HYDRA_COND;      /**< hydraulic conductivity of snow (m s-1), 0.0055 = approx. 20 m/hr, from UEB */
     double SNOW_PGRAD;
     double SNOW_COMPACT_A;
     double SNOW_COMPACT_B;
@@ -431,14 +421,11 @@ typedef struct {
     double SNOW_NEW_SNOW_VIS;
     double SNOW_NEW_SNOW_NIR;
     double SNOW_FRZ_SCALE;
-    double SNOW_RELEASE_FAC;
     double SNOW_REFRZF;
     double SNOW_WET_C1;     /**< constant for liquid water grain growth [m3 s-1], from Brun89 */
     double SNOW_WET_C2;     /**< Constant for liquid water grain growth [m3 s-1], from Brun89: corrected for LWC [%] */
-    double SNOW_RASNOW;     /**< aerodynamic resistance over snow surface (s/m) */
     double SNOW_BETADS;
     double SNOW_BETAIS;
-    double SNOW_EXPMELT;    /**< exponent for meltwater flow */
     double SOIL_EXPMAC;     /**< exponent for macropore flow */
     double SNOW_OMEGAS[MAX_SWBANDS];
     double GLAC_ALBEDO[MAX_SWBANDS];
@@ -457,31 +444,32 @@ typedef struct {
 } parameters_struct;
 
 /******************************************************************************
- * @brief   This structure stores the optical parameters for snow layer.
+ * @brief   This structure stores the optical parameters for snow layer. 
+ *          (SNICAR model only)
  *****************************************************************************/
 typedef struct {
     double tau_table[LOOKUP_TEMP][LOOKUP_DTDZ][LOOKUP_DENS];    /**< snowage tau from table [hours] */
     double kappa_table[LOOKUP_TEMP][LOOKUP_DTDZ][LOOKUP_DENS];  /**< snowage kappa from table [unitless] */
     double drdt_table[LOOKUP_TEMP][LOOKUP_DTDZ][LOOKUP_DENS];   /**< snowage dr/dt_0 from table [m2kg-1hr-1] */
-    double ss_alb_dir[SNICAR_BANDS][SNICAR_RADII];
-    double ss_alb_dfs[SNICAR_BANDS][SNICAR_RADII];
-    double asym_snow_dir[SNICAR_BANDS][SNICAR_RADII];
-    double asym_snow_dfs[SNICAR_BANDS][SNICAR_RADII];
-    double mass_ext_dir[SNICAR_BANDS][SNICAR_RADII];
-    double mass_ext_dfs[SNICAR_BANDS][SNICAR_RADII];
-    double ss_alb_bcphil_dir[SNICAR_BANDS];
-    double ss_alb_bcphil_dfs[SNICAR_BANDS];
-    double ss_alb_bcphob_dfs[SNICAR_BANDS];
-    double ss_alb_bcphob_dir[SNICAR_BANDS];
-    double ss_alb_dust1_dir[SNICAR_BANDS];
+    double ss_alb_dir[SNICAR_BANDS][SNICAR_RADII];              /**< direct-beam weighted ice optical properties */
+    double ss_alb_dfs[SNICAR_BANDS][SNICAR_RADII];              /**< diffuse radiation weighted ice optical properties */
+    double asym_snow_dir[SNICAR_BANDS][SNICAR_RADII];           /**< direct-beam weighted ice optical properties */
+    double asym_snow_dfs[SNICAR_BANDS][SNICAR_RADII];           /**< diffuse radiation weighted ice optical properties */
+    double mass_ext_dir[SNICAR_BANDS][SNICAR_RADII];            /**< direct-beam weighted ice optical properties */
+    double mass_ext_dfs[SNICAR_BANDS][SNICAR_RADII];            /**< diffuse radiation weighted ice optical properties */
+    double ss_alb_bcphil_dir[SNICAR_BANDS];                     /**< direct-beam hydrophilic BC */
+    double ss_alb_bcphil_dfs[SNICAR_BANDS];                     /**< diffuse hydrophilic BC */
+    double ss_alb_bcphob_dfs[SNICAR_BANDS];                     /**< diffuse hydrophobic BC */
+    double ss_alb_bcphob_dir[SNICAR_BANDS];                     /**< direct-beam hydrophobic BC */
+    double ss_alb_dust1_dir[SNICAR_BANDS];                      /**< dust species 1 */
     double ss_alb_dust1_dfs[SNICAR_BANDS];
-    double ss_alb_dust2_dir[SNICAR_BANDS];
+    double ss_alb_dust2_dir[SNICAR_BANDS];                      /**< dust species 2 */
     double ss_alb_dust2_dfs[SNICAR_BANDS];
-    double ss_alb_dust3_dir[SNICAR_BANDS];
+    double ss_alb_dust3_dir[SNICAR_BANDS];                      /**< dust species 3 */
     double ss_alb_dust3_dfs[SNICAR_BANDS];
-    double ss_alb_dust4_dir[SNICAR_BANDS];
+    double ss_alb_dust4_dir[SNICAR_BANDS];                      /**< dust species 4 */
     double ss_alb_dust4_dfs[SNICAR_BANDS];
-    double ss_alb_dust5_dir[SNICAR_BANDS];
+    double ss_alb_dust5_dir[SNICAR_BANDS];                      /**< dust species 5 */
     double ss_alb_dust5_dfs[SNICAR_BANDS];
     double asm_prm_bcphob_dir[SNICAR_BANDS];
     double asm_prm_bcphob_dfs[SNICAR_BANDS];
@@ -793,6 +781,8 @@ typedef struct {
     double runoff_infil;
     double infiltration;
     double recharge;                   /**< aquifer recharge rate (mm/s) */
+    double drecharge_dT;               /**< derivative in hydraulic conductivity w.r.t. matric head (s-1) */
+    double drecharge_dpsi;             /**< derivative in hydraulic conductivity w.r.t temperature (m s-1 K-1) */
     double storage_aqf;                /**< water storage in aquifer [m] */
     double esoil;
     double evap;                       /**< total net evaporation [mm/s] */
