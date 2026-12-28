@@ -618,7 +618,7 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
     MPI_Datatype   *mpi_types;
 
     // nitems has to equal the number of elements in parameters_struct
-    nitems = 141;
+    nitems = 107;
     blocklengths = malloc(nitems * sizeof(*blocklengths));
     check_alloc_status(blocklengths, "Memory allocation error.");
 
@@ -736,6 +736,10 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
     offsets[i] = offsetof(parameters_struct, PHOTO_CX);
     mpi_types[i++] = MPI_DOUBLE;
 
+    // double PHOTO_CK
+    offsets[i] = offsetof(parameters_struct, PHOTO_CK);
+    mpi_types[i++] = MPI_DOUBLE;
+
     // double PHOTO_KCPHOTO_KC
     offsets[i] = offsetof(parameters_struct, PHOTO_KC);
     mpi_types[i++] = MPI_DOUBLE;
@@ -816,6 +820,10 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
     offsets[i] = offsetof(parameters_struct, PHOTO_CROOT);
     mpi_types[i++] = MPI_DOUBLE;
 
+    // double PHOTO_MAXCS
+    offsets[i] = offsetof(parameters_struct, PHOTO_MAXCS);
+    mpi_types[i++] = MPI_DOUBLE;
+
     // double PHOTO_FNR
     offsets[i] = offsetof(parameters_struct, PHOTO_FNR);
     mpi_types[i++] = MPI_DOUBLE;
@@ -856,8 +864,20 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
     offsets[i] = offsetof(parameters_struct, SOIL_RHOROOT);
     mpi_types[i++] = MPI_DOUBLE;
 
+    // double SOIL_SPECSTORE
+    offsets[i] = offsetof(parameters_struct, SOIL_SPECSTORE);
+    mpi_types[i++] = MPI_DOUBLE;
+
+    // double SOIL_ICEIMPEDE
+    offsets[i] = offsetof(parameters_struct, SOIL_ICEIMPEDE);
+    mpi_types[i++] = MPI_DOUBLE;
+
     // double SNOW_MAX_SURFACE_SWE
     offsets[i] = offsetof(parameters_struct, SNOW_MAX_SURFACE_SWE);
+    mpi_types[i++] = MPI_DOUBLE;
+
+    // double SNOW_LIQUID_RESID
+    offsets[i] = offsetof(parameters_struct, SNOW_LIQUID_RESID);
     mpi_types[i++] = MPI_DOUBLE;
 
     // double SNOW_MAX_LIQUID_FRAC
@@ -924,6 +944,10 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
     offsets[i] = offsetof(parameters_struct, SNOW_NEW_RADIUS);
     mpi_types[i++] = MPI_DOUBLE;
 
+    // double SNOW_FRZ_SCALE
+    offsets[i] = offsetof(parameters_struct, SNOW_FRZ_SCALE);
+    mpi_types[i++] = MPI_DOUBLE;
+
     // double SNOW_AGE_FACT
     offsets[i] = offsetof(parameters_struct, SNOW_AGE_FACT);
     mpi_types[i++] = MPI_DOUBLE;
@@ -978,6 +1002,22 @@ create_MPI_param_struct_type(MPI_Datatype *mpi_type)
 
     // double SNOW_BETAIS
     offsets[i] = offsetof(parameters_struct, SNOW_BETAIS);
+    mpi_types[i++] = MPI_DOUBLE;
+
+    // double SNOW_WET_C1
+    offsets[i] = offsetof(parameters_struct, SNOW_WET_C1);
+    mpi_types[i++] = MPI_DOUBLE;
+
+    // double SNOW_WET_C2
+    offsets[i] = offsetof(parameters_struct, SNOW_WET_C2);
+    mpi_types[i++] = MPI_DOUBLE;
+
+    // double SNOW_AGE_SCALE_F
+    offsets[i] = offsetof(parameters_struct, SNOW_AGE_SCALE_F);
+    mpi_types[i++] = MPI_DOUBLE;
+
+    // double SNOW_REFRZF
+    offsets[i] = offsetof(parameters_struct, SNOW_REFRZF);
     mpi_types[i++] = MPI_DOUBLE;
 
     // double RAD_DIR_F

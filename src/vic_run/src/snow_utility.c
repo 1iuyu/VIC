@@ -308,8 +308,6 @@ distribute_snow_state(double             grnd_T,
                             (CONST_RHOICE / CONST_RHOFW);
         density[i] = SnowMass / (dz_snow[i] * coverage);
         radius[i] = new_snow_radius(air_temp); // 假设为新雪半径
-        // 计算雪层van Genuchten水力参数
-        SetVGParamsSnow(i, snow);
     }
 
     // 记录历史量，供第一步时间推进用
@@ -381,65 +379,4 @@ snow_enthalpy(double  difft,
     enthTemp = enthliq + enthice + enthair;
 
     return (enthTemp);
-}
-
-/******************************************************************************
-* @brief    This subroutine computes the van Genuchten model Parameters
-*           for snow layers.
-******************************************************************************/
-int
-SetVGParamsSnow(size_t            i,
-                snow_data_struct *snow)
-{
-    extern parameters_struct param;
-    const double TuningFactor = 0.75;  // Tuning factor for scaling
-    const double MuWater = 0.001792;   // Dynamic viscosity [Pa s]
-
-    // 初始化变量
-    double *VG_alpha = snow->VG_alpha;
-    double *VG_mpar = snow->VG_mpar;
-    double *VG_expt = snow->VG_expt;
-    double *Ksat_snow = snow->Ksat_snow;
-    double *Wsat_snow = snow->Wsat_snow;
-    double *Wpwp_snow = snow->Wpwp_snow;
-    double *theta_liq = snow->theta_liq;
-    double *theta_ice = snow->theta_ice;
-    double *VG_airin = snow->VG_airin;
-    double *VG_satcut = snow->VG_satcut;
-    double tmp_radius = snow->radius[i] * param.TOL_A;
-    // Yamaguchi et al. (2012): dry snow density [kg/m3]
-    VG_alpha[i] = 4.4e6 * pow(theta_ice[i] * CONST_RHOICE /
-                                (2.0 * tmp_radius), -0.98);
-    // Yamaguchi et al. (2012): VG n parameter
-    VG_expt[i] = 1.0 + 2.7e-3 * pow(theta_ice[i] * CONST_RHOICE /
-                                (2.0 * tmp_radius), 0.61);
-    // VG m parameter
-    VG_mpar[i] = 1.0 - 1.0 / VG_expt[i];
-    // Saturated liquid water content [m3/m3]
-    Wsat_snow[i] = (1.0 - theta_ice[i]) * CONST_RHOICE / CONST_RHOFW;
-    // Dynamic residual water content [m3/m3]
-    Wpwp_snow[i] = min(param.SNOW_LIQUID_RESID, max(0.0,
-                       param.SNOW_MAX_LIQUID_FRAC * max(theta_liq[i], 0.0)));
-    // Ensure residual water content is smaller than saturation
-    Wpwp_snow[i] = min(Wpwp_snow[i], max(Wsat_snow[i] - param.TOL_B, 0.0));
-
-    // Calonne et al. (2012): saturated hydraulic conductivity [m/s]
-    if (1.0 - theta_ice[i] > 0.25) {
-        Ksat_snow[i] = CONST_RHOFW * CONST_G / MuWater *
-                    TuningFactor * pow(2.0 * tmp_radius, 2.0) *
-                    exp(-0.013 * theta_ice[i] * CONST_RHOICE);
-    }
-    else {
-        // Eq. 5 in Golden, K. M., H. Eicken, A. L. Heaton, J. Miner, D. J. Pringle, and J. Zhu (2007), 
-        // Thermal evolution of permeability and microstructure in sea ice, Geophys. Res. Lett., 34, L16501, 
-        // doi:10.1029/2007GL030447:
-        Ksat_snow[i] = 3e-8 * pow((1.0 - min(1.0, theta_ice[i])), 3.0) * (CONST_G * CONST_RHOFW) / MuWater;
-    }
-    // Set air entry pressure
-    VG_airin[i] = AirEntryPressureHead(0.005, 273.0);
-
-    // Calculate saturation at cut-off point h_e (see Ippisch et al (2006)).
-    VG_satcut[i] = pow((1.0 + pow(VG_alpha[i] * fabs(VG_airin[i]), VG_expt[i])), -1.0 * VG_mpar[i]);
-
-    return (0);
 }

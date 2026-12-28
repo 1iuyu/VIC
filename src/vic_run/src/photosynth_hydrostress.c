@@ -16,7 +16,7 @@ static double ft(double leaf_T, double ha);
 static double fth(double leaf_T, double hd, double se, double scalef);
 static double fth25(double hd, double se);
 static double plc(double matric, double matric_50);
-static double d1plc(double matric, double matric_50, double ck);
+static double d1plc(double matric, double matric_50);
 static int solve_quadratic(double a, double b, double c, double *r1, double *r2);
 static int hybrid_PHS(size_t, double *, double *, double *, double *, double *,
                 double, double, double, double, double, double,
@@ -51,7 +51,9 @@ static int get_qflx(bool, double, double, double, double, double, double,
 /******************************************************************************
 * @section PUBLICLY_FUNCTION.
 *
-* Calculate canopy photosynthesis and stomatal resistance.
+* Calculate canopy photosynthesis and stomatal resistance as described by 
+* Bonan et al (2011) JGR, 116, doi:10.1029/2010JG001593 and extended to 
+* a multi-layer canopy.
 ******************************************************************************/
 int
 photosynth_hydrostress(double            thm,
@@ -103,6 +105,7 @@ photosynth_hydrostress(double            thm,
     double *an_sun = veg_var->an_sun;
     double *an_sha = veg_var->an_sha;
     double *zc_soil = soil_con->zc_soil;
+    // High temperature deactivation
     double lmrc = fth25(param.PHOTO_LMRHD, param.PHOTO_LMRSE);
     double max_daylen = cell->max_daylen;
     double daylen_fact = min(1.0, max(0.01, (daylen * daylen) / (max_daylen * max_daylen)));
@@ -363,7 +366,7 @@ photosynth_hydrostress(double            thm,
                 if (an_sha[i] < 0.0) {
                     gs_mol_sha = max(bsha * veg_lib->medlynint, 1.0);
                 }
-                // 计算叶面CO₂分压cs和最终ci
+                // 计算叶面CO2分压cs和最终ci
                 // 阳叶
                 cs_sun = atmosCO2 - 1.4 / gb_mol * an_sun[i] * pressure;
                 cs_sun = max(cs_sun, param.PHOTO_MAXCS);
@@ -450,9 +453,9 @@ photosynth_hydrostress(double            thm,
 }
 
 /******************************************************************************
- * @brief  use a hybrid solver to find the root of the ci_func equation 
- *         for sunlit and shaded leaves
- *****************************************************************************/
+* @brief   use a hybrid solver to find the root of the ci_func equation 
+*          for sunlit and shaded leaves
+******************************************************************************/
 static int 
 hybrid_PHS(size_t            iv,
            double           *x0sun, 
@@ -492,7 +495,7 @@ hybrid_PHS(size_t            iv,
            veg_lib_struct   *veg_lib)
 {
     // 局部变量
-    double x[4];
+    double x[4] = {0};
     double f0sun, f0sha;            // f(x0)残差
     double f1sun, f1sha;            // f(x1)残差
     double dxsun, dxsha;            // ci增量
@@ -502,12 +505,13 @@ hybrid_PHS(size_t            iv,
     double minxsun, minxsha;        // 最小残差对应的ci解
     double xsun, xsha;              // Brent方法返回的解
     // 参数常量
-    double toldb = 1e-2;      // bsun/bsha收敛容差
-    double eps = 1e-2;        // 相对精度
-    double eps1 = 1e-4;       // 绝对精度阈值
-    size_t itmax = 3;            // 最大迭代次数
+    const double toldb = 1e-2;      // bsun/bsha收敛容差
+    const double eps = 1e-2;        // 相对精度
+    const double eps1 = 1e-4;       // 绝对精度阈值
+    size_t itmax = 3;               // 最大迭代次数
     
     // 初始化
+    size_t i = 0;
     size_t iter1 = 0;
     size_t iter2 = 0;
     (*bsun) = 1.0;
@@ -524,7 +528,7 @@ hybrid_PHS(size_t            iv,
     // ========== 外层循环：更新水分胁迫因子 ==========
     while (1) {
 
-        for (size_t i = 0; i < 4; i++) {
+        for (i = 0; i < 4; i++) {
             x[i] = mat_VEG[i];
         }
 
@@ -628,7 +632,7 @@ hybrid_PHS(size_t            iv,
             }
             
             // 记录最优解（残差最小的点）
-            if (iter2 == 0) {
+            if (iter2 == 1) {
                 minf = fabs(f1sun + f1sha);
                 minxsun = x1sun;
                 minxsha = x1sha;
@@ -717,7 +721,7 @@ hybrid_PHS(size_t            iv,
              cell, soil_con, veg_var, veg_lib);
     
     // 保存mat_VEG
-    for (size_t i = 0; i < 4; i++) {
+    for (i = 0; i < 4; i++) {
         mat_VEG[i] = x[i];
     }
     
@@ -785,18 +789,17 @@ brent_PHS(size_t            iv,
     // 局部变量
     double gs0sun, gs0sha;              // 无水分胁迫的气孔导度副本
     
-    // Brent方法变量（分别对应晴叶和阴叶）
+    // Brent方法变量（分别对应阳叶和阴叶）
     double a[2], b[2], c[2], d[2], e[2];    // 区间和插值变量
     double fa[2], fb[2], fc[2];             // 函数值
     double pv[2], qv[2], rv[2], sv[2];      // 反二次插值系数
     double tol1[2], xm[2];                  // 收敛容差和中点
-    const int nphs = 2;                     // 晴叶(sun=0)和阴叶(sha=1)
-    const int itmax = 20;                   // 最大迭代次数
+    const size_t nphs = 2;                  // 晴叶(sun=0)和阴叶(sha=1)
+    const size_t itmax = 20;                // 最大迭代次数
     const double eps = 1e-4;                // 相对误差容限
     bool bflag = false;                     // 是否重新计算水分胁迫
     
-    int iter;
-    int phase;
+    size_t i, iter;
     
     // 初始化晴叶变量
     a[0] = x1sun;
@@ -811,11 +814,11 @@ brent_PHS(size_t            iv,
     fb[1] = f2sha;
     
     // 检查根是否被包围（函数值必须异号）
-    for (phase = 0; phase < nphs; phase++) {
-        if ((fa[phase] > 0.0 && fb[phase] > 0.0) || 
-            (fa[phase] < 0.0 && fb[phase] < 0.0)) {
-            log_err("brent_PHS: root must be bracketed for phase %d (fa=%f, fb=%f)", 
-                    phase, fa[phase], fb[phase]);
+    for (i = 0; i < nphs; i++) {
+        if ((fa[i] > 0.0 && fb[i] > 0.0) || 
+            (fa[i] < 0.0 && fb[i] < 0.0)) {
+            log_err("brent_PHS: root must be bracketed for phase %zu (fa = %.4f, fb = %.4f)", 
+                    i, fa[i], fb[i]);
         }
     }
     
@@ -829,28 +832,28 @@ brent_PHS(size_t            iv,
     
     while (1) {
         if (iter >= itmax) {
-            log_warn("brent_PHS: exceeding maximum iterations (%d)", itmax);
+            log_warn("brent_PHS: exceeding maximum iterations (%zu)", itmax);
             break;
         }
         iter++;
         
-        for (phase = 0; phase < nphs; phase++) {
+        for (i = 0; i < nphs; i++) {
             // 重新排列a, b, c，确保fb是最小的函数值
-            if ((fb[phase] > 0.0 && fc[phase] > 0.0) || 
-                (fb[phase] < 0.0 && fc[phase] < 0.0)) {
-                c[phase] = a[phase];
-                fc[phase] = fa[phase];
-                d[phase] = b[phase] - a[phase];
-                e[phase] = d[phase];
+            if ((fb[i] > 0.0 && fc[i] > 0.0) || 
+                (fb[i] < 0.0 && fc[i] < 0.0)) {
+                c[i] = a[i];
+                fc[i] = fa[i];
+                d[i] = b[i] - a[i];
+                e[i] = d[i];
             }
             
-            if (fabs(fc[phase]) < fabs(fb[phase])) {
-                a[phase] = b[phase];
-                b[phase] = c[phase];
-                c[phase] = a[phase];
-                fa[phase] = fb[phase];
-                fb[phase] = fc[phase];
-                fc[phase] = fa[phase];
+            if (fabs(fc[i]) < fabs(fb[i])) {
+                a[i] = b[i];
+                b[i] = c[i];
+                c[i] = a[i];
+                fa[i] = fb[i];
+                fb[i] = fc[i];
+                fc[i] = fa[i];
             }
         }
         
@@ -868,60 +871,60 @@ brent_PHS(size_t            iv,
             return (0);
         }
         
-        for (phase = 0; phase < nphs; phase++) {
+        for (i = 0; i < nphs; i++) {
             // 尝试反二次插值或割线法
-            if (fabs(e[phase]) >= tol1[phase] && fabs(fa[phase]) > fabs(fb[phase])) {
+            if (fabs(e[i]) >= tol1[i] && fabs(fa[i]) > fabs(fb[i])) {
                 // 反二次插值
-                sv[phase] = fb[phase] / fa[phase];
+                sv[i] = fb[i] / fa[i];
                 
-                if (a[phase] == c[phase]) {
+                if (a[i] == c[i]) {
                     // 割线法退化为线性插值
-                    pv[phase] = 2.0 * xm[phase] * sv[phase];
-                    qv[phase] = 1.0 - sv[phase];
+                    pv[i] = 2.0 * xm[i] * sv[i];
+                    qv[i] = 1.0 - sv[i];
                 } 
                 else {
                     // 完整反二次插值
-                    qv[phase] = fa[phase] / fc[phase];
-                    rv[phase] = fb[phase] / fc[phase];
-                    pv[phase] = sv[phase] * (2.0 * xm[phase] * qv[phase] * (qv[phase] - rv[phase]) - 
-                                            (b[phase] - a[phase]) * (rv[phase] - 1.0));
-                    qv[phase] = (qv[phase] - 1.0) * (rv[phase] - 1.0) * (sv[phase] - 1.0);
+                    qv[i] = fa[i] / fc[i];
+                    rv[i] = fb[i] / fc[i];
+                    pv[i] = sv[i] * (2.0 * xm[i] * qv[i] * (qv[i] - rv[i]) - 
+                                            (b[i] - a[i]) * (rv[i] - 1.0));
+                    qv[i] = (qv[i] - 1.0) * (rv[i] - 1.0) * (sv[i] - 1.0);
                 }
                 
                 // 检查是否在边界内
-                if (pv[phase] > 0.0) {
-                    qv[phase] = -qv[phase];
+                if (pv[i] > 0.0) {
+                    qv[i] = -qv[i];
                 }
-                pv[phase] = fabs(pv[phase]);
+                pv[i] = fabs(pv[i]);
                 
-                if (2.0 * pv[phase] < min(3.0 * xm[phase] * qv[phase] - fabs(tol1[phase] * qv[phase]),
-                                           fabs(e[phase] * qv[phase]))) {
+                if (2.0 * pv[i] < min(3.0 * xm[i] * qv[i] - fabs(tol1[i] * qv[i]),
+                                           fabs(e[i] * qv[i]))) {
                     // 接受插值结果
-                    e[phase] = d[phase];
-                    d[phase] = pv[phase] / qv[phase];
+                    e[i] = d[i];
+                    d[i] = pv[i] / qv[i];
                 } else {
                     // 插值失败，使用二分法
-                    d[phase] = xm[phase];
-                    e[phase] = d[phase];
+                    d[i] = xm[i];
+                    e[i] = d[i];
                 }
             } else {
                 // 区间收缩太慢，使用二分法
-                d[phase] = xm[phase];
-                e[phase] = d[phase];
+                d[i] = xm[i];
+                e[i] = d[i];
             }
             
             // 更新a和fa（将当前b移到a位置）
-            a[phase] = b[phase];
-            fa[phase] = fb[phase];
+            a[i] = b[i];
+            fa[i] = fb[i];
             
             // 计算新的试探点
-            if (fabs(d[phase]) > tol1[phase]) {
-                b[phase] += d[phase];
+            if (fabs(d[i]) > tol1[i]) {
+                b[i] += d[i];
             } else {
-                if (xm[phase] > 0.0) {
-                    b[phase] += tol1[phase];
+                if (xm[i] > 0.0) {
+                    b[i] += tol1[i];
                 } else {
-                    b[phase] -= tol1[phase];
+                    b[i] -= tol1[i];
                 }
             }
         }
@@ -1031,7 +1034,8 @@ ci_func_PHS(bool              bflag,
     double *ap_sha = veg_var->ap_sha; // 产物限制光合
     double *ag_sun = veg_var->ag_sun;
     double *ag_sha = veg_var->ag_sha; // 协同限制总光合
-    double max_cs = 50000.0;    // 最大叶面CO₂分压 (Pa)
+    const double max_cs = 50000.0;    // 最大叶面CO₂分压 (Pa)
+    const double theta_ip = 0.95; // AI-AP耦合系数
     double qe = 0.0; // Quantum efficiency (mol CO2 / mol photons) C3;
     if (veg_lib->Ctype == PHOTO_C4) {
         qe = 0.05;  // C4
@@ -1039,7 +1043,6 @@ ci_func_PHS(bool              bflag,
     double medlynslope = veg_lib->medlynslope;
     double medlynint = veg_lib->medlynint;
     double theta_cj = veg_lib->theta_cj; // AC-AJ耦合系数
-    double theta_ip = 0.95; // AI-AP耦合系数
     
     // 如果需要重新计算水分胁迫因子
     if (bflag) {
@@ -1252,7 +1255,7 @@ calc_stress(double           *bsun,
 
         iter = 0;
         flag = false;
-        
+        // newton's method solves for matching fluxes through the spac
         do {
 
             iter++;
@@ -1274,7 +1277,9 @@ calc_stress(double           *bsun,
             
             // 检查是否超过最大迭代次数
             if (iter > param.MAX_ITER_MOST) {
-                flag = false;
+                flag = true;
+                log_warn("calc_stress: SPAC solver failed to converge after %zu iterations, "
+                         "fallback to algebraic method", iter);
                 break;
             }
             
@@ -1286,6 +1291,8 @@ calc_stress(double           *bsun,
 
                 if (info != 0) {
                     flag = true;
+                    log_warn("calc_stress: LAPACK solver failed to converge after %zu iterations, "
+                                "fallback to algebraic method", iter);
                     break;
                 }
                 for (j = 0; j < 4; j++) {
@@ -1301,18 +1308,22 @@ calc_stress(double           *bsun,
                     // 阳叶LAI=0，求解[sha, xyl, root]
                     for (i = 0; i < 3; i++) {
                         for (j = 0; j < 3; j++) {
-                            A_3x3[i + j * 3] = mat_A[(1 + i) + (1 + j) * 4];
+                            A_3x3[i+j*3] = mat_A[(1 + i) + (1 + j) * 4];
                         }
                         B_3x3[i] = mat_RHS[1 + i];
                     }
                     
                     // 使用LAPACK求解线性系统 A_3x3 * x = B_3x3
                     int info = LAPACKE_dgesv(LAPACK_COL_MAJOR, 3, 1, A_3x3, 3, ipiv, B_3x3, 3);
+
                     // 检查求解是否成功
                     if (info != 0) {
                         flag = true;
+                        log_warn("calc_stress: LAPACK solver failed to converge after %zu iterations, "
+                                 "fallback to algebraic method", iter);
                         break;
-                    }                    
+                    }
+
                     // 将解映射回4x1的dx
                     dx[0] = 0.0;
                     dx[1] = B_3x3[0];
@@ -1324,16 +1335,19 @@ calc_stress(double           *bsun,
                     int idx_map[3] = {0, 2, 3};
                     for (j = 0; j < 3; j++) {
                         for (i = 0; i < 3; i++) {
-                            A_3x3[i + j * 3] = mat_A[idx_map[i] + idx_map[j] * 4];
+                            A_3x3[i+j*3] = mat_A[idx_map[i] + idx_map[j] * 4];
                         }
                         B_3x3[j] = mat_RHS[idx_map[j]];
                     }
 
                     // 使用LAPACK求解线性系统 A_3x3 * x = B_3x3
                     int info = LAPACKE_dgesv(LAPACK_COL_MAJOR, 3, 1, A_3x3, 3, ipiv, B_3x3, 3);
+                    
                     // 检查求解是否成功
                     if (info != 0) {
                         flag = true;
+                        log_warn("calc_stress: LAPACK solver failed to converge after %zu iterations, "
+                                 "fallback to algebraic method", iter);
                         break;
                     }
                     dx[0] = B_3x3[0];
@@ -1492,7 +1506,7 @@ spacF(double           *mat_VEG,
     double k_leaf_sha;         /* 阴叶导度 [m/s] */
     double k_xyl;              /* 木质部导度 [m/s] */
     double k_root_soil;        /* 根-土壤导度 */
-    double root_soil_pot;      /* 根-土壤水势差累加 */
+    double root_soil_res;      /* 根-土壤水势差累加 */
     double Canopy_Upper = veg_lib->Canopy_Upper;
     double matric50 = veg_lib->matric50;
     double kcano_max = veg_lib->kcano_max;
@@ -1514,23 +1528,25 @@ spacF(double           *mat_VEG,
     for (i = 0; i < Nroot; i++) {
         grav2[i] = zc_soil[i];
     }
+
     // 计算土壤相关项的累加
     k_root_soil = 0.0;
-    root_soil_pot = 0.0;
+    root_soil_res = 0.0;
     for (j = 0; j < Nroot; j++) {
         k_root_soil += hksr_int[j];
-        root_soil_pot += hksr_int[j] * (mat_VEG[3] + grav2[j] - matric[j]);
+        root_soil_res += hksr_int[j] * (mat_VEG[3] + grav2[j] - matric[j]);
     }
+
     // 计算各段的导度衰减函数
     double fsto1 = plc(mat_VEG[0], matric50);
     double fsto2 = plc(mat_VEG[1], matric50);
     double fx    = plc(mat_VEG[2], matric50);
     double fr    = plc(mat_VEG[3], matric50);
     // 计算各段的导数
-    double dfsto1 = d1plc(mat_VEG[0], matric50, 2.0);
-    double dfsto2 = d1plc(mat_VEG[1], matric50, 2.0);
-    double dfx    = d1plc(mat_VEG[2], matric50, 2.0);
-    double dfr    = d1plc(mat_VEG[3], matric50, 2.0);
+    double dfsto1 = d1plc(mat_VEG[0], matric50);
+    double dfsto2 = d1plc(mat_VEG[1], matric50);
+    double dfx    = d1plc(mat_VEG[2], matric50);
+    double dfr    = d1plc(mat_VEG[3], matric50);
 
     // 计算各段的实际导度
     k_leaf_sun = LAI_sun * kmax_sun * fx;
@@ -1562,6 +1578,7 @@ spacF(double           *mat_VEG,
     mat_A[15] = -SAI * kmax_xyl / Canopy_Upper * fr -                                
                  SAI * kmax_xyl / Canopy_Upper * dfr * 
                 (mat_VEG[3] - mat_VEG[2] - grav1) - k_root_soil;
+    
     // 构建右侧项RHS
     mat_RHS[0] = qflx_sun * fsto1 - k_leaf_sun * (mat_VEG[2] - mat_VEG[0]);
     
@@ -1572,7 +1589,7 @@ spacF(double           *mat_VEG,
                  k_xyl * (mat_VEG[3] - mat_VEG[2] - grav1);
     
     mat_RHS[3] = k_xyl * (mat_VEG[3] - mat_VEG[2] - grav1) +
-                 root_soil_pot;
+                 root_soil_res;
     
     /* --- 特殊情况处理：阴叶LAI接近零 --- */
     if (LAI_sha < MIN_TOL_LAI) {
@@ -1611,7 +1628,7 @@ getvegwp(double           *mat_VEG,
     double fr;                     /* 根到木质部的最大导度比例 [-] */
     double k_soil_root;            /* 土壤-根导度总和 */
     double soil_root_pot;          /* 导度加权土壤水势总和 */
-    double *dz_soil = soil_con->dz_soil;
+    double *zc_soil = soil_con->zc_soil;
     double *matric = cell->matric;
     double LAI_sun = veg_var->LAI_sun;
     double LAI_sha = veg_var->LAI_sha;
@@ -1628,7 +1645,7 @@ getvegwp(double           *mat_VEG,
     // 计算重力势
     double grav1 = Canopy_Upper;
     for (i = 0; i < Nroot; i++) {
-        grav2[i] = dz_soil[i];
+        grav2[i] = zc_soil[i];
     }
     
     bool CALC_TRANSP = true;
@@ -1647,7 +1664,7 @@ getvegwp(double           *mat_VEG,
         soil_root_pot += hksr_int[j] * (matric[j] - grav2[j]);
     }
     
-    if (fabs(k_soil_root) == 0.0) {
+    if (fabs(k_soil_root) < 1.0e-15) {
         /* 无有效土壤导度，使用简单平均 */
         mat_VEG[3] = 0.0;
         for (j = 0; j < Nroot; j++) {
@@ -1851,24 +1868,13 @@ solve_quadratic(double a, double b, double c, double *r1, double *r2)
 }
 
 /******************************************************************************
-* @brief   Solve the quadratic equation ax² + bx + c = 0 
-*          and return the smaller root.
-******************************************************************************/
-static double solve_quadratic_min(double a, double b, double c) 
-{
-    double r1, r2;
-    solve_quadratic(a, b, c, &r1, &r2);
-    return min(r1, r2);
-}
-
-/******************************************************************************
 * @brief   Plant hydraulic stress auxiliary functions.
 ******************************************************************************/
 static double plc(double matric, double matric_50)
 {
+    extern parameters_struct param;
     double plc_val = 1.0;
-    
-    plc_val = pow(2.0, -pow(matric / matric_50, 4.0));
+    plc_val = pow(2.0, -pow(matric / matric_50, param.PHOTO_CK));
     if (plc_val < 0.005) {
         plc_val = 0.0;
     }
@@ -1877,10 +1883,14 @@ static double plc(double matric, double matric_50)
 /******************************************************************************
 * @brief   Plant hydraulic stress auxiliary functions.
 ******************************************************************************/
-static double d1plc(double matric, double matric_50, double ck)
+static double d1plc(double matric, double matric_50)
 {
-    double ratio_pow = pow(matric / matric_50, ck);
-    double exp_term = pow(2.0, -ratio_pow);
-    double dplc_dmatric = -ck * log(2.0) * exp_term * ratio_pow / matric;
+    extern parameters_struct param; 
+    double ratio_pow = pow(matric / matric_50, param.PHOTO_CK);
+    double plc_val = pow(2.0, -ratio_pow);
+    if (plc_val < 0.005 || matric == 0.0) {
+        return 0.0;
+    }
+    double dplc_dmatric = -param.PHOTO_CK * log(2.0) * plc_val * ratio_pow / matric;
     return (dplc_dmatric);
 }

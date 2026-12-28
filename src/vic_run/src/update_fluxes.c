@@ -36,9 +36,14 @@ update_fluxes(double             step_dt,
     double frac_h2o = cell->frac_h2o;
     double h2osfc_T = cell->h2osfc_T;
     double *T = energy->T;
+    double *fact = energy->fact;
     double *moist = cell->moist;
     double *soil_T = cell->soil_T;
     double *pack_T = snow->pack_T;
+    double *zc_snow = snow->zc_snow;
+    double *dz_snow = snow->dz_snow;
+	double *dz_soil = soil_con->dz_soil;
+    double *zc_soil = soil_con->zc_soil;
     double *dtheta_dT = energy->dtheta_dT;
     double *theta_moist = snow->theta_moist;
     double *dtheta_dwat = snow->dtheta_dwat;
@@ -71,6 +76,33 @@ update_fluxes(double             step_dt,
         else {
             nidx = i - Nsnow;
             T[i] = soil_T[nidx];
+        }
+    }
+
+    // 预计算固定的时间步长系数
+    size_t tmp_Nsnow = Nsnow;
+    double capr = 0.34;  // heat capacity ratio
+    for (i = 0; i < Nnode; i++) {
+        if (Nsnow > 0 && i < Nsnow) {
+            if (i == 0) {
+                fact[i] = step_dt / 0.5 / (zc_snow[i] + capr * zc_snow[i+1]);
+            }
+            else {
+                fact[i] = step_dt / dz_snow[i];
+            }
+        }
+        else if (i == Nsnow && cell->h2osfc > param.TOL_A) {
+            fact[i] = step_dt / (0.5 * cell->h2osfc);
+            tmp_Nsnow++;
+        }
+        else {
+            if (i == 0) {
+                fact[i] = step_dt / 0.5 / (zc_soil[i] + capr * zc_soil[i+1]);
+            }
+            else {
+                nidx = i - tmp_Nsnow;
+                fact[i] = step_dt / dz_soil[nidx];
+            }
         }
     }
     

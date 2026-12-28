@@ -355,16 +355,17 @@ typedef struct {
     double PHOTO_MAXCS;
     double PHOTO_OX;  /**< OXYGEN CONCENTRATION [MOL(O2) / MOL(AIR)] */
     double PHOTO_CX;
+    double PHOTO_CK;
     double PHOTO_KC;  /**< MICHAELIS-MENTEN CONSTANT FOR CO2 AT 25C [MOL(CO2) / MOL(AIR)] */
     double PHOTO_KO;  /**< MICHAELIS-MENTEN CONSTANT FOR O2 AT 25C [MOL(O2) / MOL(AIR)] */
     double PHOTO_CP;  /**< CO2 compensation point at 25degC at present day O2 [mol/mol] */
-    double PHOTO_EC;  /**< ACTIVATION ENERGY FOR KC [J / MOL] */
-    double PHOTO_EO;  /**< ACTIVATION ENERGY FOR KO [J / MOL] */
-    double PHOTO_EP;  /**< ACTIVATION ENERGY FOR CP [J / MOL] */
-    double PHOTO_EL;  /**< ACTIVATION ENERGY FOR LMR [J / MOL] */
-    double PHOTO_EV;  /**< ACTIVATION ENERGY FOR VCMAX [J / MOL] */
-    double PHOTO_EJ;  /**< ACTIVATION ENERGY FOR JMAX [J / MOL] */
-    double PHOTO_ET;  /**< ACTIVATION ENERGY FOR TPU [J / MOL] */
+    double PHOTO_EC;  /**< ACTIVATION ENERGY FOR KC [J/MOL] */
+    double PHOTO_EO;  /**< ACTIVATION ENERGY FOR KO [J/MOL] */
+    double PHOTO_EP;  /**< ACTIVATION ENERGY FOR CP [J/MOL] */
+    double PHOTO_EL;  /**< ACTIVATION ENERGY FOR LMR [J/MOL] */
+    double PHOTO_EV;  /**< ACTIVATION ENERGY FOR VCMAX [J/MOL] */
+    double PHOTO_EJ;  /**< ACTIVATION ENERGY FOR JMAX [J/MOL] */
+    double PHOTO_ET;  /**< ACTIVATION ENERGY FOR TPU [J/MOL] */
     double PHOTO_DV;
     double PHOTO_DJ;
     double PHOTO_DT;
@@ -374,7 +375,7 @@ typedef struct {
     double PHOTO_LMRHD;
     double PHOTO_LMRSE;
     double PHOTO_CROOT;
-    double PHOTO_ER;  /**< ACTIVATION ENERGY FOR DARK RESPIRATION [J / MOL] */
+    double PHOTO_ER;  /**< ACTIVATION ENERGY FOR DARK RESPIRATION [J/MOL] */
     double PHOTO_FNR; /**< Mass ratio of total Rubisco molecular mass to N in Rubisco */
     double PHOTO_SACT;
     // Surface roughness constants
@@ -386,8 +387,9 @@ typedef struct {
     double GLAC_ROUGH;
     // Soil Parameters
     double SOIL_RROOT;
-    double SOIL_RHOROOT;
+    double SOIL_RHOROOT;    /**< root density */
     double SOIL_SPECSTORE;  /**< Specific storage coefficient (m-1) of soil */
+    double SOIL_ICEIMPEDE;  /**< SOIL LAYER ice impedence parameter (-) */
     // Snow Parameters
     double SNOW_MAX_SURFACE_SWE;  /**< maximum depth of the surface layer in water equivalent (m) */
     double SNOW_MAX_LIQUID_FRAC;
@@ -438,9 +440,9 @@ typedef struct {
     double TOL_B;
     double MAX_LIMIT;
     double TOL_WETBULB;
-    double MAX_ITER_WETBULB;
-    double MAX_ITER_MOST;
-    double MAX_ITER_OVER;
+    size_t MAX_ITER_WETBULB;
+    size_t MAX_ITER_MOST;
+    size_t MAX_ITER_OVER;
 } parameters_struct;
 
 /******************************************************************************
@@ -847,6 +849,7 @@ typedef struct {
     double T[MAX_NODES];               /**< thermal node temperatures (k) */
     double last_T[MAX_NODES];          /**< last step thermal node temperatures (k) */
     double kappa_int[MAX_NODES];       /**< thermal conductivity used for interface between nodes (W/m/K) */
+    double fact[MAX_NODES];            /**< time fixed coefficient */
     double Tcanopy;                    /**< temperature of the canopy [K] */
     double Tsurf;                      /**< surface temperature [K] */
     double Tgrnd;                      /**< temperature of the bare ground [K] */
@@ -1054,6 +1057,8 @@ typedef struct {
     double Ksat_snow[MAX_SNOWS];    /**< snow layer saturated hydraulic conductivity (m/s) */
     double Wsat_snow[MAX_SNOWS];    /**< snow layer moisture content at saturation (m3/m3) */
     double Wpwp_snow[MAX_SNOWS];    /**< snow layer moisture content at residual (m3/m3) */
+    double dhdT_snow[MAX_SNOWS];
+    double dhdwat_snow[MAX_SNOWS];
     double snow_frost;              /**< snow surface frost rate [mm/s] */
     double snow_sublim;             /**< snow surface sublimation rate [mm/s] */
     double snow_dew;                /**< snow surface dew rate [mm/s] */

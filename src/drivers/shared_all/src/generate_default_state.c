@@ -219,6 +219,7 @@ generate_default_state(all_vars_struct   *all_vars,
                                 &cell[veg], 
                                 &energy[veg],
                                 &snow[veg], soil_con);
+                                
             for (i = 0; i <= cell[veg].Nnode; i++) {
                 energy[veg].last_enthalpy[i] = energy[veg].enthalpy[i];
             }

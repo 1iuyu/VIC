@@ -1,17 +1,19 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This subroutine calculates the liquid water fluxes between snow/soil 
- * layers and between adjacent layers, and computes the derivatives of 
- * these fluxes with respect to the state variables.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This subroutine calculates the liquid water fluxes between snow/soil 
+* layers and between adjacent layers, and computes the derivatives of 
+* these fluxes with respect to the state variables.
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate liquid water fluxes between snow/soil layers and
- *           adjacent layers, together with their derivatives.
- *****************************************************************************/
+* @section PUBLICLY_FUNCTION.
+*
+* Calculate liquid water fluxes between snow/soil layers and adjacent layers,
+* together with their derivatives.
+******************************************************************************/
 void
 calc_liquid_fluxes(energy_bal_struct *energy,
                    cell_data_struct  *cell,
@@ -25,10 +27,18 @@ calc_liquid_fluxes(energy_bal_struct *energy,
     size_t i, nidx;
     size_t Nsoil = cell->Nsoil;
     size_t Nsnow = snow->Nsnow;
-    const double ice_param = -6.0;
+    const double TuningFactor = 0.75;  // Tuning factor for scaling
+    const double MuWater = 0.001792;   // Dynamic viscosity [Pa s]
+    const double eps = 1.0e-12;
     double dzp, zdn, zdp;
     double relSatMP = 0.0;
-    double conduct_mp;
+    double dalpha_dice = 0.0;
+    double dexpt_dice = 0.0;
+    double dmpar_dice = 0.0;
+    double dWsat_dice = 0.0;
+    double dKsat_dice = 0.0;
+    double dsatcut_dice = 0.0;
+    double conduct_mp = 0.0;
     double dTKdK_left = 0.0;
     double dTKdK_right = 0.0;
     double dimped_dT, dimped_dliq;
@@ -40,19 +50,20 @@ calc_liquid_fluxes(energy_bal_struct *energy,
     double *ice = cell->ice;
     double *liq = cell->liq;
     double frac_ice[MAX_SOILS] = {0};
-    double dhdT_snow[MAX_SNOWS] = {0};
-    double dhdQ_snow[MAX_SNOWS] = {0};
     double *VG_airin = snow->VG_airin;
     double *VG_satcut = snow->VG_satcut;
     double *Ksat_snow = snow->Ksat_snow;
     double *Wsat_snow = snow->Wsat_snow;
     double *Wpwp_snow = snow->Wpwp_snow;
     double *theta_liq = snow->theta_liq;
+    double *theta_ice = snow->theta_ice;
     double *matric = cell->matric;
     double *matric_snow = snow->matric_snow;
     double *VG_alpha = snow->VG_alpha;
     double *VG_mpar = snow->VG_mpar;
     double *VG_expt = snow->VG_expt;
+    double *dhdT_snow = snow->dhdT_snow;
+    double *dhdwat_snow =snow->dhdwat_snow;
     double *dWdQ_left = energy->dWdQ_left;
     double *dWdQ_right = energy->dWdQ_right;
     double *dWdE_left = energy->dWdE_left;
@@ -73,51 +84,126 @@ calc_liquid_fluxes(energy_bal_struct *energy,
     double *liquid_flux = energy->liquid_flux;
     double *soil_imped = cell->soil_imped;
     double *dtheta_dT = energy->dtheta_dT;
+    double *dpsi_dpsi0 = cell->dpsi_dpsi0;
+    double *dLiqpsi_dT = cell->dLiqpsi_dT;
     double *dtheta_dpsi = cell->dtheta_dpsi;
     double *dconduct_dT = energy->dconduct_dT;
     double *dconduct_dpsi = cell->dconduct_dpsi;
-    double *dpsi_dpsi0 = cell->dpsi_dpsi0;
-    double *dLiqpsi_dT = cell->dLiqpsi_dT;
 
     // 雪层液态水通量
-    double dSe_dT = 0.0;
-    double dSe_dwat = 0.0;
     for (i = 0; i < Nsnow; i++) {
-        double theta_range = Wsat_snow[i] - Wpwp_snow[i];
-        // Derivatives of saturated water content
-        double dThetaSat_dT = dtheta_dT[i];
-        double dThetaSat_dwat = -(1.0 - dtheta_dwat[i]);
 
-        // Derivatives of residual water content
-        double dWpwp_dT = 0.0;
-        double dWpwp_dwat = 0.0;
+        // Yamaguchi et al. (2012): dry snow density [kg/m3]
+        double tmp_radius = snow->radius[i] * 1.0e-6;
+        double ice_mass = max(theta_ice[i] * CONST_RHOICE / (2.0 * tmp_radius), eps);
+        VG_alpha[i] = 4.4e6 * pow(ice_mass, -0.98);
 
-        // Residual water content is controlled by liquid water
+        // Yamaguchi et al. (2012): VG n parameter
+        VG_expt[i] = 1.0 + 2.7e-3 * pow(ice_mass, 0.61);
+
+        // VG m parameter
+        VG_mpar[i] = 1.0 - 1.0 / VG_expt[i];
+
+        // VG参数导数
+        if (ice_mass > eps) {
+            dalpha_dice = -0.98 * VG_alpha[i] / theta_ice[i];
+            dexpt_dice = 0.61 * (VG_expt[i] - 1.0) / theta_ice[i];
+        } else {
+            dalpha_dice = 0.0;
+            dexpt_dice = 0.0;
+        }
+        dmpar_dice = dexpt_dice / (VG_expt[i] * VG_expt[i]);
+
+        // Saturated liquid water content [m3/m3]
+        Wsat_snow[i] = (1.0 - theta_ice[i]) * CONST_RHOICE / CONST_RHOFW;
+        dWsat_dice = -CONST_RHOICE / CONST_RHOFW;
+
+        // theta_ice 对总水量和温度的导数
+        double dThetaIce_dwat = (CONST_RHOFW / CONST_RHOICE) * (1.0 - dtheta_dwat[i]);
+        double dThetaIce_dT = -(CONST_RHOFW / CONST_RHOICE) * dtheta_dT[i];
+
+        // Dynamic residual water content [m3/m3]
+        double wpwp_res = param.SNOW_LIQUID_RESID;
         double wpwp_liq = param.SNOW_MAX_LIQUID_FRAC * max(theta_liq[i], 0.0);
-        // Saturation constraint
         double wpwp_limit = max(Wsat_snow[i] - param.TOL_B, 0.0);
 
-        // Apply the same active-branch logic as the Wpwp_snow calculation
-        if (wpwp_limit <= param.SNOW_LIQUID_RESID + param.TOL_B &&
-            wpwp_limit <= wpwp_liq + param.TOL_B) {
-            if (Wsat_snow[i] > param.TOL_B) {
-                dWpwp_dT   = dThetaSat_dT;
-                dWpwp_dwat = dThetaSat_dwat;
-            }
+        Wpwp_snow[i] = min(wpwp_res, min(wpwp_liq, wpwp_limit));
+
+        double dWpwp_dice = 0.0;
+        double dWpwp_dliq = 0.0;
+        if (wpwp_limit <= wpwp_res + eps && wpwp_limit <= wpwp_liq + eps) {
+            dWpwp_dice = (Wsat_snow[i] > param.TOL_B) ? dWsat_dice : 0.0;
+            dWpwp_dliq = 0.0;
         }
-        else if (param.SNOW_LIQUID_RESID <= wpwp_liq + param.TOL_B &&
-                 param.SNOW_LIQUID_RESID <= wpwp_limit + param.TOL_B) {
-            dWpwp_dT   = 0.0;
-            dWpwp_dwat = 0.0;
+        else if (wpwp_res <= wpwp_liq + eps && wpwp_res <= wpwp_limit + eps) {
+            dWpwp_dice = 0.0;
+            dWpwp_dliq = 0.0;
         }
         else if (theta_liq[i] > 0.0) {
-            dWpwp_dT   = param.SNOW_MAX_LIQUID_FRAC * dtheta_dT[i];
-            dWpwp_dwat = param.SNOW_MAX_LIQUID_FRAC * dtheta_dwat[i];
+            dWpwp_dice = 0.0;
+            dWpwp_dliq = param.SNOW_MAX_LIQUID_FRAC;
+        }
+
+        double dWpwp_dwat = dWpwp_dice * dThetaIce_dwat + dWpwp_dliq * dtheta_dwat[i];
+        double dWpwp_dT = dWpwp_dice * dThetaIce_dT + dWpwp_dliq * dtheta_dT[i];
+
+        // Calonne et al. (2012): saturated hydraulic conductivity [m/s]
+        if (1.0 - theta_ice[i] > 0.25) {
+            Ksat_snow[i] = CONST_RHOFW * CONST_G / MuWater *
+                        TuningFactor * pow(2.0 * tmp_radius, 2.0) *
+                        exp(-0.013 * theta_ice[i] * CONST_RHOICE);
+            dKsat_dice = -0.013 * CONST_RHOICE * Ksat_snow[i];
         }
         else {
-            dWpwp_dT   = 0.0;
-            dWpwp_dwat = 0.0;
+            // Eq. 5 in Golden, K. M., H. Eicken, A. L. Heaton, J. Miner, D. J. Pringle, and J. Zhu (2007), 
+            // Thermal evolution of permeability and microstructure in sea ice, Geophys. Res. Lett., 34, L16501, 
+            // doi:10.1029/2007GL030447:
+            double one_minus = 1.0 - min(1.0, theta_ice[i]);
+            Ksat_snow[i] = 3e-8 * pow(one_minus, 3.0) * (CONST_G * CONST_RHOFW) / MuWater;
+            if (theta_ice[i] < 1.0) {
+                dKsat_dice = -3.0 * Ksat_snow[i] / one_minus;
+            } else {
+                dKsat_dice = 0.0;
+            }
         }
+
+        // Set air entry pressure
+        VG_airin[i] = AirEntryPressureHead(0.005, 273.0);
+
+        // Calculate saturation at cut-off point h_e (see Ippisch et al (2006)).
+        double abs_ah = max(fabs(VG_alpha[i] * VG_airin[i]), 1.0e-30);
+        double pow_ah_n = pow(abs_ah, VG_expt[i]);
+        double base = 1.0 + pow_ah_n;
+        VG_satcut[i] = pow(base, -VG_mpar[i]);
+
+        double dln_alpha = (VG_alpha[i] > 0.0) ? dalpha_dice / VG_alpha[i] : 0.0;
+        double dln_pow_ah_n = VG_expt[i] * dln_alpha
+                            + log(abs_ah) * dexpt_dice;
+        double dln_base = (pow_ah_n / base) * dln_pow_ah_n;
+
+        dsatcut_dice = VG_satcut[i] * 
+                    (-VG_mpar[i] * dln_base - log(base) * dmpar_dice);
+
+        // 各参数对总水量和温度的链式导数
+        double dalpha_dwat = dalpha_dice * dThetaIce_dwat;
+        double dalpha_dT = dalpha_dice * dThetaIce_dT;
+        double dexpt_dwat = dexpt_dice * dThetaIce_dwat;
+        double dexpt_dT = dexpt_dice * dThetaIce_dT;
+        double dmpar_dwat = dmpar_dice * dThetaIce_dwat;
+        double dmpar_dT = dmpar_dice * dThetaIce_dT;
+
+        double dWsat_dwat = dWsat_dice * dThetaIce_dwat;
+        double dWsat_dT = dWsat_dice * dThetaIce_dT;
+
+        double dKsat_dwat = dKsat_dice * dThetaIce_dwat;
+        double dKsat_dT = dKsat_dice * dThetaIce_dT;
+
+        double dsatcut_dwat = dsatcut_dice * dThetaIce_dwat;
+        double dsatcut_dT = dsatcut_dice * dThetaIce_dT;
+
+        double theta_range = Wsat_snow[i] - Wpwp_snow[i];
+        double dtheta_range_dwat = dWsat_dwat - dWpwp_dwat;
+        double dtheta_range_dT = dWsat_dT - dWpwp_dT;
 
         // Dry snow: no matrix liquid water transport
         if (theta_range <= 1.0e-10) {
@@ -126,7 +212,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
             dconduct_dT[i] = 0.0;
             dconduct_dwat[i] = 0.0;
             dhdT_snow[i] = 0.0;
-            dhdQ_snow[i] = 0.0;
+            dhdwat_snow[i] = 0.0;
             continue;
         }
 
@@ -138,7 +224,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
             dconduct_dT[i]   = 0.0;
             dconduct_dwat[i] = 0.0;
             dhdT_snow[i]     = 0.0;
-            dhdQ_snow[i]     = 0.0;
+            dhdwat_snow[i]   = 0.0;
             continue;
         }
 
@@ -147,43 +233,98 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         if (relSatMP >= Se_satcut - 1.0e-10) {
             matric_snow[i] = -VG_airin[i];
             conductivity[i] = Ksat_snow[i];
-            dconduct_dT[i] = 0.0;
-            dconduct_dwat[i] = 0.0;
+            dconduct_dT[i] = dKsat_dT;
+            dconduct_dwat[i] = dKsat_dwat;
             dhdT_snow[i] = 0.0;
-            dhdQ_snow[i] = 0.0;
+            dhdwat_snow[i] = 0.0;
             continue;
         }
 
-        // Effective saturation derivatives
-        dSe_dT = (dtheta_dT[i] - relSatMP * dThetaSat_dT - 
-                    (1.0 - relSatMP) * dWpwp_dT) / theta_range;;
-        dSe_dwat = (dtheta_dwat[i] - relSatMP * dThetaSat_dwat - 
-                    (1.0 - relSatMP) * dWpwp_dwat) / theta_range;
-        // Inverse van Genuchten equation with Ippisch correction
-        double A = pow(VG_satcut[i] / relSatMP, 1.0 / VG_mpar[i]);
-        double C = A - 1.0;
-        matric_snow[i] = -pow(C, 1.0 / VG_expt[i]) / VG_alpha[i];
+        // Se 对 theta_m 和 T 的导数
+        double dnum_dwat = dtheta_dwat[i] - dWpwp_dwat;
+        double dnum_dT = dtheta_dT[i]   - dWpwp_dT;
+        double dSe_dwat = (dnum_dwat * theta_range -
+                          (theta_liq[i] - Wpwp_snow[i]) * dtheta_range_dwat) /
+                          (theta_range * theta_range);
+        double dSe_dT = (dnum_dT * theta_range -
+                        (theta_liq[i] - Wpwp_snow[i]) * dtheta_range_dT) /
+                        (theta_range * theta_range);
 
-        // Derivative of matric potential with respect to Se
+        // Inverse van Genuchten equation with Ippisch correction
+        double ratio = Se_satcut / relSatMP;
+        double A = pow(ratio, 1.0 / VG_mpar[i]);
+        double C = A - 1.0;
+        double powC_invn = pow(C, 1.0 / VG_expt[i]);
+        matric_snow[i] = -VG_airin[i] - powC_invn / VG_alpha[i];
+
+        // 偏导：h = h(Se, alpha, n, m, satcut)
+        // 先算显式偏导
         double dh_dSe = A / (VG_alpha[i] * VG_mpar[i] * VG_expt[i] * relSatMP) *
                         pow(C, 1.0 / VG_expt[i] - 1.0);
 
-        dhdT_snow[i] = dh_dSe * dSe_dT;
-        dhdQ_snow[i] = dh_dSe * dSe_dwat;
+        // 对 alpha 的偏导（固定 Se, n, m, satcut）
+        double dh_dalpha_explicit = powC_invn / (VG_alpha[i] * VG_alpha[i]);
 
-        // Mualem relative hydraulic conductivity
-        double inner = 1.0 - pow(1.0 - pow(relSatMP, 1.0 / VG_mpar[i]), VG_mpar[i]);
+        // 对 n 的偏导（固定 alpha, m, satcut, Se）
+        double dh_dn_explicit = -(1.0 / VG_alpha[i]) * powC_invn *
+                                (-log(C) / (VG_expt[i] * VG_expt[i]));
+
+        // 对 m 的偏导（固定 alpha, n, satcut, Se）
+        double dC_dm = -log(ratio) / (VG_mpar[i] * VG_mpar[i]) * A;
+        double dh_dm_explicit = -(1.0 / VG_alpha[i]) *
+                                (1.0 / VG_expt[i]) * pow(C, 1.0 / VG_expt[i] - 1.0) * dC_dm;
+
+        // 对 satcut 的偏导（固定 alpha, n, m, Se）
+        double dC_dsatcut = (1.0 / VG_mpar[i]) * pow(ratio, 1.0 / VG_mpar[i] - 1.0) / relSatMP;
+        double dh_dsatcut_explicit = -(1.0 / VG_alpha[i]) *
+                                    (1.0 / VG_expt[i]) * pow(C, 1.0 / VG_expt[i] - 1.0) *
+                                    dC_dsatcut;
+        // 总导数
+        dhdwat_snow[i] = dh_dSe * dSe_dwat +
+                       dh_dalpha_explicit * dalpha_dwat +
+                       dh_dn_explicit * dexpt_dwat +
+                       dh_dm_explicit * dmpar_dwat +
+                       dh_dsatcut_explicit * dsatcut_dwat;
+
+        dhdT_snow[i] = dh_dSe * dSe_dT +
+                       dh_dalpha_explicit * dalpha_dT +
+                       dh_dn_explicit * dexpt_dT +
+                       dh_dm_explicit * dmpar_dT +
+                       dh_dsatcut_explicit * dsatcut_dT;
+
+        // Mualem 相对导水率
+        double u = pow(relSatMP, 1.0 / VG_mpar[i]);
+        double one_minus_u = max(0.0, 1.0 - u);
+
+        double inner = 1.0 - pow(one_minus_u, VG_mpar[i]);
         double rel_conduct = sqrt(relSatMP) * inner * inner;
 
-        // Derivative of relative hydraulic conductivity
-        double dkr_dSe = 0.5 * inner * inner / sqrt(relSatMP) +
-                         2.0 * sqrt(relSatMP) * inner *
-                         pow(1.0 - pow(relSatMP, 1.0 / VG_mpar[i]), VG_mpar[i] - 1.0) *
-                         pow(relSatMP, 1.0 / VG_mpar[i] - 1.0);
+        // dkr/dSe（固定 m）
+        double dkr_dSe_explicit = 0.5 * inner * inner / sqrt(relSatMP) +
+                2.0 * sqrt(relSatMP) * inner *
+                pow(one_minus_u, VG_mpar[i] - 1.0) *
+                pow(relSatMP, 1.0 / VG_mpar[i] - 1.0);
 
+        // dkr/dm（固定 Se）
+        double du_dm = u * (-log(relSatMP) / (VG_mpar[i] * VG_mpar[i]));
+        double d_one_minus_u_dm = -du_dm;
+        double pow_omu_m = pow(one_minus_u, VG_mpar[i]);
+        double dinner_dm = -pow_omu_m *
+            (log(max(one_minus_u, 1.0e-30)) +
+             VG_mpar[i] * d_one_minus_u_dm / max(one_minus_u, 1.0e-30));
+
+        double dkr_dm_explicit = 2.0 * sqrt(relSatMP) * inner * dinner_dm;
+
+        // 总导数
         conductivity[i] = Ksat_snow[i] * rel_conduct;
-        dconduct_dT[i] = Ksat_snow[i] * dkr_dSe * dSe_dT;
-        dconduct_dwat[i] = Ksat_snow[i] * dkr_dSe * dSe_dwat;
+
+        dconduct_dwat[i] = dKsat_dwat * rel_conduct +
+                           Ksat_snow[i] * (dkr_dSe_explicit * dSe_dwat +
+                           dkr_dm_explicit * dmpar_dwat);
+
+        dconduct_dT[i] = dKsat_dT * rel_conduct +
+                         Ksat_snow[i] * (dkr_dSe_explicit * dSe_dT +
+                         dkr_dm_explicit * dmpar_dT);
     }
 
     // 计算冻土导致的不透水率
@@ -193,16 +334,17 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         double denom = liq[i] + ice_equiv - Wpwp_node[i];
         if (denom > 1.0e-10) {  // 防止除零
             frac_ice[i] = min(1.0, ice_equiv / denom);
+
             // derivative of ice impedance factor with respect to temperature
-            dimped_dT = log(10.0) * (-ice_param) * soil_imped[i] * dtheta_dT[nidx] / denom;
-            dimped_dliq = log(10.0) * (-ice_param) * soil_imped[i] / denom;
+            dimped_dT = log(10.0) * (-param.SOIL_ICEIMPEDE) * soil_imped[i] * dtheta_dT[nidx] / denom;
+            dimped_dliq = log(10.0) * (-param.SOIL_ICEIMPEDE) * soil_imped[i] / denom;
         }
         else {
             frac_ice[i] = 0.0;  // 极端干燥情况（无可流动水）
             dimped_dT = 0.0;
             dimped_dliq = 0.0;
         }
-        soil_imped[i] = pow(10.0, frac_ice[i] * ice_param);
+        soil_imped[i] = pow(10.0, frac_ice[i] * param.SOIL_ICEIMPEDE);
         double conduct_noice = SoilWaterRetentionCurve(CONDUCT_FLAG, i, 0.0,
                                                        matric[i], 0.0, soil_con);
         
@@ -221,6 +363,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
             dmacro_dpsi = 0.0;
             dmacro_dT = 0.0;
         }
+
         // derivative for micropores
         if (ice[i] > 1.0e-12) {
             dTK_dpsi_noice = SoilWaterRetentionCurve(DK_DPSI_FLAG, i, 0.0, 
@@ -300,8 +443,8 @@ calc_liquid_fluxes(energy_bal_struct *energy,
                 dWdE_left[i] = dCdT_left * head_diff + conduct_int[i] * dhdT_snow[i];
                 dWdE_right[i] = dCdT_right * head_diff - conduct_int[i] * dhdT_snow[i+1];
                 // Flux derivatives with respect to total water content
-                dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdQ_snow[i];
-                dWdQ_right[i] = dCdQ_right * head_diff - conduct_int[i] * dhdQ_snow[i+1];
+                dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdwat_snow[i];
+                dWdQ_right[i] = dCdQ_right * head_diff - conduct_int[i] * dhdwat_snow[i+1];
             }
             else if (i == Nsnow - 1) {
                 dCdQ_left = dTKdK_left * dconduct_dwat[i];
@@ -312,7 +455,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
                 dWdE_right[i] = dCdT_right * head_diff - conduct_int[i] * dLiqpsi_dT[0];
 
                 // Flux derivatives with respect to total water content
-                dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdQ_snow[i];
+                dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdwat_snow[i];
                 dWdQ_right[i] = (dCdQ_right * head_diff - conduct_int[i]) * dpsi_dpsi0[0];
             }
         }

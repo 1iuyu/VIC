@@ -8,10 +8,9 @@
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief  
- * Compute the reflectance of snow containing impurities and the vertically-
- * resolved solar absorption in snow.
- *****************************************************************************/
+* @brief   Compute the reflectance of snow containing impurities and the 
+*          vertically-resolved solar absorption in snow.
+******************************************************************************/
 int
 snow_SNICAR(size_t             comp_type,
             double             coszen,
@@ -22,10 +21,10 @@ snow_SNICAR(size_t             comp_type,
     extern parameters_struct param;
     extern option_struct options;
     extern optical_struct optical;
-    // 波长（微米）
+    // 波长[micron]
     static const double zc_wave[5] = {
                         0.5, 0.85, 1.1, 1.35, 3.25};
-    // 高斯积分点（弧度）
+    // 高斯积分点[radian]
     static const double difgaus_pt[8] = {
         0.9894009, 0.9445750, 0.8656312, 0.7554044,
         0.6178762, 0.4580168, 0.2816036, 0.0950125
@@ -146,6 +145,12 @@ snow_SNICAR(size_t             comp_type,
             }
         }
 
+        // Spectral bands (5-band case)
+        // Band 1: 0.3-0.7um (VIS)
+        // Band 2: 0.7-1.0um (NIR)
+        // Band 3: 1.0-1.2um (NIR)
+        // Band 4: 1.2-1.5um (NIR)
+        // Band 5: 1.5-5.0um (NIR)
         // The following weights are appropriate for 
         // surface-incident flux in a mid-latitude winter atmosphere
         if (comp_type == BAND_VIS) {
@@ -158,11 +163,13 @@ snow_SNICAR(size_t             comp_type,
                 band_wgt[i] = DFS_wgt[i];
             }
         }
+
         // initialize for nonspherical snow grains
         for (i = 0; i < 7; i++) {
             g_wvl_ct[i] = g_wvl[i+1] * 0.5 + g_wvl[i] * 0.5;
         }
-        double exp_min = exp(-10.0);
+
+        const double exp_min = exp(-10.0);
         double diam_ice = 0.0;
         double fs_shape = 0.0;
         double AR_tmp = 0.0;
@@ -301,6 +308,7 @@ snow_SNICAR(size_t             comp_type,
                         else {
                             log_err("Unknown SNOW_SHAPE option");
                         }
+
                         // 插值到目标波长
                         double g_Cg_intp = piecewise_linear_interp(7, g_wvl_ct, g_ice_Cg_tmp, zc_wave[i]);
                         double gg_F07_intp = piecewise_linear_interp(7, g_wvl_ct, gg_ice_F07_tmp, zc_wave[i]);
@@ -319,6 +327,7 @@ snow_SNICAR(size_t             comp_type,
                     double tau_sum = 0.0, omega_sum = 0.0, g_sum = 0.0;
                     double L_snow = tmp_pack_ice[j] + tmp_pack_liq[j];
                     double tau_snow = L_snow * ext_cff_mss_snow;
+
                     // 计算气溶胶的光学贡献
                     if (UseAerosol_flag) {
                         for (k = 0; k < SNOW_NUM_AER; k++) {
@@ -358,6 +367,7 @@ snow_SNICAR(size_t             comp_type,
                 trntdr[0] = 1.0;
                 trndfs[0] = 1.0;
                 rdndfs[0] = 0.0;
+
                 // 1.snow and aerosol layer column mass (L_snw, L_aer [kg/m^2])
                 // 2.optical Depths (tau_snw, tau_aer)
                 // 3.weighted Mie properties (tau, omega, g)
@@ -370,6 +380,7 @@ snow_SNICAR(size_t             comp_type,
                         }
                     }
                 }
+
                 // begin main level loop for snow layer interfaces except for the very bottom
                 for (j = 0; j < tmp_Nsnow; j++) {
                     rdir[j] = 0.0;
@@ -443,6 +454,7 @@ snow_SNICAR(size_t             comp_type,
                         rdfs_b[j] = rdfs_a[j];
                         tdfs_b[j] = tdfs_a[j];
                     } // trntdr(i) > trmin
+
                     // 计算下一界面的通量
                     trndir[j+1] = trndir[j] * trnlay[j];
                     
@@ -456,6 +468,7 @@ snow_SNICAR(size_t             comp_type,
                                 (tdfs_b[j] * rdndfs[j] * refkm1 * tdfs_a[j]);
                     trndfs[j+1] = trndfs[j] * refkm1 * tdfs_a[j];
                 }
+
                 // 从下到上计算反射率
                 if (cell->IS_VEG) {
                     if (comp_type == BAND_VIS) {
@@ -510,6 +523,7 @@ snow_SNICAR(size_t             comp_type,
                     rupdfs[j] = rdfs_a[j] + 
                                 tdfs_a[j] * rupdfs[j+1] * refkp1 * tdfs_b[j];
                 }
+
                 // 计算界面净通量
                 for (j = 0; j <= tmp_Nsnow; j++) {
                     refk = 1.0 / (1.0 - rdndfs[j] * rupdfs[j]);
@@ -527,6 +541,7 @@ snow_SNICAR(size_t             comp_type,
                         dfdfs[j] = 0.0;
                     }
                 }
+
                 // SNICAR_AD_RT is called twice for direct and diffuse incident fluxes
                 if (comp_type == BAND_DIR) {
                     tmp_albedo = rupdir[0];
@@ -544,6 +559,7 @@ snow_SNICAR(size_t             comp_type,
                         dftmp[j] = dfdfs[j];
                     }
                 }
+
                 // Absorbed flux in each layer
                 for (j = 0; j < tmp_Nsnow; j++) {
                     abs_flux[j][i] = dftmp[j] - dftmp[j+1];
@@ -553,6 +569,7 @@ snow_SNICAR(size_t             comp_type,
                 }
                 F_btm_net = dftmp[tmp_Nsnow];
                 abs_flux[tmp_Nsnow][i] = F_btm_net;
+
                 // If there are no snow layers (but still snow)
                 if (virtual_flag) {
                     abs_flux[0][i] = dftmp[0] - dftmp[1];
@@ -570,6 +587,7 @@ snow_SNICAR(size_t             comp_type,
                 // no need to repeat calculations for adding-doubling solver
                 solver_flag = false;
             }
+
             // Energy conservation check:
             double energy_err = (mu_not * CONST_PI * flux_dir) + flux_dfs - 
                                     F_abs_sum - F_btm_net - F_sfc_pls;
@@ -582,6 +600,7 @@ snow_SNICAR(size_t             comp_type,
                 log_err("Error in snow SNICAR: albedo[%zu](%.4f) > 1.0", i, albedo[i]);
             }
         }
+
         // 加权平均得到VIS和NIR反照率
         double albedo_sum = 0.0;
         if (comp_type == BAND_DIR) {
@@ -599,6 +618,7 @@ snow_SNICAR(size_t             comp_type,
         else if (comp_type == BAND_DFS) {
             AlbedoSnowDfs[1] = albedo_sum;
         }
+
         // 加权平均得到VIS和NIR吸收的能量
         if (comp_type == BAND_DIR) {
             for (j = 0; j <= tmp_Nsnow; j++) {
@@ -622,6 +642,7 @@ snow_SNICAR(size_t             comp_type,
                 energy->AbsShortDfs[j][1] = flux_sum;
             }
         }
+
         // 太阳天顶角调整（高天顶角时的修正）
         if (mu_not < 0.2588 && comp_type == BAND_DIR) {  // cos(75°) = 0.2588
             double sza_c1 = 0.085730 - 0.630883 * mu_not + 1.303723 * mu_not * mu_not;

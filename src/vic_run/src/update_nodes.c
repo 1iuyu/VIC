@@ -158,8 +158,6 @@ update_nodes(double             pressure,
             double SnowMass = pack_ice[i] + pack_liq[i];
             snow_frac[i] = pack_ice[i] / SnowMass;
             density[i] = SnowMass / (dz_snow[i] * coverage);
-            // 更新雪层van Genuchten水力参数
-            SetVGParamsSnow(i, snow);
         }
 
         // update new snow layer properties

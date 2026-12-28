@@ -14,12 +14,10 @@
 *               snow code for both the full_energy and water_balance models.
 ******************************************************************************/
 int
-calc_Jacob_mat(double             step_dt,
-               double            *mat_LHS,
+calc_Jacob_mat(double            *mat_LHS,
                energy_bal_struct *energy,
                cell_data_struct  *cell,
-               snow_data_struct  *snow,
-               soil_con_struct   *soil_con)
+               snow_data_struct  *snow)
 {
     extern parameters_struct param;
 
@@ -31,7 +29,6 @@ calc_Jacob_mat(double             step_dt,
     size_t sidx = 2 * Nsnow + 1;
     double coverage = snow->coverage;
     double infil_area = cell->infil_area;
-    double fact[MAX_NODES] = {0};
     double dEdT_snow = energy->dEdT_snow;
     double dEdT_soil = energy->dEdT_soil;
     double dEdT_terms = energy->dEdT_terms;
@@ -39,13 +36,11 @@ calc_Jacob_mat(double             step_dt,
     double devap_soil = energy->devap_soil;
     double devap_terms = energy->devap_terms;
 	double *T = energy->T;
+    double *moist = cell->moist;
+    double *fact = energy->fact;
     double *last_T = energy->last_T;
     double *dCs_dT = energy->dCs_dT;
     double *dCm_dT = energy->dCm_dT;
-	double *dz_soil = soil_con->dz_soil;
-    double *zc_soil = soil_con->zc_soil;
-    double *zc_snow = snow->zc_snow;
-    double *dz_snow = snow->dz_snow;
     double *Cs_node = energy->Cs_node;
     double *Cm_node = energy->Cm_node;
     double *dWdQ_surf = energy->dWdQ_surf;
@@ -64,7 +59,6 @@ calc_Jacob_mat(double             step_dt,
     double *dCs_dpsi0 = cell->dCs_dpsi0;
     double *dCm_dpsi0 = cell->dCm_dpsi0;
     double *snow_frac = snow->snow_frac;
-    double *moist = cell->moist;
     double *dtransp_dT = cell->dtransp_dT;
     double *dtransp_dpsi = cell->dtransp_dpsi;
     double *last_moist = cell->last_moist;
@@ -72,33 +66,6 @@ calc_Jacob_mat(double             step_dt,
     double *last_thtmoist = snow->last_thtmoist;
     double *dFracLiq_dT = energy->dFracLiq_dT;
     double *dcompress_dpsi = cell->dcompress_dpsi;
-
-    // 计算固定的时间步长系数
-    size_t tmp_Nsnow = Nsnow;
-    double capr = 0.34;  // heat capacity ratio
-    for (i = 0; i < Nnode; i++) {
-        if (Nsnow > 0 && i < Nsnow) {
-            if (i == 0) {
-                fact[i] = step_dt / 0.5 / (zc_snow[i] + capr * zc_snow[i+1]);
-            }
-            else {
-                fact[i] = step_dt / dz_snow[i];
-            }
-        }
-        else if (i == Nsnow && cell->h2osfc > param.TOL_A) {
-            fact[i] = step_dt / (0.5 * cell->h2osfc);
-            tmp_Nsnow++;
-        }
-        else {
-            if (i == 0) {
-                fact[i] = step_dt / 0.5 / (zc_soil[i] + capr * zc_soil[i+1]);
-            }
-            else {
-                nidx = i - tmp_Nsnow;
-                fact[i] = step_dt / dz_soil[nidx];
-            }
-        }
-    }
 
     // ============================================================
     //     构建Jacobian矩阵

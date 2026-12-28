@@ -576,7 +576,7 @@ void initialize_global(void);
 void initialize_options(void);
 void initialize_parameters(void);
 void initialize_snow(snow_data_struct *snow, size_t veg_num);
-void initialize_soil(cell_data_struct *cell, size_t veg_num);
+void initialize_cell(cell_data_struct *cell, size_t veg_num);
 void initialize_time(void);
 void initialize_veg(veg_var_struct *veg_var, size_t nveg);
 double julian_day_from_dmy(dmy_struct *dmy, unsigned short int calendar);
@@ -651,7 +651,7 @@ void timer_start(timer_struct *t);
 void timer_stop(timer_struct *t);
 int update_step_vars(all_vars_struct *, veg_con_struct *, veg_hist_struct *);
 int invalid_date(unsigned short int calendar, dmy_struct *dmy);
-void validate_parameters(void);
+void validate_parameters();
 void validate_streams(stream_struct **stream);
 void zero_output_list(size_t nveg, double ***out_data, stream_struct *stream);
 

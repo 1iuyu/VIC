@@ -53,6 +53,7 @@ initialize_parameters()
     param.PHOTO_LRESC4 = 0.025;
     param.PHOTO_OX = 0.209;
     param.PHOTO_CX = 395.0e-06;
+    param.PHOTO_CK = 4.0;
     param.PHOTO_KC = 404.9e-6;
     param.PHOTO_KO = 278.4e-3;
     param.PHOTO_CP = 4.275e-5;
@@ -89,6 +90,7 @@ initialize_parameters()
     param.SOIL_RROOT = 0.29e-03;
     param.SOIL_RHOROOT = 0.31e06;
     param.SOIL_SPECSTORE = 1.0e-6;  // Specific storage coefficient (m-1) of soil
+    param.SOIL_ICEIMPEDE = -6.0;
     // Snow Parameters
     param.SNOW_MAX_SURFACE_SWE = 5000.0;
     param.SNOW_LIQUID_RESID = 0.02;

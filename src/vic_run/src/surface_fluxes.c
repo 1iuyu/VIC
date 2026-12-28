@@ -170,10 +170,10 @@ surface_fluxes(double             step_dt,
             /**********************************************
                 Solve Energy Balance Components
             **********************************************/
-            ErrorFlag = calc_Jacob_mat(iter_dt, mat_LHS,
+            ErrorFlag = calc_Jacob_mat(mat_LHS,
                                        &iter_energy,
                                        &iter_cell,
-                                       &iter_snow, soil_con);
+                                       &iter_snow);
 
             if (ErrorFlag == ERROR) {
                 return (ERROR);

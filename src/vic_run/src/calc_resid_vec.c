@@ -26,17 +26,15 @@ calc_resid_vec(double             step_dt,
     size_t IFLAG = 0;
     double coverage = snow->coverage;
     double Qmax = 0.0;
-    double fact[MAX_NODES] = {0};
     double FLOW[MAX_NODES] = {0};
     double EPSLON[MAX_NODES] = {0};
     // 指针赋值
-    double *zc_snow = snow->zc_snow;
     double *dz_soil = soil_con->dz_soil;
     double *dz_snow = snow->dz_snow;
-    double *zc_soil = soil_con->zc_soil;
     double *ice = cell->ice;
     double *liq = cell->liq;
     double *T = energy->T;
+    double *fact = energy->fact;
     double *last_liq = cell->last_liq;
     double *last_ice = cell->last_ice;
 	double *matric = cell->matric;
@@ -62,34 +60,6 @@ calc_resid_vec(double             step_dt,
     double *conduct_int = energy->conduct_int;
     double *dbaseflow_dT = cell->dbaseflow_dT;
     double *dbaseflow_dpsi = cell->dbaseflow_dpsi;
-
-    // 计算临时节点深度
-    size_t tmp_Nsnow = Nsnow;
-    // 计算固定的时间步长系数
-    double capr = 0.34;  // heat capacity ratio
-    for (i = 0; i < Nnode; i++) {
-        if (Nsnow > 0 && i < Nsnow) {
-            if (i == 0) {
-                fact[i] = step_dt / 0.5 / (zc_snow[i] + capr * zc_snow[i+1]);
-            }
-            else {
-                fact[i] = step_dt / dz_snow[i];
-            }
-        }
-        else if (i == Nsnow && cell->h2osfc > param.TOL_A) {
-            fact[i] = step_dt / (0.5 * cell->h2osfc);
-            tmp_Nsnow++;
-        }
-        else {
-            if (i == 0) {
-                fact[i] = step_dt / 0.5 / (zc_soil[i] + capr * zc_soil[i+1]);
-            }
-            else {
-                nidx = i - tmp_Nsnow;
-                fact[i] = step_dt / dz_soil[nidx];
-            }
-        }
-    }
 
     // 计算雪层和土层地表热通量
     double grnd_snow = 0.0;
@@ -141,7 +111,7 @@ calc_resid_vec(double             step_dt,
     // 计算土层侧向流出剖面
     double lateral_max = 0.0;
     for (i = 0; i < Nsoil; i++) {
-        nidx = tmp_Nsnow + i;
+        nidx = Nsnow + i;
         if (i == 0) {
             if (matric[i] >= 0.0) {
                 // 允许侧向流出剖面

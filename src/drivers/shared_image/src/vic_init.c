@@ -1456,7 +1456,7 @@ vic_init(void)
     for (i = 0; i < local_domain.ncells_active; i++) {
         nveg = veg_con[i][0].vegetat_type_num;
         initialize_snow(all_vars[i].snow, nveg);
-        initialize_soil(all_vars[i].cell, nveg);
+        initialize_cell(all_vars[i].cell, nveg);
         initialize_veg(all_vars[i].veg_var, nveg);
         initialize_energy(all_vars[i].energy, nveg);
     }

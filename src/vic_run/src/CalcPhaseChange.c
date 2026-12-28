@@ -1,15 +1,15 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Calculate the phase change (melting/freezing) of snow water and soil water.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Calculate the phase change (melting/freezing) of snow water and soil water.
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate the phase change (melting/freezing) of snow and soil 
- *           water, re-adjust the ice and liquid mass, and layer temperature.
- *****************************************************************************/
+* @brief   Calculate the phase change (melting/freezing) of snow and soil 
+*          water, re-adjust the ice and liquid mass, and layer temperature.
+******************************************************************************/
 int
 CalcPhaseChange(energy_bal_struct *energy,
                 cell_data_struct  *cell,
@@ -28,7 +28,6 @@ CalcPhaseChange(energy_bal_struct *energy,
     double frac_liq = 0.0;
     double critDiff = 0.0;
     double ice_trial = 0.0;
-    double coverage = snow->coverage;
     double *ice = cell->ice;
     double *liq = cell->liq;
     double *moist = cell->moist;
@@ -44,6 +43,7 @@ CalcPhaseChange(energy_bal_struct *energy,
     double *dtheta_dT = energy->dtheta_dT;
     double *Cs_node = energy->Cs_node;
     double *last_ice = cell->last_ice;
+    double coverage = snow->coverage;
     double *last_thtice = snow->last_thtice;
     double *total_matric = cell->total_matric;
     double *Wpwp_node = soil_con->Wpwp_node;
@@ -159,8 +159,6 @@ CalcPhaseChange(energy_bal_struct *energy,
             theta_ice[i] = theta_moist[i] * (1.0 - frac_liq) * (CONST_RHOFW / CONST_RHOICE);
             pack_ice[i] = theta_ice[i] * (dz_snow[i] * coverage * CONST_RHOICE);
             pack_liq[i] = theta_liq[i] * (dz_snow[i] * coverage * CONST_RHOFW);
-            // 更新雪层van Genuchten水力参数
-            SetVGParamsSnow(i, snow);
         }
         else {
             equil_liq = frozen_soil(nidx, tmp_tkfrz, xTemp, moist, soil_con);

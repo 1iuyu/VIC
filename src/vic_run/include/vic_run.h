@@ -17,8 +17,7 @@ bool assert_close_double(double x, double y, double rtol, double abs_tol);
 bool assert_close_float(float x, float y, float rtol, float abs_tol);
 void apply_phase_change(double, double, force_data_struct *, energy_bal_struct *, 
                         cell_data_struct *, snow_data_struct *, veg_var_struct *, soil_con_struct *);
-int calc_Jacob_mat(double, double *, energy_bal_struct *, 
-                    cell_data_struct *, snow_data_struct *, soil_con_struct *);
+int calc_Jacob_mat(double *, energy_bal_struct *, cell_data_struct *, snow_data_struct *);
 int calc_resid_vec(double, double *, energy_bal_struct *, 
                    cell_data_struct *, snow_data_struct *, soil_con_struct *);
 int CalcPhaseChange(energy_bal_struct *, cell_data_struct *, snow_data_struct *, soil_con_struct *);
@@ -79,7 +78,6 @@ void prepare_full_energy(double, cell_data_struct *, energy_bal_struct *,
 double piecewise_linear_interp(size_t, double *, double *, double);
 int runoff(double, double, energy_bal_struct *, cell_data_struct *, soil_con_struct *);
 void set_node_parameters(size_t, double *, double *, double *, double *);
-int SetVGParamsSnow(size_t, snow_data_struct *);
 void snow_albedo(double, snow_data_struct *, energy_bal_struct *);
 int snow_hydrology(double, force_data_struct *, energy_bal_struct *, 
                    cell_data_struct *, snow_data_struct *, soil_con_struct *);
