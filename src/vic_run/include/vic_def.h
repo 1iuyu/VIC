@@ -71,8 +71,8 @@
 #define LAPACK_LDAB (2 * LAPACK_KL + LAPACK_KU + 1)  /**< leading dimension of the band matrix */
 
 /***** Define minimum and maximum values for model timesteps *****/
-#define MIN_SUBDAILY_STEPS_PER_DAY  1
-#define MAX_SUBDAILY_STEPS_PER_DAY  1440
+#define MIN_STEPS_PER_DAY  1       // one day
+#define MAX_STEPS_PER_DAY  1440    // 60 seconds
 
 #define min(a, b) ((a) < (b) ? (a) : (b))
 #define max(a, b) ((a) > (b) ? (a) : (b))
@@ -750,7 +750,7 @@ typedef struct {
     double ref_height[3];              /**< height of meteorological forcing data (m) */
     double asat;                       /**< saturated area fraction */
     double infil_area;                 /**< Infiltration area fraction */
-    double rootmoist;                  /**< total of layer.moist over all layers in the root zone (mm) */
+    double rootmoist;                  /**< total of layer.moist over all layers in the root zone */
     double zwt;                        /**< average water table position [cm] - using lowest unsaturated layer */
     double max_daylen;                 /**< maximum daylength for this grid cell (s) */
     double h2osfc;                     /**< surface water or glacier (mm) */

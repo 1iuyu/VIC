@@ -50,10 +50,10 @@ display_current_settings(int mode)
     fprintf(LOG_DEST, "MINSOILDEPTH\t\t%f\n", MINSOILDEPTH);
     fprintf(LOG_DEST, "MIN_FCANOPY\t\t%f\n", MIN_FCANOPY);
     fprintf(LOG_DEST, "\n");
-    fprintf(LOG_DEST, "MIN_SUBDAILY_STEPS_PER_DAY %d\n",
-            MIN_SUBDAILY_STEPS_PER_DAY);
-    fprintf(LOG_DEST, "MAX_SUBDAILY_STEPS_PER_DAY %d\n",
-            MAX_SUBDAILY_STEPS_PER_DAY);
+    fprintf(LOG_DEST, "MIN_STEPS_PER_DAY %d\n",
+            MIN_STEPS_PER_DAY);
+    fprintf(LOG_DEST, "MAX_STEPS_PER_DAY %d\n",
+            MAX_STEPS_PER_DAY);
     fprintf(LOG_DEST, "\n");
 
     fprintf(LOG_DEST, "Extensions:\n");

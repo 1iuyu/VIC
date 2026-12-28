@@ -139,15 +139,11 @@ prepare_full_energy(double             pressure,
             kappa_node[i] = CONST_KDAIR + (7.75e-5 * snow_density[i] + 1.105e-6 * 
                             snow_density[i] * snow_density[i]) * (CONST_KICE - CONST_KDAIR);
 
-            // Derivatives of snow density
-            double dDensity_dT = CONST_RHOICE * dThetaIce_dT + CONST_RHOFW * dtheta_dT[i];
-            double dDensity_dwat = CONST_RHOICE * dThetaIce_dwat + CONST_RHOFW * dtheta_dwat[i];
-
             // Derivatives of thermal conductivity
-            double dkappa_drho = (7.75e-5 + 2.0 * 1.105e-6 * snow_density[i]) *
-                                (CONST_KICE - CONST_KDAIR);
-            dkappa_dT[i] = dkappa_drho * dDensity_dT;
-            dkappa_dwat[i] = dkappa_drho * dDensity_dwat;
+            double dkappa_dThetaIce = (7.75e-5 + 2.0 * 1.105e-6 * CONST_RHOICE * theta_ice[i]) *
+                                    CONST_RHOICE * (CONST_KICE - CONST_KDAIR);
+            dkappa_dT[i] = dkappa_dThetaIce * dThetaIce_dT;
+            dkappa_dwat[i] = dkappa_dThetaIce * dThetaIce_dwat;
         }
     }
 

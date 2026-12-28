@@ -1,16 +1,16 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This subroutine calculate the solar fluxes absorbed by vegetation 
- * and ground surface
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This subroutine calculate the solar fluxes absorbed by vegetation 
+* and ground surface
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief  
- * Compute the solar fluxes absorbed by vegetation and ground surface.
- *****************************************************************************/
+* @brief  
+* Compute the solar fluxes absorbed by vegetation and ground surface.
+******************************************************************************/
 int
 surface_radiation(double            *shortwave_dir,
                   double            *shortwave_dfs,

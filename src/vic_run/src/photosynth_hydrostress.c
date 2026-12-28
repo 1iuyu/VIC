@@ -19,12 +19,10 @@ static double plc(double matric, double matric_50);
 static double d1plc(double matric, double matric_50);
 static int solve_quadratic(double a, double b, double c, double *r1, double *r2);
 static int hybrid_PHS(size_t, double *, double *, double *, double *, double *,
-                double, double, double, double, double, double,
-                double, double, double, double, double, double, double,
-                double, double, double, double, double, double, double,
-                double, double, double, double, double *, double *,
-                cell_data_struct *, soil_con_struct *, 
-                veg_var_struct *, veg_lib_struct *);
+        double, double, double, double, double, double, double, double, double, 
+        double, double, double, double, double, double, double, double, double, 
+        double, double, double, double, double, double, double *, double *, 
+        cell_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
 static int brent_PHS(size_t, double, double, double, double, double, double, double, double, 
                 double, double *, double, double, double, double, double, double,
                 double, double, double, double, double, double, double, double, double,

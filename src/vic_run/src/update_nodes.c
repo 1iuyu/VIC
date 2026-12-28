@@ -7,74 +7,25 @@
 #include "vic_run.h"
 
 /******************************************************************************
-* @brief   Rebuild the index of the Nnode when the snow layer decreases.
+* @section PRIVATE_FUNCTION.
+*
+* Internal helper functions.
 ******************************************************************************/
 enum {
     FIELD_NODE,        /* 长度 = Nnode      */
     FIELD_INTF         /* 长度 = Nnode - 1  */
 };
 
-static size_t
-field_len(int kind, size_t Nnode)
-{
-    switch (kind) {
-        case FIELD_NODE: return Nnode;
-        case FIELD_INTF: return (Nnode > 0) ? Nnode - 1 : 0;
-        default:         return 0;
-    }
-}
-
-static void 
-rebuild_energy_nodes(energy_bal_struct *energy,
-                     size_t old_Nsnow, size_t new_Nsnow,
-                     size_t old_Nnode, size_t new_Nnode)
-{
-    if (old_Nsnow <= new_Nsnow) return;
-
-    #define REBUILD_ONE(p, kind)                                             \
-    do {                                                                     \
-        double *p_ = (p);                                                    \
-        size_t old_len = field_len((kind), old_Nnode);                       \
-        size_t new_len = field_len((kind), new_Nnode);                       \
-        size_t tail_len = (old_len > old_Nsnow) ? (old_len - old_Nsnow) : 0; \
-        if (tail_len > 0)                                                    \
-            memmove(p_ + new_Nsnow, p_ + old_Nsnow,                          \
-                    tail_len * sizeof(double));                              \
-        if (new_len < old_len)                                               \
-            memset(p_ + new_len, 0, (old_len - new_len) * sizeof(double));   \
-    } while (0)
-
-    REBUILD_ONE(energy->T,               FIELD_NODE);
-    REBUILD_ONE(energy->last_T,          FIELD_NODE);
-    REBUILD_ONE(energy->enthalpy,        FIELD_NODE);
-    REBUILD_ONE(energy->last_enthalpy,   FIELD_NODE);
-    REBUILD_ONE(energy->dtheta_dT,       FIELD_NODE);
-    REBUILD_ONE(energy->dFracLiq_dT,     FIELD_NODE);
-    REBUILD_ONE(energy->Cs_node,         FIELD_NODE);
-    REBUILD_ONE(energy->Cm_node,         FIELD_NODE);
-    REBUILD_ONE(energy->kappa_node,      FIELD_NODE);
-    REBUILD_ONE(energy->dCs_dT,          FIELD_NODE);
-    REBUILD_ONE(energy->dCm_dT,          FIELD_NODE);
-    REBUILD_ONE(energy->dCs_dtheta,      FIELD_NODE);
-    REBUILD_ONE(energy->dkappa_dT,       FIELD_NODE);
-    REBUILD_ONE(energy->dkappa_dwat,     FIELD_NODE);
-    REBUILD_ONE(energy->dEdW_left,       FIELD_NODE);
-    REBUILD_ONE(energy->dEdW_right,      FIELD_NODE);
-    REBUILD_ONE(energy->dEdT_left,       FIELD_NODE);
-    REBUILD_ONE(energy->dEdT_right,      FIELD_NODE);
-    REBUILD_ONE(energy->dWdQ_left,       FIELD_NODE);
-    REBUILD_ONE(energy->dWdQ_right,      FIELD_NODE);
-    REBUILD_ONE(energy->dWdE_left,       FIELD_NODE);
-    REBUILD_ONE(energy->dWdE_right,      FIELD_NODE);
-    REBUILD_ONE(energy->kappa_int,       FIELD_INTF);
-    REBUILD_ONE(energy->liquid_flux,     FIELD_INTF);
-    REBUILD_ONE(energy->vapor_flux,      FIELD_INTF);
-
-    #undef REBUILD_ONE
-}
+static size_t field_len(int kind, size_t Nnode);
+static void update_last_state(energy_bal_struct *energy, cell_data_struct *cell,
+                              snow_data_struct *snow);
+static void rebuild_energy_nodes(energy_bal_struct *, size_t old_Nsnow, 
+                 size_t new_Nsnow, size_t old_Nnode, size_t new_Nnode);
 
 /******************************************************************************
-* @brief   This routine update the nodes properties in the vertical direction.
+* @section PUBLICLY_FUNCTION.
+*
+* This routine update the nodes properties in the vertical direction.
 ******************************************************************************/
 void
 update_nodes(double             pressure,
@@ -256,4 +207,127 @@ update_nodes(double             pressure,
         // update the last time step values
         update_last_state(energy, cell, snow);
     }
+}
+
+/******************************************************************************
+* @brief   Rebuild the index of the Nnode when the snow layer decreases.
+******************************************************************************/
+static size_t
+field_len(int kind, size_t Nnode)
+{
+    switch (kind) {
+        case FIELD_NODE: return Nnode;
+        case FIELD_INTF: return (Nnode > 0) ? Nnode - 1 : 0;
+        default:         return 0;
+    }
+}
+
+/******************************************************************************
+* @brief   Rebuild the index of the Nnode when the snow layer decreases.
+******************************************************************************/
+static void 
+rebuild_energy_nodes(energy_bal_struct *energy,
+                     size_t old_Nsnow, size_t new_Nsnow,
+                     size_t old_Nnode, size_t new_Nnode)
+{
+    if (old_Nsnow <= new_Nsnow) return;
+
+    #define REBUILD_ONE(p, kind)                                             \
+    do {                                                                     \
+        double *p_ = (p);                                                    \
+        size_t old_len = field_len((kind), old_Nnode);                       \
+        size_t new_len = field_len((kind), new_Nnode);                       \
+        size_t tail_len = (old_len > old_Nsnow) ? (old_len - old_Nsnow) : 0; \
+        if (tail_len > 0)                                                    \
+            memmove(p_ + new_Nsnow, p_ + old_Nsnow,                          \
+                    tail_len * sizeof(double));                              \
+        if (new_len < old_len)                                               \
+            memset(p_ + new_len, 0, (old_len - new_len) * sizeof(double));   \
+    } while (0)
+
+    REBUILD_ONE(energy->T,               FIELD_NODE);
+    REBUILD_ONE(energy->last_T,          FIELD_NODE);
+    REBUILD_ONE(energy->enthalpy,        FIELD_NODE);
+    REBUILD_ONE(energy->last_enthalpy,   FIELD_NODE);
+    REBUILD_ONE(energy->dtheta_dT,       FIELD_NODE);
+    REBUILD_ONE(energy->dFracLiq_dT,     FIELD_NODE);
+    REBUILD_ONE(energy->Cs_node,         FIELD_NODE);
+    REBUILD_ONE(energy->Cm_node,         FIELD_NODE);
+    REBUILD_ONE(energy->kappa_node,      FIELD_NODE);
+    REBUILD_ONE(energy->dCs_dT,          FIELD_NODE);
+    REBUILD_ONE(energy->dCm_dT,          FIELD_NODE);
+    REBUILD_ONE(energy->dCs_dtheta,      FIELD_NODE);
+    REBUILD_ONE(energy->dkappa_dT,       FIELD_NODE);
+    REBUILD_ONE(energy->dkappa_dwat,     FIELD_NODE);
+    REBUILD_ONE(energy->dEdW_left,       FIELD_NODE);
+    REBUILD_ONE(energy->dEdW_right,      FIELD_NODE);
+    REBUILD_ONE(energy->dEdT_left,       FIELD_NODE);
+    REBUILD_ONE(energy->dEdT_right,      FIELD_NODE);
+    REBUILD_ONE(energy->dWdQ_left,       FIELD_NODE);
+    REBUILD_ONE(energy->dWdQ_right,      FIELD_NODE);
+    REBUILD_ONE(energy->dWdE_left,       FIELD_NODE);
+    REBUILD_ONE(energy->dWdE_right,      FIELD_NODE);
+    REBUILD_ONE(energy->kappa_int,       FIELD_INTF);
+    REBUILD_ONE(energy->liquid_flux,     FIELD_INTF);
+    REBUILD_ONE(energy->vapor_flux,      FIELD_INTF);
+
+    #undef REBUILD_ONE
+}
+
+/******************************************************************************
+* @brief   This routine should be called after a successful sub-step convergence.
+******************************************************************************/
+static void
+update_last_state(energy_bal_struct *energy,
+                  cell_data_struct  *cell,
+                  snow_data_struct  *snow)
+{
+    // initialize variables
+    size_t i;
+    size_t Nnode = cell->Nnode;
+    size_t Nsoil = cell->Nsoil;
+    size_t Nsnow = snow->Nsnow;
+    double *T = energy->T;
+    double *last_T = energy->last_T;
+    double *ice = cell->ice;
+    double *liq = cell->liq;
+    double *total_matric = cell->total_matric;
+    double *last_ice = cell->last_ice;
+    double *last_liq = cell->last_liq;
+    double *moist = cell->moist;
+    double *last_moist = cell->last_moist;
+    double *last_totmatric = cell->last_totmatric;
+    double *theta_ice = snow->theta_ice;
+    double *theta_liq = snow->theta_liq;
+    double *enthalpy = energy->enthalpy;
+    double *last_enthalpy= energy->last_enthalpy;
+    double *last_thtice = snow->last_thtice;
+    double *last_thtliq = snow->last_thtliq;
+    double *theta_moist = snow->theta_moist;
+    double *last_thtmoist = snow->last_thtmoist;
+    
+    // Update thermal states
+    for (i = 0; i < Nnode; i++) {
+        last_T[i] = T[i];
+        last_enthalpy[i] = enthalpy[i];
+    }
+
+    // Update soil water states
+    for (i = 0; i < Nsoil; i++) {
+        last_ice[i] = ice[i];
+        last_liq[i] = liq[i];
+        last_moist[i] = moist[i];
+        last_totmatric[i] = total_matric[i];
+    }
+
+    // Update snow states
+    for (i = 0; i < Nsnow; i++) {
+        last_thtice[i] = theta_ice[i];
+        last_thtliq[i] = theta_liq[i];
+        last_thtmoist[i] = theta_moist[i];
+    }
+
+    // Update last step nodes
+    snow->last_Nsnow = snow->Nsnow;
+    snow->last_swq = snow->swq;
 }

@@ -13,7 +13,7 @@
 * Internal helper functions.
 ******************************************************************************/
 static int calc_dynamicVIC(double, double, double, double, double, double, 
-                           cell_data_struct *, soil_con_struct *);
+                                   cell_data_struct *, soil_con_struct *);
 static int calc_infil_runoff(double, double, double, double, double, double, 
                              double, double *, double *);
 static int calc_sat_runoff(double, double, double, double, double *, double *);
@@ -81,6 +81,7 @@ runoff(double             step_dt,
     }
     double i_m = (1.0 + b_infilt) * top_max_moist;
     double i_0 = i_m * sat_area;
+    
     // 计算根区容量
     double rootliq = 0.0, rootice = 0.0, rootCapacity = 0.0;
     for (i = 0; i < Nroot; i++) {
@@ -88,6 +89,9 @@ runoff(double             step_dt,
         rootice += dz_soil[i] * ice[i];
         rootCapacity += dz_soil[i] * Wsat_node[i];
     }
+
+    // Root-zone average volumetric water content (m3/m3)
+    cell->rootmoist = (rootliq + rootice * (CONST_RHOICE / CONST_RHOFW)) / root_depth;
     double compHeadRootZone = 0.0;
     double compHeadCutoff = 1.0;
     double compHeadWidth = 0.02;

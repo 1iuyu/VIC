@@ -117,7 +117,6 @@ void update_nodes(double, energy_bal_struct *, cell_data_struct *,
                   snow_data_struct *, soil_con_struct *, int);
 void comb_snow_fluxes(double *, double *, double *, double *,
                       double, double, double, double);
-void update_last_state(energy_bal_struct *, cell_data_struct *, snow_data_struct *);
 int vic_run(all_vars_struct *, global_param_struct *, soil_con_struct *,
             veg_con_struct *, veg_lib_struct *);
 double volumetric_heat_capacity(double, double, double, double,

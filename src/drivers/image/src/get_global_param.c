@@ -375,22 +375,21 @@ get_global_param(FILE *gp)
     }
     else if (global_param.model_steps_per_day != 1 &&
              global_param.model_steps_per_day <
-             MIN_SUBDAILY_STEPS_PER_DAY) {
+             MIN_STEPS_PER_DAY) {
         log_err("The specified number of model steps per day (%zu) > 1 and < "
                 "the minimum number of subdaily steps per day (%d).  Make "
                 "sure that the global file defines MODEL_STEPS_PER_DAY of at "
                 "least (%d).", global_param.model_steps_per_day,
-                MIN_SUBDAILY_STEPS_PER_DAY,
-                MIN_SUBDAILY_STEPS_PER_DAY);
+                MIN_STEPS_PER_DAY, MIN_STEPS_PER_DAY);
     }
     else if (global_param.model_steps_per_day >
-             MAX_SUBDAILY_STEPS_PER_DAY) {
+             MAX_STEPS_PER_DAY) {
         log_err("The specified number of model steps per day (%zu) > the "
                 "the maximum number of subdaily steps per day (%d).  Make "
                 "sure that the global file defines MODEL_STEPS_PER_DAY of at "
                 "most (%d).", global_param.model_steps_per_day,
-                MAX_SUBDAILY_STEPS_PER_DAY,
-                MAX_SUBDAILY_STEPS_PER_DAY);
+                MAX_STEPS_PER_DAY,
+                MAX_STEPS_PER_DAY);
     }
     else if ((global_param.model_steps_per_day > HOURS_PER_DAY) &&
              (global_param.model_steps_per_day % HOURS_PER_DAY) != 0) {

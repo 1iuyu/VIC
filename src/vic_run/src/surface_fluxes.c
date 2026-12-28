@@ -271,7 +271,7 @@ surface_fluxes(double             step_dt,
             }
 
             if (bad_increment) {
-                if (iter_dt > (SEC_PER_DAY / MAX_SUBDAILY_STEPS_PER_DAY)) {
+                if (iter_dt > (SEC_PER_DAY / MAX_STEPS_PER_DAY)) {
                     RESTART_SUB = true;
                     break;
                 } 
@@ -295,7 +295,7 @@ surface_fluxes(double             step_dt,
                                              &iter_veg_var, veg_lib);
 
             if (ErrorFlag == ERROR) {
-                if (iter_dt > (SEC_PER_DAY / MAX_SUBDAILY_STEPS_PER_DAY)) {
+                if (iter_dt > (SEC_PER_DAY / MAX_STEPS_PER_DAY)) {
                     // 线搜索失败，申请时间步长减半
                     RESTART_SUB = true;
                     break;
@@ -356,7 +356,7 @@ surface_fluxes(double             step_dt,
 
             // 迭代次数控制
             if (iter >= param.MAX_ITER_OVER) {
-                if (iter_dt > (SEC_PER_DAY / MAX_SUBDAILY_STEPS_PER_DAY)) {
+                if (iter_dt > (SEC_PER_DAY / MAX_STEPS_PER_DAY)) {
                     // Newton 迭代超限，申请时间步长减半
                     RESTART_SUB = true;
                     break;

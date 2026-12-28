@@ -1,9 +1,9 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This subroutine determine reflectance of, and vertically-resolved solar 
- * absorption in, snow with impurities.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This subroutine determine reflectance of, and vertically-resolved solar 
+* absorption in, snow with impurities.
+******************************************************************************/
 
 #include "vic_run.h"
 
