@@ -25,7 +25,6 @@ apply_phase_change(double             iter_dt,
     double snow_density = 0.0;
     double excess_flux = 0.0;
     double coverage = snow->coverage;
-    double pressure = force->pressure;
     double *pack_ice = snow->pack_ice;
     double *pack_liq = snow->pack_liq;
     double *dz_snow = snow->dz_snow;
@@ -91,8 +90,7 @@ apply_phase_change(double             iter_dt,
     snow->glac_excess = excess_flux * iter_dt;
 
     // Update node properties
-    update_nodes(pressure, 
-                 energy,  cell, 
+    update_nodes(energy,  cell, 
                  snow, soil_con,
                  SNOW_MELT);
 

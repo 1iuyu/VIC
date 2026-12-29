@@ -11,15 +11,13 @@
  * @brief    Initialize atmospheric variables for the model and snow time steps.
  *****************************************************************************/
 void
-vic_force(grid_cell_struct *grid,
-          dmy_struct       *dmy,
+vic_force(dmy_struct       *dmy,
           FILE            **infile)
 {
     extern option_struct       options;
     extern param_set_struct    param_set;
     extern global_param_struct global_param;
     extern size_t              NR, NF;
-    extern domain_struct       local_domain;
     extern filenames_struct    filenames;
     extern int                 mpi_rank;
     extern size_t              current;

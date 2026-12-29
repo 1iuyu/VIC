@@ -115,8 +115,8 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         dmpar_dice = dexpt_dice / (VG_expt[i] * VG_expt[i]);
 
         // Saturated liquid water content [m3/m3]
-        Wsat_snow[i] = (1.0 - theta_ice[i]) * CONST_RHOICE / CONST_RHOFW;
-        dWsat_dice = -CONST_RHOICE / CONST_RHOFW;
+        Wsat_snow[i] = 1.0 - theta_ice[i];
+        dWsat_dice = -1.0;
 
         // theta_ice 对总水量和温度的导数
         double dThetaIce_dwat = (CONST_RHOFW / CONST_RHOICE) * (1.0 - dtheta_dwat[i]);

@@ -204,16 +204,19 @@ func_canopy_energy_bal(double             step_dt,
         if (ErrorFlag == ERROR) {
             return (ERROR);
         }
+
         // 设置空气阻力
         Ra_over[0] = 1.0 / (ustar * ustar / corr_wind);
         Ra_over[1] = 1.0 / (temp_profile * ustar);
         Ra_over[2] = 1.0 / (Qair_profile * ustar);
+
         // 叶片的整片叶层阻力
         wind_over = corr_wind * sqrt(1.0 / (Ra_over[0] / corr_wind));
         wind_sub = min(0.4, 0.03 * corr_wind / ustar);
         h_leaf = 0.01 / (sqrt(wind_over) * sqrt(veg_lib->d_leaf));
         Ra_leaf = 1.0 / (h_leaf * wind_over);
         cell->Ra_leaf = Ra_leaf;
+
         // 计算下垫面土壤与冠层空气之间的湍流传送系数
         double w_frac = exp(-(NetVEG));
         double Cs_bare = CONST_KARMAN / 0.13 * pow((Z0m_grnd[0] * wind_over / 1.5e-5), -0.45);
@@ -267,6 +270,7 @@ func_canopy_energy_bal(double             step_dt,
         else {
             rppdry = 0.0;
         }
+
         // 计算潜在蒸发量的比例
         double efpot = air_density * (NetVEG / Ra_leaf) * (qsat_T - Qair_over);
         double rpp = 0.0;
@@ -399,6 +403,7 @@ func_canopy_energy_bal(double             step_dt,
             coef_lw_canopy * pow(Tfoliage, 4.0) +
             coef_lw_grnd * pow(Tgrnd, 4.0)) - SensibleLeaf - CONST_LATVAP * 
             canopyevap - (enth_canopy - enthcanopy_init) / step_dt + AdvectOver;
+
     // 计算树干温度变化
     double dt_stem = 0.0;
     if (options.BIOMASST) {
@@ -414,6 +419,7 @@ func_canopy_energy_bal(double             step_dt,
     } else {
         dt_stem = 0.0;
     }
+    
     // compute individual sensible heat fluxes
     double delt = wtal * Tgrnd - wtl0 * Tfoliage - wta0 * thm - wtstem0 * Tstem;
     energy->sensible += fcanopy * (CONST_CPDAIR * air_density * wtg * delt - energy->sensible);

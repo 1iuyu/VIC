@@ -1,15 +1,15 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Initialize Obukhov length scale and wind speed.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Initialize Obukhov length scale and wind speed.
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Initialize Obukhov length scale and wind speed for the 
- *           Monin-Obukhov (M-O) Similarity Theory (MOST).
- *****************************************************************************/
+* @brief   Initialize Obukhov length scale and wind speed for the 
+*          Monin-Obukhov (M-O) Similarity Theory (MOST).
+******************************************************************************/
 double
 initialize_MOST(double  wind,
                 double  dthv,    

@@ -1,16 +1,16 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This subroutine computes the surface energy balance for bare soil. It 
- * computes sensible heat and latent heat fluxes and their derivatives based 
- * on the given surface temperature.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This subroutine computes the surface energy balance for bare soil. It 
+* computes sensible heat and latent heat fluxes and their derivatives based 
+* on the given surface temperature.
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate the bare soil surface energy balance.
- *****************************************************************************/
+* @brief   Calculate the bare soil surface energy balance.
+******************************************************************************/
 int
 func_surf_energy_bal(force_data_struct *force,
                      energy_bal_struct *energy,
@@ -42,12 +42,12 @@ func_surf_energy_bal(force_data_struct *force,
     double LatentVapGrnd = energy->LatentVapGrnd;
     double EmissLongGrnd = energy->EmissLongGrnd;
     double corr_wind = 0.0;
-    double ustar = 0.06;
     double wstar = 0.0;
+    double ustar = 0.06;
     double last_ustar = 0.0;
     double last_Ldisp = 0.0;
-    double conv_h = 1000.0;  // convective boundary height [m]
-    double conv_beta = 1.0;  // coefficient of convective velocity
+    const double conv_h = 1000.0;  // convective boundary height [m]
+    const double conv_beta = 1.0;  // coefficient of convective velocity
     double Qair_profile = 0.;
     double temp_profile = 0.;
     double L_disp = 0.0;  // Monin-Obukhov长度
@@ -77,7 +77,7 @@ func_surf_energy_bal(force_data_struct *force,
                              theta_v, Z0m_grnd[0],
                              &corr_wind);
 
-    int iterT = 0;
+    size_t iterT = 0;
     do {
 
         last_ustar = ustar;

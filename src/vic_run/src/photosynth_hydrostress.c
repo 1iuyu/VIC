@@ -23,21 +23,21 @@ static int hybrid_PHS(size_t, double *, double *, double *, double *, double *,
         double, double, double, double, double, double, double, double, double, 
         double, double, double, double, double, double, double *, double *, 
         cell_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
-static int brent_PHS(size_t, double, double, double, double, double, double, double, double, 
-                double, double *, double, double, double, double, double, double,
-                double, double, double, double, double, double, double, double, double,
-                double, double, double, double, double, double, double, double, double,
-                double *, double *, double *, double *, double *, double *,
-                cell_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
-static int ci_func_PHS(bool, size_t, double, double, double *, double *, double *, double *,
-                double *, double *, double *, double, double, double, double,
-                double, double, double, double, double, double, double, double,
-                double, double, double, double, double, double, double,
-                double, double, double, double, double, double, double,
-                cell_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
+static int brent_PHS(size_t, double, double, double, double, double, double, double, 
+        double, double, double *, double, double, double, double, double, double,
+        double, double, double, double, double, double, double, double, double,
+        double, double, double, double, double, double, double, double, double,
+        double *, double *, double *, double *, double *, double *,
+        cell_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
+static int ci_func_PHS(bool, size_t, double, double, double *, double *, double *, 
+        double *, double *, double *, double *, double, double, double, double,
+        double, double, double, double, double, double, double, double, double, 
+        double, double, double, double, double, double, double, double, double, 
+        double, double, double, double,
+        cell_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
 static int calc_stress(double *, double *, double *, double, double, double, double,
-                double, double, double, double, cell_data_struct *, 
-                soil_con_struct *, veg_var_struct *, veg_lib_struct *);
+        double, double, double, double, cell_data_struct *, soil_con_struct *, 
+        veg_var_struct *, veg_lib_struct *);
 static int spacF(double *, double *, double *, double, double, cell_data_struct *, 
                 soil_con_struct *, veg_var_struct *, veg_lib_struct *);
 static int getvegwp(double *, double, double *, double *, double, double, 

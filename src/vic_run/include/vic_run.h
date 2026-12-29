@@ -43,7 +43,7 @@ void calc_gradient(double *mat_LHS, const double *mat_RHS, double *grad, size_t 
 void correct_precip(double *, double, double, double, double);
 int cheak_err(energy_bal_struct *, cell_data_struct *, snow_data_struct *, 
               soil_con_struct *, veg_var_struct *);
-int distribute_node_moisture_properties(cell_data_struct *, snow_data_struct *, soil_con_struct *);
+int distribute_node_moisture_properties(cell_data_struct *, soil_con_struct *);
 void distribute_snow_state(double, force_data_struct *, snow_data_struct *);
 double devries_weight(double, double, double);
 double devries_weight_dga(double, double, double);
@@ -111,9 +111,10 @@ double SoilWaterRetentionCurve(int, size_t, double, double, double, soil_con_str
 double sign(double a, double b);
 void update_snow(double, force_data_struct *, energy_bal_struct *, 
                  cell_data_struct *, snow_data_struct *, soil_con_struct *);
-int update_fluxes(double, force_data_struct *, energy_bal_struct *, cell_data_struct *, 
-                   snow_data_struct *, soil_con_struct *, veg_var_struct *, veg_lib_struct *);
-void update_nodes(double, energy_bal_struct *, cell_data_struct *, 
+int update_fluxes(double, force_data_struct *, energy_bal_struct *, 
+                  cell_data_struct *, snow_data_struct *, soil_con_struct *, 
+                  veg_var_struct *, veg_lib_struct *);
+void update_nodes(energy_bal_struct *, cell_data_struct *, 
                   snow_data_struct *, soil_con_struct *, int);
 void comb_snow_fluxes(double *, double *, double *, double *,
                       double, double, double, double);

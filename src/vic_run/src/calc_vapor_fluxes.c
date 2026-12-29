@@ -1,17 +1,17 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This subroutine calculate the vapor fluxes between snow/soil nodes due to 
- * changes in potential gradient and temperature gradient. (the latter scaled 
- * by an enhancement factor), together with their derivatives.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This subroutine calculate the vapor fluxes between snow/soil nodes due to 
+* changes in potential gradient and temperature gradient. (the latter scaled 
+* by an enhancement factor), together with their derivatives.
+******************************************************************************/
 
 #include "vic_run.h"
 
 /******************************************************************************
- * @brief    Calculate vapor fluxes between snow and soil nodes and their
- *           derivatives.
- *****************************************************************************/
+* @brief   Calculate vapor fluxes between snow and soil nodes and their
+*          derivatives.
+******************************************************************************/
 int
 calc_vapor_fluxes(double             pressure,
                   energy_bal_struct *energy,
@@ -127,8 +127,8 @@ calc_vapor_fluxes(double             pressure,
             double Dv0 = CONST_VAPDIFF * pow(soil_T[i] / CONST_TKFRZ, 2.0) *
                         (CONST_PSTD / pressure);
             Dv0 *= coef_vapor * pow(air, vapor_exp);
-            dair_dT = (CONST_RHORATIO - 1.0) * dtheta_dT[nidx];
-            dair_dpsi = (CONST_RHORATIO - 1.0) * dtheta_dpsi[i] - CONST_RHORATIO * dwat_dpsi0[i];
+            dair_dT = (CONST_RHOFW / CONST_RHOICE - 1.0) * dtheta_dT[nidx];
+            dair_dpsi = ((CONST_RHOFW / CONST_RHOICE) - 1.0) * dtheta_dpsi[i] - (CONST_RHOFW / CONST_RHOICE) * dwat_dpsi0[i];
             double dDv0_dT = Dv0 * (2.0 / soil_T[i] + vapor_exp / air * dair_dT);
             double dDv0_dpsi = Dv0 * (vapor_exp / air * dair_dpsi);
 

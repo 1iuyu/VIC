@@ -273,35 +273,20 @@ set_node_parameters(size_t  Nbedrock,
 ******************************************************************************/
 int
 distribute_node_moisture_properties(cell_data_struct *cell,
-                                    snow_data_struct *snow,
                                     soil_con_struct  *soil_con)
 {
     extern option_struct     options;
-    size_t i;
-    size_t Nsnow = snow->Nsnow;
-    size_t Nsoil = cell->Nsoil;
+    // 初始化变量
+    size_t i, Nsoil = cell->Nsoil;
     double *moist = cell->moist;
     double *ice = cell->ice;
     double *liq = cell->liq;
     double *soil_T = cell->soil_T;
-    double *pack_T = snow->pack_T;
-    double *theta_ice = snow->theta_ice;
-    double *theta_liq = snow->theta_liq;
-    double *theta_moist = snow->theta_moist;
     double *Wsat_node = soil_con->Wsat_node;
     double *soil_porosity = cell->soil_porosity;
     double *matric = cell->matric;
     double *excess_ice = cell->excess_ice;
     double *total_matric = cell->total_matric;
-
-    /* Initialize snow liquid water and ice */
-    for (i = 0; i < Nsnow; i++) {
-        theta_liq[i] = theta_moist[i] * SnowFreezingCurve(SNOWLIQ_FLAG,
-                                                          pack_T[i], 0.0);
-        theta_ice[i] = theta_moist[i] *
-                        (1.0 - theta_liq[i] / theta_moist[i]) *
-                        (CONST_RHOFW / CONST_RHOICE);
-    }
 
     /* Initialize soil liquid water and ice */
     for (i = 0; i < Nsoil; i++) {

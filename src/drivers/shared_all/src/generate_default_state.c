@@ -17,13 +17,14 @@ generate_default_state(all_vars_struct   *all_vars,
                        veg_con_struct    *veg_con,
                        veg_lib_struct    *veg_lib)
 {
+    extern parameters_struct param;
     // 初始化变量
     int         ErrorFlag;
     size_t      Nveg;
     size_t      veg;
     size_t      band;
     size_t      Nsnow;
-    size_t      lidx;
+    size_t      idx;
     size_t      i, k;
     size_t      veg_class;
     double      Canopy_Upper;
@@ -140,20 +141,20 @@ generate_default_state(all_vars_struct   *all_vars,
             }
             /* Initialize soil node temperatures */
             for (k = Nsnow; k < cell[veg].Nnode; k++) {
-                lidx = k - Nsnow;
-                if (zc_soil[lidx] <= 5.0) {
+                idx = k - Nsnow;
+                if (zc_soil[idx] <= 5.0) {
                     T_soil = surf_temp + (soil_con->avg_temp - 
-                                surf_temp) * (zc_soil[lidx] / 5.0);
+                                surf_temp) * (zc_soil[idx] / 5.0);
                 }
-                else if (zc_soil[lidx] <= 10.0) {
+                else if (zc_soil[idx] <= 10.0) {
                     T_soil = soil_con->avg_temp;
                 }
                 else {
-                    T_soil = soil_con->avg_temp + 0.05 * (zc_soil[lidx] - 10.0);
+                    T_soil = soil_con->avg_temp + 0.05 * (zc_soil[idx] - 10.0);
                 }
                 energy[veg].T[k] = T_soil;
                 energy[veg].last_T[k] = T_soil;
-                cell[veg].soil_T[lidx] = T_soil;
+                cell[veg].soil_T[idx] = T_soil;
             }
             /* Initial estimate of temperatures */
             energy[veg].Tfoliage = surf_temp;
@@ -170,19 +171,19 @@ generate_default_state(all_vars_struct   *all_vars,
     for (veg = 0; veg <= Nveg; veg++) {
         if (veg_con[veg].Cv > 0) {            
             /* Initialize soil moistures */
-            for (lidx = 0; lidx < Nsoil; lidx++) {
+            for (idx = 0; idx < Nsoil; idx++) {
                 // 温度大于0，地下水位以上设为田间持水量，地下水位以下设为饱和含水量
-                if (soil_con->Zsum_soil[lidx] <= cell[veg].zwt) {
-                    cell[veg].moist[lidx] = soil_con->Wsat_node[lidx] * 0.7;
+                if (soil_con->Zsum_soil[idx] <= cell[veg].zwt) {
+                    cell[veg].moist[idx] = soil_con->Wsat_node[idx] * 0.7;
                 }
                 else {
-                    cell[veg].moist[lidx] = soil_con->Wsat_node[lidx];
+                    cell[veg].moist[idx] = soil_con->Wsat_node[idx];
                 }
 
-                if (cell[veg].moist[lidx] >
-                    soil_con->Wsat_node[lidx]) {
-                    cell[veg].moist[lidx] =
-                            soil_con->Wsat_node[lidx];
+                if (cell[veg].moist[idx] >
+                    soil_con->Wsat_node[idx]) {
+                    cell[veg].moist[idx] =
+                            soil_con->Wsat_node[idx];
                 }
             }
         }
@@ -198,7 +199,6 @@ generate_default_state(all_vars_struct   *all_vars,
             ErrorFlag =
                     distribute_node_moisture_properties(
                         &cell[veg],
-                        &snow[veg],
                         soil_con);
                         
             if (ErrorFlag == ERROR) {
@@ -212,16 +212,19 @@ generate_default_state(all_vars_struct   *all_vars,
                 cell[veg].last_moist[i] = cell[veg].moist[i];
                 cell[veg].last_totmatric[i] = cell[veg].total_matric[i];
             }
-            band = veg_con[veg].BandIndex;
-            double pressure = force[band].pressure;
-            /* Soil and ice thermal properties for the layer */
-            prepare_full_energy(pressure, 
-                                &cell[veg], 
-                                &energy[veg],
-                                &snow[veg], soil_con);
-                                
-            for (i = 0; i <= cell[veg].Nnode; i++) {
-                energy[veg].last_enthalpy[i] = energy[veg].enthalpy[i];
+
+            /* Snow thermal properties for the layer */
+            for (i = 0; i < Nsnow; i++) {
+                double difft = snow[veg].pack_T[i] - CONST_TKFRZ;
+                double integral = 1.0 / param.SNOW_FRZ_SCALE * atan(param.SNOW_FRZ_SCALE * difft);
+                energy[veg].last_enthalpy[i] = snow_enthalpy(difft, integral, snow[veg].theta_moist[i]);
+            }
+
+            /* Soil thermal properties for the layer */
+            for (i = 0; i < Nsoil; i++) {
+                idx = i + Nsnow;
+                double soil_tkfrz = calc_tkfrz(cell[veg].total_matric[i], NULL);
+                energy[veg].last_enthalpy[idx] = soil_enthalpy(i, soil_tkfrz, &cell[veg], soil_con);
             }
         }
     }

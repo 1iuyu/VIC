@@ -114,7 +114,6 @@ update_snow(double             step_dt,
     /* 定义局部变量指向结构体成员 */
     double snowfall = force->snowf;
     double rainfall = force->rainf;
-    double pressure = force->pressure;
     double *dz_snow = snow->dz_snow;
     double *pack_T = snow->pack_T;
     double *pack_ice = snow->pack_ice;
@@ -147,15 +146,16 @@ update_snow(double             step_dt,
         pack_ice[0] = snow->swq;
         pack_liq[0] = 0.0;
     }
+    
     // 如果有雪层，且雪深大于0.025m，则更新现有雪层的厚度和水当量
     if (snow->Nsnow > 0 && new_layer == 0 && (snowfall > 0.0 || rainfall > 0.0)) {
         pack_ice[0] += snowfall * step_dt;
         pack_liq[0] += rainfall * step_dt;
         dz_snow[0] += delta_depth * step_dt;
     }
+
     // Update node properties
-    update_nodes(pressure, 
-                 energy,  cell, 
+    update_nodes(energy, cell, 
                  snow, soil_con,
                  SNOW_ACCU);
 

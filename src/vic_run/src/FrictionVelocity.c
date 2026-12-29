@@ -1,8 +1,8 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Calculate the aerodynamic resistances.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Calculate the aerodynamic resistances.
+******************************************************************************/
 
 #include "vic_run.h"
 
@@ -126,6 +126,7 @@ FrictionVelocity(double  L_disp,
     return 0;
 
 }
+
 /******************************************************************************
 * @brief   Calculate the aerodynamic resistance for each vegetation layer,
 *          based on Monin-Obukhov (M-O) Similarity Theory (MOST).
@@ -142,6 +143,7 @@ StabilityFunc1(double zeta)
            log((1.0 + chik2) * 0.5) -
            2.0 * atan(chik) + CONST_PI * 0.5;
 }
+
 /******************************************************************************
 * @brief   Calculate the aerodynamic resistance for each vegetation layer,
 *          based on Monin-Obukhov (M-O) Similarity Theory (MOST).
