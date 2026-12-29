@@ -316,6 +316,7 @@ get_global_param(FILE *gp)
                     options.SNOW_BAND = SNOW_BAND_TRUE_BUT_UNSET;
                 }
             }
+
             /*************************************
                Define output files
             *************************************/
@@ -361,6 +362,7 @@ get_global_param(FILE *gp)
                          "\n - check your spelling", optstr);
             }
         }
+        
         fgets(cmdstr, MAXSTRING, gp);
     }
 
