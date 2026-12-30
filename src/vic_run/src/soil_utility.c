@@ -34,7 +34,7 @@ soil_conductivity(double  liq,
     double dair_dice = (air_raw > 0.0) ? -1.0 : 0.0;
     
     // 根据含水量选择计算方法
-    double TK;
+    double TK = 0.0;
     (*dTK_dliq) = 0.0;
     (*dTK_dice) = 0.0;
     

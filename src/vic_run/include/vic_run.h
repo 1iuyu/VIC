@@ -44,7 +44,6 @@ void correct_precip(double *, double, double, double, double);
 int cheak_err(energy_bal_struct *, cell_data_struct *, snow_data_struct *, 
               soil_con_struct *, veg_var_struct *);
 int distribute_node_moisture_properties(cell_data_struct *, soil_con_struct *);
-void distribute_snow_state(double, force_data_struct *, snow_data_struct *);
 double devries_weight(double, double, double);
 double devries_weight_dga(double, double, double);
 int FrictionVelocity(double, double, double *, double *, double *, double *, double *, double);

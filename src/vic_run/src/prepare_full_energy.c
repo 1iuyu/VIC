@@ -117,7 +117,9 @@ prepare_full_energy(double             pressure,
             // 潜热贡献
             svp_flags(pack_T[i], pressure,
                         NULL, &qsaT,
-                        NULL, &qsdT, QSAT | QSDT);
+                        NULL, &qsdT, 
+                        QSAT | QSDT);
+                        
             double air_density = pressure / (CONST_RDAIR * pack_T[i]);
             double dair_dT = -air_density / pack_T[i];
             double drhodT = qsdT * air_density + qsaT * dair_dT;

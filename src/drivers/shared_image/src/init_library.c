@@ -16,7 +16,7 @@ initialize_soil_con(size_t           Nband,
     size_t i;
     
     soil_con->gridcel = MISSING_USI;
-    soil_con->avg_temp = 0.0;
+    soil_con->grnd_temp = 0.0;
     soil_con->elevation = 0.0;
     soil_con->lat = 0.0;
     soil_con->lng = 0.0;

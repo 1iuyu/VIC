@@ -526,7 +526,7 @@ typedef struct {
                                            wilting point (m3/m3) */
     double Wsat_node[MAX_SOILS];      /**< soil moisture content at saturation (m3/m3) */
     double Wmac_node[MAX_SOILS];      /**< minimum volumetric liquid water content for macropore flow */
-    double avg_temp;                  /**< Mean Annual Ground Temperature (K) */
+    double grnd_temp;                 /**< Mean Annual Ground Temperature (K) */
     double alpha_node[MAX_SOILS];     /**< retention shape parameter in van Genuchten equation [1/m] */
     double b_infilt;                  /**< infiltration parameter */
     double b_dynamic;                 /**< Dynamic VIC heterogeniety parameter for infiltration */

@@ -405,11 +405,12 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         }
 
         double denom = conductivity[i] * zdp + conductivity[i+1] * zdn;
-        
+        double denom2 = denom * denom;
+
         if (denom > 1.0e-30) {
             conduct_int[i] = conductivity[i] * conductivity[i+1] / denom;
-            dTKdK_left = conductivity[i+1] * conductivity[i+1] * zdn / (denom * denom);
-            dTKdK_right = conductivity[i] * conductivity[i] * zdp / (denom * denom);
+            dTKdK_left = conductivity[i+1] * conductivity[i+1] * zdn / denom2;
+            dTKdK_right = conductivity[i] * conductivity[i] * zdp / denom2;
         }
         else {
             conduct_int[i] = 0.0;
@@ -430,6 +431,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         else {
             head_diff = matric[nidx] - matric[nidx+1] + dzp;
         }
+        
         liquid_flux[i] = conduct_int[i] * head_diff;
 
         // Derivatives of interface conductivity

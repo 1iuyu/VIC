@@ -134,7 +134,7 @@ vic_init(void)
     get_scatter_nc_field_double(&(filenames.params), "avg_temp",
                                 d2start, d2count, dvar);
     for (i = 0; i < local_domain.ncells_active; i++) {
-        soil_con[i].avg_temp = (double) dvar[i];
+        soil_con[i].grnd_temp = (double) dvar[i];
     }
 
     // b_infilt
