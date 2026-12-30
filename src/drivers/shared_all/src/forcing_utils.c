@@ -51,6 +51,7 @@ q_to_vp(double q,
 
     return vp;
 }
+
 /******************************************************************************
  * @brief   convert surface pressure (Pa) to density (kg/m3) based on
  *          pressure (p), specific humidity (kg/kg), and temperature
@@ -116,6 +117,7 @@ compute_theta_v(double q,
 
     return theta_v;
 }
+
 /******************************************************************************
  * @brief    This routine downscales incoming shortwave radiation from the
  *           grid-cell scale to the elevation-band scale using the difference
@@ -205,6 +207,7 @@ downscale_shortwave(double sw_cell,
 
     return sw_band;
 }
+
 /******************************************************************************
  * @brief    This routine downscales incoming longwave radiation from the
  *           grid-cell scale to the elevation-band scale using atmospheric

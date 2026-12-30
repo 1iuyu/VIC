@@ -108,7 +108,8 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         if (ice_mass > eps) {
             dalpha_dice = -0.98 * VG_alpha[i] / theta_ice[i];
             dexpt_dice = 0.61 * (VG_expt[i] - 1.0) / theta_ice[i];
-        } else {
+        } 
+        else {
             dalpha_dice = 0.0;
             dexpt_dice = 0.0;
         }
@@ -486,14 +487,14 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         }
     }
 
-    // 底部边界条件
+    // 底部零通量边界条件
     if (options.NOFLUX) {
         nidx = cell->Nnode - 1;
         conduct_int[nidx] = 0.0;
         liquid_flux[nidx] = 0.0;
-        dWdQ_left[nidx] = 0.0;
-        dWdQ_right[nidx] = 0.0;
-        dWdE_left[nidx] = 0.0;
-        dWdE_right[nidx] = 0.0;
+        dWdQ_left[nidx]   = 0.0;
+        dWdQ_right[nidx]  = 0.0;
+        dWdE_left[nidx]   = 0.0;
+        dWdE_right[nidx]  = 0.0;
     }
 }
