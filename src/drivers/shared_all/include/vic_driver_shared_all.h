@@ -536,7 +536,6 @@ void alloc_out_data(size_t ngridcells, double ****out_data, stream_struct *strea
 double average(double *ar, size_t n);
 void calc_root_fractions(size_t, cell_data_struct *cell, 
                          soil_con_struct *soil_con, veg_lib_struct *veg_lib);
-double calc_max_daylength(double);
 bool cell_method_from_agg_type(unsigned short int aggtype, char cell_method[]);
 void compute_derived_state_vars(all_vars_struct *, soil_con_struct *,
                                 veg_con_struct *);

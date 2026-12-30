@@ -1,18 +1,27 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This routine computes the state variables (energy balance, water balance,
- * and snow components) that are derived from the variables that are stored in
- * state files.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This routine computes the state variables (energy balance, water balance,
+* and snow components) that are derived from the variables that are stored in
+* state files.
+******************************************************************************/
 
 #include "vic_driver_shared_all.h"
 
 /******************************************************************************
- * @brief    Compute the state variables (energy balance, water balance,
- *           and snow components) that are derived from the variables that
- *           are stored in state files.
- *****************************************************************************/
+* @section PRIVATE_FUNCTION.
+*
+* Internal helper functions.
+******************************************************************************/
+
+static double calc_max_daylength(double lat);
+
+/******************************************************************************
+* @section PUBLICLY_FUNCTION.
+*
+* Compute the state variables (energy balance, water balance, and snow 
+* components) that are derived from the variables that are stored in state files.
+******************************************************************************/
 void
 compute_derived_state_vars(all_vars_struct   *all_vars,
                            soil_con_struct   *soil_con,
@@ -121,4 +130,47 @@ compute_derived_state_vars(all_vars_struct   *all_vars,
             }
         }
     }
+}
+
+/******************************************************************************
+* @brief   This subroutine calculates the maximum daylight duration based on the 
+*          obliquity of the ecliptic as defined by the IAU 1976 standard.
+******************************************************************************/
+static double
+calc_max_daylength(double lat)
+
+{
+    double coslat;
+    double sinlat;
+    double decl = 0.0;
+    double cosdecl;
+    double sindecl;
+    double cosegeom;
+    double sinegeom;
+    double coshss;
+
+    /* calculate cos and sin of latitude */
+    coslat = cos(lat * CONST_PI / 180);
+    sinlat = sin(lat * CONST_PI / 180);
+
+    /* calculate cos and sin of declination */
+    if (lat < 0.0) {
+        decl = -CONST_OBLIQUITY;
+    }
+    cosdecl = cos(decl);
+    sindecl = sin(decl);
+
+    /* calculate daylength as a function of lat and decl */
+    cosegeom = coslat * cosdecl;
+    sinegeom = sinlat * sindecl;
+    coshss = -(sinegeom) / cosegeom;
+    if (coshss < -1.0) {
+        coshss = -1.0; /* 24-hr daylight */
+    }
+    if (coshss > 1.0) {
+        coshss = 1.0; /* 0-hr daylight */
+    }
+    // max daylength
+    return 2.0 * CONST_SECPERRAD * acos(coshss);
+
 }
