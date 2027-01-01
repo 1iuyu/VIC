@@ -1,21 +1,21 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Run routing over the domain.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Run routing over the domain.
+******************************************************************************/
 
 #include "rout.h"
 
 /******************************************************************************
-* @brief        This subroutine controls the MOSART routing over the domain.
+* @brief   This subroutine controls the MOSART routing over the domain.
 ******************************************************************************/
 void
-rout_run(void)
+rout_run(double          ***out_data,
+         rout_struct       *rout,
+         atmos_data_struct *atmos,
+         rout_param_struct *rout_param)
 {
-    extern double           ***out_data;
     extern domain_struct       local_domain;
-    extern rout_struct        *rout;
-    extern atmos_data_struct  *atmos;
     extern parameters_struct   param;
     extern global_param_struct global_param;
     int    ErrorFlag;
@@ -29,33 +29,38 @@ rout_run(void)
     for (i = 0; i < local_domain.ncells_active; i++) {
         rout[i].runoff = out_data[i][OUT_RUNOFF][0];
         rout[i].baseflow = out_data[i][OUT_BASEFLOW][0];
+        // Ensure that runoff and baseflow are non-negative
         if (rout[i].baseflow < 0.0) {
             rout[i].baseflow = 0.0;
         }
     }
+
     // 初始化upstream
     for (i = 0; i < local_domain.ncells_active; i++) {
         rout[i].upstream = 0.0;
         rout[i].discharge = 0.0;
     }
+
     // 存在模拟区域外的上游来水，需要将其加入到upstream中
     for (i = 0; i < local_domain.ncells_active; i++) {
         rout[i].upstream = atmos[i].channel_in[NR];
     }
+
     // Run the convolution on the master node
     for (i = 0; i < local_domain.ncells_active; i++) {
         // 格点汇流顺序
-        j = rout[i].rout_param.routing_order;
+        j = rout_param->routing_order[i];
         // 下游格点索引
-        d = rout[j].rout_param.downstream;
+        d = rout_param->downstream[j];
 
-        ErrorFlag = Euler_Routing(j, step_dt);
-
-        total_input += rout[j].sub_channel.etin;
+        ErrorFlag = rout_rhysics(j, step_dt, rout);
 
         if (ErrorFlag == ERROR) {
             log_err("Error in Euler_Routing");
         }
+        
+        total_input += rout[j].sub_channel.etin;
+
         // 将当前格点的流量加到下游格点的流量上
         if (d < local_domain.ncells_active) {
             rout[d].upstream += rout[j].discharge;
@@ -65,6 +70,7 @@ rout_run(void)
             total_output += rout[j].discharge;
         }
     }
+
     // 统计总存储（所有水体）
     for (i = 0; i < local_domain.ncells_active; i++) {
         // 计算总存储[m/s]
@@ -75,6 +81,7 @@ rout_run(void)
             rout[i].sub_channel.wt +    // 子河道
             rout[i].main_channel.wr;    // 主河道
     }
+
     // 计算存储变化
     double storage_change = total_storage - rout[0].total_storage_prev;
 

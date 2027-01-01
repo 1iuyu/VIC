@@ -1,17 +1,17 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This routine initailizes the vegetation variable array.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This routine initailizes the vegetation variable array.
+******************************************************************************/
 
 #include "vic_driver_shared_all.h"
 
 /******************************************************************************
- * @brief    This routine initailizes the vegetation variable array.
- *****************************************************************************/
+* @brief    This routine initailizes the vegetation variable array.
+******************************************************************************/
 void
-initialize_veg(veg_var_struct *veg_var,
-               size_t          Nveg)
+initialize_veg_var(veg_var_struct *veg_var,
+                   size_t          Nveg)
 {
     size_t i, j;
     for (i = 0; i < Nveg; i++) {

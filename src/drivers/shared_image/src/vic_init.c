@@ -1,26 +1,25 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Initialize model parameters
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Initialize model parameters
+******************************************************************************/
 
 #include "vic_driver_shared_image.h"
 
 /******************************************************************************
- * @brief    Initialize model parameters
- *****************************************************************************/
+* @brief   Initialize model parameters
+******************************************************************************/
 void
-vic_init(void)
+vic_init(all_vars_struct  *all_vars,
+         soil_con_struct  *soil_con,
+         veg_con_struct  **veg_con,
+         veg_lib_struct   *veg_lib)
 {
-    extern all_vars_struct    *all_vars;
     extern size_t              current;
     extern domain_struct       global_domain;
     extern domain_struct       local_domain;
     extern option_struct       options;
     extern filenames_struct    filenames;
-    extern soil_con_struct    *soil_con;
-    extern veg_con_struct    **veg_con;
-    extern veg_lib_struct     *veg_lib;
     extern parameters_struct   param;
     extern optical_struct      optical;
     extern int                 mpi_rank;
@@ -1457,7 +1456,7 @@ vic_init(void)
         nveg = veg_con[i][0].vegetat_type_num;
         initialize_snow(all_vars[i].snow, nveg);
         initialize_cell(all_vars[i].cell, nveg);
-        initialize_veg(all_vars[i].veg_var, nveg);
+        initialize_veg_var(all_vars[i].veg_var, nveg);
         initialize_energy(all_vars[i].energy, nveg);
     }
 

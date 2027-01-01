@@ -1,13 +1,13 @@
 /******************************************************************************
  * @section DESCRIPTION
  *
- * This routine initializes the soil variable arrays for each new grid cell.
+ * This routine initializes the cell variable arrays for each new grid cell.
  *****************************************************************************/
 
 #include "vic_driver_shared_all.h"
 
 /******************************************************************************
- * @brief    This routine initializes the soil variable arrays for each new
+ * @brief    This routine initializes the cell variable arrays for each new
  *           grid cell.
  *****************************************************************************/
 void

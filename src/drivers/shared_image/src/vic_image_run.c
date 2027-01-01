@@ -1,28 +1,30 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Run function for image mode driver.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Run function for image mode driver.
+******************************************************************************/
 
 #include "vic_driver_shared_image.h"
-#include "rout.h"
 
 /******************************************************************************
- * @brief    Run VIC for one timestep and store output data
- *****************************************************************************/
+* @brief   Run VIC for one timestep and store output data
+******************************************************************************/
 void
-vic_image_run(dmy_struct *dmy_current)
+vic_image_run(double         ****out_data,
+              atmos_data_struct *atmos,
+              all_vars_struct   *all_vars,
+              dmy_struct        *dmy_current,
+              soil_con_struct   *soil_con,
+              veg_con_struct   **veg_con,
+              veg_hist_struct  **veg_hist,
+              veg_lib_struct    *veg_lib,
+              rout_struct       *rout,
+              rout_param_struct *rout_param,
+              stream_struct     *output_streams)
 {
-    extern all_vars_struct    *all_vars;
     extern domain_struct       local_domain;
     extern option_struct       options;
     extern global_param_struct global_param;
-    extern double          ****out_data;
-    extern stream_struct      *output_streams;
-    extern soil_con_struct    *soil_con;
-    extern veg_con_struct    **veg_con;
-    extern veg_hist_struct   **veg_hist;
-    extern veg_lib_struct     *veg_lib;
 
     char                       dmy_str[MAXSTRING];
     size_t                     i;
@@ -51,7 +53,7 @@ vic_image_run(dmy_struct *dmy_current)
 
     // run routing over the domain
     if (options.ROUT) {
-        rout_run();     // Routing routine (extension)
+        rout_run(out_data, rout, atmos, rout_param);     // Routing routine (extension)
     }
     
     for (i = 0; i < options.Noutstreams; i++) {

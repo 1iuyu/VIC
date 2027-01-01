@@ -873,7 +873,7 @@ typedef struct {
     double dCs_dtheta[MAX_NODES];      /**< derivatives in heat capacity w.r.t. volumetric liquid water content (J m-3) */
     double dFracLiq_dT[MAX_NODES];     /**< derivatives in liquid water content w.r.t. temperature */
     double dkappa_dT[MAX_NODES];       /**< derivative in thermal conductivity w.r.t. temperature */
-    double dkappa_dwat[MAX_NODES];     /**< derivative in thermal conductivity w.r.t. volumetric liquid water */
+    double dkappa_dwat[MAX_NODES];       /**< derivative in thermal conductivity w.r.t. matric head or volumetric liquid water */
     double dconduct_dT[MAX_NODES];     /**< derivative of hydraulic conductivity w.r.t. temperature */
     double liquid_flux[MAX_NODES];     /**< liquid flux through the soil column (m/s) */
     double vapor_flux[MAX_NODES];      /**< vapor flux through the soil column (mm/s) */

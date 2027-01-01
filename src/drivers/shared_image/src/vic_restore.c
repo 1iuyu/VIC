@@ -1,21 +1,30 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Read initial model state.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Read initial model state.
+******************************************************************************/
 
 #include "vic_driver_shared_image.h"
-#include "rout.h"
 
 /******************************************************************************
- * @brief    Read initial model state.
- *****************************************************************************/
+* @section PRIVATE_FUNCTION.
+*
+* Internal helper functions.
+******************************************************************************/
+
+static void check_init_state_file(soil_con_struct *soil_con);
+
+/******************************************************************************
+* @section PUBLICLY_FUNCTION.
+*
+* Read initial model state.
+******************************************************************************/
 void
-vic_restore(void)
+vic_restore(all_vars_struct *all_vars,
+            soil_con_struct *soil_con,
+            rout_struct     *rout)
 {
     extern int                 mpi_rank;
-    extern all_vars_struct    *all_vars;
-    extern rout_struct        *rout;
     extern domain_struct       global_domain;
     extern domain_struct       local_domain;
     extern option_struct       options;
@@ -40,7 +49,7 @@ vic_restore(void)
     }
 
     // validate state file dimensions and coordinate variables
-    check_init_state_file();
+    check_init_state_file(soil_con);
     // read state variables
 
     // allocate memory for variables to be stored
@@ -786,14 +795,13 @@ vic_restore(void)
  * @brief    Check that the initial state file matches the global parameter
              settings
  *****************************************************************************/
-void
-check_init_state_file(void)
+static void
+check_init_state_file(soil_con_struct *soil_con)
 {
     extern filenames_struct filenames;
     extern domain_struct    global_domain;
     extern domain_struct    local_domain;
     extern option_struct    options;
-    extern soil_con_struct *soil_con;
     extern int              mpi_rank;
 
     int                     status;

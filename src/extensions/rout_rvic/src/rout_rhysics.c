@@ -14,11 +14,11 @@
 *               snow code for both the full_energy and water_balance models.
 ******************************************************************************/
 int
-Euler_Routing(size_t i,
-              double step_dt)
+rout_rhysics(size_t       i,
+             double       step_dt,
+             rout_struct *rout)
 {
     extern parameters_struct param;
-    extern rout_struct      *rout;
     extern domain_struct local_domain;
 
     size_t j, k, m;
@@ -31,8 +31,9 @@ Euler_Routing(size_t i,
     ********************************/
     rout[i].hillslope.ehout = -CREHT_nosqrt(rout[i].hillslope.hslpsqrt, rout[i].hillslope.nh, 
                             rout[i].drainage_density, rout[i].hillslope.yh);
-    if (rout[i].hillslope.ehout < 0. &&
-        rout[i].hillslope.wh + (rout[i].runoff + rout[i].hillslope.ehout) * step_dt < TOL_VALUE) {
+
+    if (rout[i].hillslope.ehout < 0.0 &&
+        rout[i].hillslope.wh + (rout[i].runoff + rout[i].hillslope.ehout) * step_dt < ROUT_EPS) {
         rout[i].hillslope.ehout = -(rout[i].runoff + rout[i].hillslope.wh / step_dt);
     }
     rout[i].hillslope.dwh = (rout[i].runoff + rout[i].hillslope.ehout);
@@ -40,6 +41,7 @@ Euler_Routing(size_t i,
 
     rout[i].sub_channel.etin = (-rout[i].hillslope.ehout + rout[i].baseflow) * 
                     local_domain.locations[i].area * local_domain.locations[i].frac;
+
     // Update hydraulic properties of the hillslope
     rout[i].hillslope.yh = rout[i].hillslope.wh;
 
@@ -48,9 +50,9 @@ Euler_Routing(size_t i,
     ********************************/ 
     rout[i].main_channel.erlateral = 0.0;
     double discharge_volume = 0.0;
-    for (j = 0; j < DLevelH2R; j++) {
+    for (j = 0; j < NSUB_HILLSLOPE; j++) {
         double erlateral_sum = 0.0;   // 用于累计侧向入流体积
-        localDeltaT = step_dt / DLevelH2R / sub_steps;
+        localDeltaT = step_dt / NSUB_HILLSLOPE / sub_steps;
         for (k = 0; k < sub_steps; k++) {
             if (rout[i].sub_channel.tlen <= rout[i].hillslope.hlen) {
                 rout[i].sub_channel.etout = -rout[i].sub_channel.etin;
@@ -60,7 +62,7 @@ Euler_Routing(size_t i,
                             rout[i].sub_channel.nt, rout[i].sub_channel.rt);
                 rout[i].sub_channel.etout = -rout[i].sub_channel.vt * rout[i].sub_channel.mt;
                 if (rout[i].sub_channel.wt + (rout[i].sub_channel.etin + 
-                                        rout[i].sub_channel.etout) * localDeltaT < TOL_VALUE) {
+                                        rout[i].sub_channel.etout) * localDeltaT < ROUT_EPS) {
                     rout[i].sub_channel.etout = -(rout[i].sub_channel.etin +
                                                 rout[i].sub_channel.wt / localDeltaT);
                     if (rout[i].sub_channel.mt > 0.0) {
@@ -85,12 +87,12 @@ Euler_Routing(size_t i,
             }
             erlateral_sum += (-rout[i].sub_channel.etout) * localDeltaT;
         }
-        rout[i].main_channel.erlateral = erlateral_sum / (step_dt / DLevelH2R);   // m³/s
+        rout[i].main_channel.erlateral = erlateral_sum / (step_dt / NSUB_HILLSLOPE);   // m³/s
 
         /********************************
              Main network routing
         ********************************/
-        localDeltaT = step_dt / DLevelH2R / river_steps;
+        localDeltaT = step_dt / NSUB_HILLSLOPE / river_steps;
         for (m = 0; m < river_steps; m++) {
             // 上游来水
             rout[i].main_channel.erin = rout[i].upstream;
@@ -110,9 +112,10 @@ Euler_Routing(size_t i,
                     rout[i].main_channel.erout = -rout[i].main_channel.vr * rout[i].main_channel.mr;
                     if (rout[i].main_channel.erout < 0.0 && rout[i].main_channel.wr +
                         (rout[i].main_channel.erin + rout[i].main_channel.erlateral + 
-                            rout[i].main_channel.erout) * localDeltaT < TOL_VALUE) {
-                        rout[i].main_channel.erout = -(rout[i].main_channel.erin + rout[i].main_channel.wr +
-                            rout[i].main_channel.erlateral / localDeltaT);
+                                rout[i].main_channel.erout) * localDeltaT < ROUT_EPS) {
+                        rout[i].main_channel.erout = -(rout[i].main_channel.erin +
+                            rout[i].main_channel.erlateral +
+                            rout[i].main_channel.wr / localDeltaT);
                         if (rout[i].main_channel.mr > 0.0) {
                             rout[i].main_channel.vr = -rout[i].main_channel.erout/rout[i].main_channel.mr;
                         }
@@ -121,7 +124,7 @@ Euler_Routing(size_t i,
             }
             rout[i].main_channel.dwr = rout[i].main_channel.erin + rout[i].main_channel.erout + 
                     rout[i].main_channel.erlateral;
-            if (rout[i].main_channel.wr / localDeltaT + rout[i].main_channel.dwr < -TOL_VALUE) {
+            if (rout[i].main_channel.wr / localDeltaT + rout[i].main_channel.dwr < -ROUT_EPS) {
                 log_warn("Negative storage in main channel, setting outflow to zero");
                 rout[i].main_channel.erout = 0.0;
                 rout[i].main_channel.vr = 0.0;
@@ -155,8 +158,8 @@ Euler_Routing(size_t i,
 }
 
 /******************************************************************************
- * @brief    Calculating channel velocity according to Manning's equation.
- *****************************************************************************/
+* @brief   Calculating channel velocity according to Manning's equation.
+******************************************************************************/
 double
 CRVRMAN_nosqrt(double sqrtslp,
                double nn,
@@ -174,8 +177,8 @@ CRVRMAN_nosqrt(double sqrtslp,
 }
 
 /******************************************************************************
- * @brief   Function for overland from hillslope into the sub-network channels
- *****************************************************************************/
+* @brief   Function for overland from hillslope into the sub-network channels
+******************************************************************************/
 double
 CREHT_nosqrt(double sqrthslp,
              double nh,
@@ -192,8 +195,8 @@ CREHT_nosqrt(double sqrthslp,
 }
 
 /******************************************************************************
- * @brief   Function for estimate wetted channel area
- *****************************************************************************/
+* @brief   Function for estimate wetted channel area
+******************************************************************************/
 double
 GRMR(double wr,     // storage of water in the channel (mm)
      double rlen)   // channel length
@@ -211,15 +214,15 @@ GRMR(double wr,     // storage of water in the channel (mm)
 }
 
 /******************************************************************************
- * @brief   Function for estimating water depth assuming rectangular channel
- *****************************************************************************/
+* @brief   Function for estimating water depth assuming rectangular channel
+******************************************************************************/
 double
 GRHT(double mt,     // wetted channel area
      double twid)   // channel width
 {
     double ht;
 
-    if (mt < TOL_VALUE) {
+    if (mt < ROUT_EPS) {
         ht = 0.0;
     }
     else {
@@ -229,15 +232,15 @@ GRHT(double mt,     // wetted channel area
 }
 
 /******************************************************************************
- * @brief   Function for estimating wetted perimeter assuming rectangular channel
- *****************************************************************************/
+* @brief   Function for estimating wetted perimeter assuming rectangular channel
+******************************************************************************/
 double
 GRPT(double ht,     // wetted channel depth
      double twid)   // channel width
 {
     double pr;      // wetted perimeter
 
-    if (ht < TOL_VALUE) {
+    if (ht < ROUT_EPS) {
         pr = 0.0;
     }
     else {
@@ -247,15 +250,15 @@ GRPT(double ht,     // wetted channel depth
 }
 
 /******************************************************************************
- * @brief   Function for estimating wetted perimeter assuming rectangular channel
- *****************************************************************************/
+* @brief   Function for estimating wetted perimeter assuming rectangular channel
+******************************************************************************/
 double
 GRRR(double mr,     // wetted channel area
      double pr)     // wetted perimeter
 {
     double rr;      // hydraulic radius
 
-    if (pr < TOL_VALUE) {
+    if (pr < ROUT_EPS) {
         rr = 0.0;
     }
     else {
@@ -265,9 +268,9 @@ GRRR(double mr,     // wetted channel area
 }
 
 /******************************************************************************
- * @brief   Function for estimating maximum water depth assuming rectangular 
- *          channel and tropezoidal flood plain.
- *****************************************************************************/
+* @brief   Function for estimating maximum water depth assuming rectangular 
+*          channel and tropezoidal flood plain.
+******************************************************************************/
 double
 GRHR(double mr,       // wetted channel area
      double rwidth,   // channel width
@@ -277,15 +280,15 @@ GRHR(double mr,       // wetted channel area
     double hr;      // water depth
     double slope = 0.1;
     double deltamr = 0.0;
-    if (mr <= TOL_VALUE) {
+    if (mr <= ROUT_EPS) {
         hr = 0.0;
     }
     else {
-        if (mr - rwidth * rwidth < TOL_VALUE) {
+        if (mr - rwidth * rwidth < ROUT_EPS) {
             hr = mr / rwidth;
         }
         else {
-            if (mr > rdepth * rwidth + (rwidth + rwidth0) * slope * ((rwidth0 - rwidth) / 2.0) / 2.0 + TOL_VALUE) {
+            if (mr > rdepth * rwidth + (rwidth + rwidth0) * slope * ((rwidth0 - rwidth) / 2.0) / 2.0 + ROUT_EPS) {
                 deltamr = mr - rdepth * rwidth - (rwidth + rwidth0) * slope * ((rwidth0 - rwidth) / 2.0) / 2.0;
                 hr = rdepth + slope * ((rwidth0 - rwidth) / 2.0) + deltamr / (rwidth0);
             }
@@ -300,9 +303,9 @@ GRHR(double mr,       // wetted channel area
 }
 
 /******************************************************************************
- * @brief   Function for estimating maximum water depth assuming rectangular 
- *          channel and tropezoidal flood plain.
- *****************************************************************************/
+* @brief   Function for estimating maximum water depth assuming rectangular 
+*          channel and tropezoidal flood plain.
+******************************************************************************/
 double
 GRPR(double hr,       // wetted channel depth
      double rwidth,   // channel width
@@ -319,15 +322,15 @@ GRPR(double hr,       // wetted channel depth
         sinatanSLOPE1defr = 1.0 / (sin(atan(slope)));
         first = false;
     }
-    if(hr < TOL_VALUE) {
+    if(hr < ROUT_EPS) {
         pr = 0.0;
     }
     else {
-        if(hr <= rdepth + TOL_VALUE) { // not flooded
+        if(hr <= rdepth + ROUT_EPS) { // not flooded
             pr = 2.0 * hr + rwidth;
         }
         else {
-            if(hr > rdepth + ((rwidth0-rwidth)/2.0) * slope + TOL_VALUE) { // fully flooded
+            if(hr > rdepth + ((rwidth0-rwidth)/2.0) * slope + ROUT_EPS) { // fully flooded
                 deltahr = hr - rdepth - ((rwidth0-rwidth)/2.0)*slope;
                 pr =  rwidth + 2.0*(rdepth + ((rwidth0-rwidth)/2.0) * slope * sinatanSLOPE1defr + deltahr);
             }
@@ -336,5 +339,6 @@ GRPR(double hr,       // wetted channel depth
             }
         }
     }
+
     return pr;
 }

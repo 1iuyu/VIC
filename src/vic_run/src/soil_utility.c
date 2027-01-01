@@ -25,8 +25,8 @@ soil_conductivity(double  liq,
                   double  wet_soilden,
                   double  dry_soilnum,
                   double  dry_soilden,
-                  double *dTK_dliq,
-                  double *dTK_dice)
+                  double *dkappa_dliq,
+                  double *dkappa_dice)
 {    
     double air_raw = soil_pore - liq - ice - excess_ice;
     double air = max(air_raw, 0.0);
@@ -35,8 +35,8 @@ soil_conductivity(double  liq,
     
     // 根据含水量选择计算方法
     double TK = 0.0;
-    (*dTK_dliq) = 0.0;
-    (*dTK_dice) = 0.0;
+    (*dkappa_dliq) = 0.0;
+    (*dkappa_dice) = 0.0;
     
     if (liq > TK_VLMT) {
         // 空气的形状因子随含水量变化
@@ -60,11 +60,11 @@ soil_conductivity(double  liq,
                              W_air * dair_dliq * CONST_KDAIR + 
                              dW_air_dliq * air * CONST_KDAIR;
         double ddenom_dliq = 1.0 + W_air * dair_dliq + dW_air_dliq * air;
-        (*dTK_dliq) = (dnumer_dliq - TK * ddenom_dliq) / denom;
+        (*dkappa_dliq) = (dnumer_dliq - TK * ddenom_dliq) / denom;
         // 热导率对冰含量的导数
         double dnumer_dice = CONST_KICE + W_air * dair_dice * CONST_KDAIR;
         double ddenom_dice = 1.0 + W_air * dair_dice;
-        (*dTK_dice) = (dnumer_dice - TK * ddenom_dice) / denom;
+        (*dkappa_dice) = (dnumer_dice - TK * ddenom_dice) / denom;
     } 
     else {        
         // 干燥时的空气体积 = 总孔隙度 - 冰
@@ -114,8 +114,8 @@ soil_conductivity(double  liq,
 
         if (liq <= liq_start) {
             TK = TK_dry;
-            (*dTK_dliq) = 0.0;
-            (*dTK_dice) = dTKdry_dice;
+            (*dkappa_dliq) = 0.0;
+            (*dkappa_dice) = dTKdry_dice;
         }
         else {
             double x = (liq - liq_start) / delta_liq;
@@ -123,21 +123,21 @@ soil_conductivity(double  liq,
             double dS_dliq = 6.0 * x * (1.0 - x) / delta_liq;
 
             TK = (1.0 - S) * TK_dry + S * TK_wet_vlmt;
-            (*dTK_dliq) = dS_dliq * (TK_wet_vlmt - TK_dry);
-            (*dTK_dice) = (1.0 - S) * dTKdry_dice + S * dTKwet_vlmt_dice;
+            (*dkappa_dliq) = dS_dliq * (TK_wet_vlmt - TK_dry);
+            (*dkappa_dice) = (1.0 - S) * dTKdry_dice + S * dTKwet_vlmt_dice;
         }
     }
 
     // 热导率上下限截断
     if (TK < CONST_KDAIR) {
         TK = CONST_KDAIR;
-        (*dTK_dliq) = 0.0;
-        (*dTK_dice) = 0.0;
+        (*dkappa_dliq) = 0.0;
+        (*dkappa_dice) = 0.0;
     }
     if (TK > CONST_KQUARTZ) {
         TK = CONST_KQUARTZ;
-        (*dTK_dliq) = 0.0;
-        (*dTK_dice) = 0.0;
+        (*dkappa_dliq) = 0.0;
+        (*dkappa_dice) = 0.0;
     }
     
     return TK;

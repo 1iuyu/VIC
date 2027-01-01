@@ -1,27 +1,26 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Allocate memory for VIC structures.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Allocate memory for VIC structures.
+******************************************************************************/
 
 #include "vic_driver_shared_image.h"
 
 /******************************************************************************
- * @brief    Allocate memory for VIC structures.
- *****************************************************************************/
+* @brief   Allocate memory for VIC structures.
+******************************************************************************/
 void
-vic_alloc(void)
+vic_alloc(double          ***out_data,
+          all_vars_struct   *all_vars,
+          atmos_data_struct *atmos,
+          soil_con_struct   *soil_con,
+          veg_con_struct   **veg_con,
+          veg_hist_struct  **veg_hist,
+          veg_lib_struct    *veg_lib)
 {
-    extern all_vars_struct   *all_vars;
-    extern atmos_data_struct *atmos;
-    extern domain_struct      local_domain;
-    extern option_struct      options;
-    extern double          ***out_data;
-    extern soil_con_struct   *soil_con;
-    extern veg_con_struct   **veg_con;
-    extern veg_lib_struct    *veg_lib;
-    extern veg_hist_struct  **veg_hist;
-    size_t                    i, j;
+    extern domain_struct     local_domain;
+    extern option_struct     options;
+    size_t                   i, j;
 
     // allocate memory for force structure
     atmos = malloc(local_domain.ncells_active * sizeof(*atmos));

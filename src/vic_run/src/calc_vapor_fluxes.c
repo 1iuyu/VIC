@@ -128,7 +128,8 @@ calc_vapor_fluxes(double             pressure,
                         (CONST_PSTD / pressure);
             Dv0 *= coef_vapor * pow(air, vapor_exp);
             dair_dT = (CONST_RHOFW / CONST_RHOICE - 1.0) * dtheta_dT[nidx];
-            dair_dpsi = ((CONST_RHOFW / CONST_RHOICE) - 1.0) * dtheta_dpsi[i] - (CONST_RHOFW / CONST_RHOICE) * dwat_dpsi0[i];
+            dair_dpsi = ((CONST_RHOFW / CONST_RHOICE) - 1.0) * dtheta_dpsi[i] - 
+                        (CONST_RHOFW / CONST_RHOICE) * dwat_dpsi0[i];
             double dDv0_dT = Dv0 * (2.0 / soil_T[i] + vapor_exp / air * dair_dT);
             double dDv0_dpsi = Dv0 * (vapor_exp / air * dair_dpsi);
 
@@ -280,9 +281,9 @@ calc_vapor_fluxes(double             pressure,
     if (options.NOFLUX) {
         nidx = cell->Nnode - 1;
         vapor_flux[nidx] = 0.0;
-        dWdQ_left[nidx] = 0.0;
+        dWdQ_left[nidx]  = 0.0;
         dWdQ_right[nidx] = 0.0;
-        dWdE_left[nidx] = 0.0;
+        dWdE_left[nidx]  = 0.0;
         dWdE_right[nidx] = 0.0;
     }
 

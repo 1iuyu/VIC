@@ -10,23 +10,22 @@
  * @brief    Read atmospheric forcing data.
  *****************************************************************************/
 void
-vic_force(void)
+vic_force(atmos_data_struct  *atmos,
+          all_vars_struct    *all_vars,
+          soil_con_struct    *soil_con,
+          dmy_struct         *dmy,
+          veg_con_struct    **veg_con,
+          veg_hist_struct   **veg_hist)
 {
     extern size_t              NF;
     extern size_t              NR;
     extern size_t              current;
     extern int                 mpi_rank;
-    extern atmos_data_struct  *atmos;
-    extern all_vars_struct    *all_vars;
-    extern dmy_struct         *dmy;
     extern domain_struct       global_domain;
     extern domain_struct       local_domain;
     extern filenames_struct    filenames;
     extern global_param_struct global_param;
     extern option_struct       options;
-    extern soil_con_struct    *soil_con;
-    extern veg_con_struct    **veg_con;
-    extern veg_hist_struct   **veg_hist;
     extern param_set_struct    param_set;
     extern parameters_struct   param;
 
@@ -60,8 +59,8 @@ vic_force(void)
 
     // Air temperature: air_temp
     for (j = 0; j < NF; j++) {
-        d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                     j;
+        d3start[0] = global_param.forceskip[0] + 
+                     global_param.forceoffset[0] + j;
         get_scatter_nc_field_double(&(filenames.forcing[0]),
                                     param_set.TYPE[AIR_TEMP].varname,
                                     d3start, d3count, dvar);
@@ -69,11 +68,13 @@ vic_force(void)
             atmos[i].air_temp[j] = (double) dvar[i];
         }
     }
+
+    // Precipitation: prec [mm/s] or rainf [mm/s] and snowf [mm/s]
     if (has_prec && !has_rain && !has_snow) {
         // Precipitation: prec [mm/s]
         for (j = 0; j < NF; j++) {
-            d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                        j;
+            d3start[0] = global_param.forceskip[0] + 
+                         global_param.forceoffset[0] + j;
             get_scatter_nc_field_double(&(filenames.forcing[0]),
                                         param_set.TYPE[PREC].varname,
                                         d3start, d3count, dvar);
@@ -88,8 +89,8 @@ vic_force(void)
         if (has_rain && has_snow) {
             // Snowfall: snowf [mm/s]
             for (j = 0; j < NF; j++) {
-                d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                            j;
+                d3start[0] = global_param.forceskip[0] + 
+                             global_param.forceoffset[0] + j;
                 get_scatter_nc_field_double(&(filenames.forcing[0]),
                                             param_set.TYPE[SNOWF].varname,
                                             d3start, d3count, dvar);
@@ -99,8 +100,8 @@ vic_force(void)
             }
             // Rainfall: rainf [mm/s]
             for (j = 0; j < NF; j++) {
-                d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                            j;
+                d3start[0] = global_param.forceskip[0] + 
+                             global_param.forceoffset[0] + j;
                 get_scatter_nc_field_double(&(filenames.forcing[0]),
                                             param_set.TYPE[RAINF].varname,
                                             d3start, d3count, dvar);
@@ -116,8 +117,8 @@ vic_force(void)
 
     // downward shortwave in W/m2
     for (j = 0; j < NF; j++) {
-        d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                     j;
+        d3start[0] = global_param.forceskip[0] + 
+                     global_param.forceoffset[0] + j;
         get_scatter_nc_field_double(&(filenames.forcing[0]),
                                     param_set.TYPE[SWDOWN].varname,
                                     d3start, d3count, dvar);
@@ -128,8 +129,8 @@ vic_force(void)
 
     // downward longwave in W/m2
     for (j = 0; j < NF; j++) {
-        d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                     j;
+        d3start[0] = global_param.forceskip[0] + 
+                     global_param.forceoffset[0] + j;
         get_scatter_nc_field_double(&(filenames.forcing[0]),
                                     param_set.TYPE[LWDOWN].varname,
                                     d3start, d3count, dvar);
@@ -140,8 +141,8 @@ vic_force(void)
 
     // Wind speed: wind [m/s]
     for (j = 0; j < NF; j++) {
-        d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                     j;
+        d3start[0] = global_param.forceskip[0] + 
+                     global_param.forceoffset[0] + j;
         get_scatter_nc_field_double(&(filenames.forcing[0]),
                                     param_set.TYPE[WIND].varname,
                                     d3start, d3count, dvar);
@@ -152,8 +153,8 @@ vic_force(void)
 
     // rel_humid [%]
     for (j = 0; j < NF; j++) {
-        d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                     j;
+        d3start[0] = global_param.forceskip[0] + 
+                     global_param.forceoffset[0] + j;
         get_scatter_nc_field_double(&(filenames.forcing[0]),
                                     param_set.TYPE[REL_HUMID].varname,
                                     d3start, d3count, dvar);
@@ -164,8 +165,8 @@ vic_force(void)
 
     // Pressure: pressure [Pa]
     for (j = 0; j < NF; j++) {
-        d3start[0] = global_param.forceskip[0] + global_param.forceoffset[0] +
-                     j;
+        d3start[0] = global_param.forceskip[0] + 
+                     global_param.forceoffset[0] + j;
         get_scatter_nc_field_double(&(filenames.forcing[0]),
                                     param_set.TYPE[PRESSURE].varname,
                                     d3start, d3count, dvar);
@@ -198,6 +199,7 @@ vic_force(void)
                 atmos[i].Catm[j] = (double) dvar[i];
             }
         }
+
         // Fraction of shortwave that is direct
         for (j = 0; j < NF; j++) {
             d3start[0] = global_param.forceskip[0] +
@@ -209,6 +211,7 @@ vic_force(void)
                 atmos[i].fdir[j] = (double) dvar[i];
             }
         }
+
         // Photosynthetically active radiation
         for (j = 0; j < NF; j++) {
             d3start[0] = global_param.forceskip[0] +
@@ -492,6 +495,7 @@ vic_force(void)
             all_vars[i].force[band].wet_bulb = calc_wet_bulb(all_vars[i].force[band].air_temp,
                                                              all_vars[i].force[band].pressure,
                                                              all_vars[i].force[band].rel_humid);
+                                                             
             // precipitation (mm/s) for band scale
             if (has_prec && !has_rain && !has_snow) {
                 all_vars[i].force[band].prec = atmos[i].prec[NR] * soil_con[i].Pfactor[band];
@@ -517,9 +521,9 @@ vic_force(void)
 }
 
 /******************************************************************************
- * @brief    Determine timestep and start year, month, day, and seconds 
- *           of forcing files
- *****************************************************************************/
+* @brief    Determine timestep and start year, month, day, and seconds 
+*           of forcing files
+******************************************************************************/
 void
 get_forcing_file_info(param_set_struct *param_set,
                       size_t            file_num)

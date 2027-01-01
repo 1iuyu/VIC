@@ -1,16 +1,16 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This routine reads the VIC model global control file, getting values for
- * global parameters, model options, and debugging controls.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This routine reads the VIC model global control file, getting values for
+* global parameters, model options, and debugging controls.
+******************************************************************************/
 
 #include "vic_driver_image.h"
 
 /******************************************************************************
- * @brief    Read the VIC model global control file, getting values for
- *           global parameters, model options, and debugging controls.
- *****************************************************************************/
+* @brief   Read the VIC model global control file, getting values for
+*          global parameters, model options, and debugging controls.
+******************************************************************************/
 void
 get_global_param(FILE *gp)
 {

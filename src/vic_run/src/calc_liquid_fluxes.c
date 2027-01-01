@@ -39,14 +39,14 @@ calc_liquid_fluxes(energy_bal_struct *energy,
     double dKsat_dice = 0.0;
     double dsatcut_dice = 0.0;
     double conduct_mp = 0.0;
-    double dTKdK_left = 0.0;
-    double dTKdK_right = 0.0;
+    double dKint_dKa = 0.0;
+    double dKint_dKb = 0.0;
     double dimped_dT, dimped_dliq;
     double dTK_dpsi_noice;
     double dmacro_dliq, dmacro_dpsi, dmacro_dT;
     double dmicro_dT, dmicro_dpsi;
-    double dCdQ_left, dCdQ_right;
-    double dCdT_left, dCdT_right;
+    double dKint_dWa, dKint_dWb;
+    double dKint_dTa, dKint_dTb;
     double *ice = cell->ice;
     double *liq = cell->liq;
     double frac_ice[MAX_SOILS] = {0};
@@ -113,6 +113,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
             dalpha_dice = 0.0;
             dexpt_dice = 0.0;
         }
+
         dmpar_dice = dexpt_dice / (VG_expt[i] * VG_expt[i]);
 
         // Saturated liquid water content [m3/m3]
@@ -366,7 +367,7 @@ calc_liquid_fluxes(energy_bal_struct *energy,
         }
 
         // derivative for micropores
-        if (ice[i] > 1.0e-12) {
+        if (ice[i] > eps) {
             dTK_dpsi_noice = SoilWaterRetentionCurve(DK_DPSI_FLAG, i, 0.0, 
                                                      matric[i], 0.0, soil_con);
             dmicro_dT = dLiqpsi_dT[i] * dTK_dpsi_noice;
@@ -410,13 +411,13 @@ calc_liquid_fluxes(energy_bal_struct *energy,
 
         if (denom > 1.0e-30) {
             conduct_int[i] = conductivity[i] * conductivity[i+1] / denom;
-            dTKdK_left = conductivity[i+1] * conductivity[i+1] * zdn / denom2;
-            dTKdK_right = conductivity[i] * conductivity[i] * zdp / denom2;
+            dKint_dKa = conductivity[i+1] * conductivity[i+1] * zdn / denom2;
+            dKint_dKb = conductivity[i] * conductivity[i] * zdp / denom2;
         }
         else {
             conduct_int[i] = 0.0;
-            dTKdK_left = 0.0;
-            dTKdK_right = 0.0;
+            dKint_dKa = 0.0;
+            dKint_dKb = 0.0;
         }
 
         // Interface liquid water flux
@@ -437,53 +438,47 @@ calc_liquid_fluxes(energy_bal_struct *energy,
 
         // Derivatives of interface conductivity
         if (i < Nsnow) {
-            dCdT_left = dTKdK_left * dconduct_dT[i];
-            dCdT_right = dTKdK_right * dconduct_dT[i+1];
+            dKint_dTa = dKint_dKa * dconduct_dT[i];
+            dKint_dTb = dKint_dKb * dconduct_dT[i+1];
             if (i < Nsnow - 1) {
-                dCdQ_left = dTKdK_left * dconduct_dwat[i];
-                dCdQ_right = dTKdK_right * dconduct_dwat[i+1];
+                dKint_dWa = dKint_dKa * dconduct_dwat[i];
+                dKint_dWb = dKint_dKb * dconduct_dwat[i+1];
                 // Flux derivatives with respect to temperature
-                dWdE_left[i] = dCdT_left * head_diff + conduct_int[i] * dhdT_snow[i];
-                dWdE_right[i] = dCdT_right * head_diff - conduct_int[i] * dhdT_snow[i+1];
+                dWdE_left[i] = dKint_dTa * head_diff + conduct_int[i] * dhdT_snow[i];
+                dWdE_right[i] = dKint_dTb * head_diff - conduct_int[i] * dhdT_snow[i+1];
                 // Flux derivatives with respect to total water content
-                dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdwat_snow[i];
-                dWdQ_right[i] = dCdQ_right * head_diff - conduct_int[i] * dhdwat_snow[i+1];
+                dWdQ_left[i] = dKint_dWa * head_diff + conduct_int[i] * dhdwat_snow[i];
+                dWdQ_right[i] = dKint_dWb * head_diff - conduct_int[i] * dhdwat_snow[i+1];
             }
             else if (i == Nsnow - 1) {
-                dCdQ_left = dTKdK_left * dconduct_dwat[i];
-                dCdQ_right = dTKdK_right * dconduct_dpsi[0];
+                dKint_dWa = dKint_dKa * dconduct_dwat[i];
+                dKint_dWb = dKint_dKb * dconduct_dpsi[0];
 
                 // Flux derivatives with respect to temperature
-                dWdE_left[i] = dCdT_left * head_diff + conduct_int[i] * dhdT_snow[i];
-                dWdE_right[i] = dCdT_right * head_diff - conduct_int[i] * dLiqpsi_dT[0];
+                dWdE_left[i] = dKint_dTa * head_diff + conduct_int[i] * dhdT_snow[i];
+                dWdE_right[i] = dKint_dTb * head_diff - conduct_int[i] * dLiqpsi_dT[0];
 
                 // Flux derivatives with respect to total water content
-                dWdQ_left[i] = dCdQ_left * head_diff + conduct_int[i] * dhdwat_snow[i];
-                dWdQ_right[i] = (dCdQ_right * head_diff - conduct_int[i]) * dpsi_dpsi0[0];
+                dWdQ_left[i] = dKint_dWa * head_diff + conduct_int[i] * dhdwat_snow[i];
+                dWdQ_right[i] = (dKint_dWb * head_diff - conduct_int[i]) * dpsi_dpsi0[0];
             }
         }
         else if (i < Nnode - 1) {
             // 界面导水率对左侧/右侧基质吸力的导数
-            dCdQ_left  = dTKdK_left  * dconduct_dpsi[nidx];
-            dCdQ_right = dTKdK_right * dconduct_dpsi[nidx+1];
+            dKint_dWa = dKint_dKa * dconduct_dpsi[nidx];
+            dKint_dWb = dKint_dKb * dconduct_dpsi[nidx+1];
 
             // 界面导水率对左侧/右侧温度的导数
-            dCdT_left  = dTKdK_left  * dconduct_dT[i];
-            dCdT_right = dTKdK_right * dconduct_dT[i+1];
+            dKint_dTa = dKint_dKa * dconduct_dT[i];
+            dKint_dTb = dKint_dKb * dconduct_dT[i+1];
 
             double delt_psi = matric[nidx+1] - matric[nidx];
 
-            // 上界面水量通量对本层水力状态变量的导数
-            dWdQ_left[i] = (-dCdQ_left * delt_psi + conduct_int[i] + dCdQ_left) * dpsi_dpsi0[nidx];
-
-            // 下界面水量通量对本层水力状态变量的导数
-            dWdQ_right[i] = (-dCdQ_right * delt_psi - conduct_int[i] + dCdQ_right) * dpsi_dpsi0[nidx+1];
-
-            // 上界面水量通量对本层温度状态变量的导数
-            dWdE_left[i] = -dCdT_left * delt_psi + conduct_int[i] * dLiqpsi_dT[nidx] + dCdT_left;
-
-            // 下界面水量通量对本层温度状态变量的导数
-            dWdE_right[i] = -dCdT_right * delt_psi - conduct_int[i] * dLiqpsi_dT[nidx+1] + dCdT_right;
+            // 界面水量通量对状态变量的导数
+            dWdQ_left[i] = (-dKint_dWa * delt_psi + conduct_int[i] + dKint_dWa) * dpsi_dpsi0[nidx];
+            dWdQ_right[i] = (-dKint_dWb * delt_psi - conduct_int[i] + dKint_dWb) * dpsi_dpsi0[nidx+1];
+            dWdE_left[i] = -dKint_dTa * delt_psi + conduct_int[i] * dLiqpsi_dT[nidx] + dKint_dTa;
+            dWdE_right[i] = -dKint_dTb * delt_psi - conduct_int[i] * dLiqpsi_dT[nidx+1] + dKint_dTb;
         }
     }
 

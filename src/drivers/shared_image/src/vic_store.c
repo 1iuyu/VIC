@@ -1,22 +1,33 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Save model state.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Save model state.
+******************************************************************************/
 
 #include "vic_driver_shared_image.h"
-#include "rout.h"
 
 /******************************************************************************
- * @brief    Save model state.
- *****************************************************************************/
+* @section PRIVATE_FUNCTION.
+*
+* Internal helper functions.
+******************************************************************************/
+static void set_nc_state_file_info(nc_file_struct *nc_state_file);
+static void set_nc_state_var_info(nc_file_struct *nc);
+static void initialize_state_file(char *filename, nc_file_struct *nc_state_file,
+                                                         dmy_struct *dmy_state);
+
+/******************************************************************************
+* @section PUBLICLY_FUNCTION.
+*
+* Save model state.
+******************************************************************************/
 void
-vic_store(dmy_struct *dmy_state,
-          char       *filename)
+vic_store(all_vars_struct *all_vars,
+          dmy_struct      *dmy_state,
+          rout_struct     *rout,
+          char            *filename)
 {
     extern filenames_struct    filenames;
-    extern all_vars_struct    *all_vars;
-    extern rout_struct        *rout;
     extern domain_struct       local_domain;
     extern option_struct       options;
     extern int                 mpi_rank;
@@ -1168,9 +1179,9 @@ vic_store(dmy_struct *dmy_state,
 }
 
 /******************************************************************************
- * @brief   Setup state file netcdf structure
- *****************************************************************************/
-void
+* @brief   Setup state file netcdf structure
+******************************************************************************/
+static void
 set_nc_state_file_info(nc_file_struct *nc_state_file)
 {
     extern option_struct options;
@@ -1219,9 +1230,9 @@ set_nc_state_file_info(nc_file_struct *nc_state_file)
 }
 
 /******************************************************************************
- * @brief   Setup state variable dimensions, types, etc.
- *****************************************************************************/
-void
+* @brief   Setup state variable dimensions, types, etc.
+******************************************************************************/
+static void
 set_nc_state_var_info(nc_file_struct *nc)
 {
     size_t i, j;
@@ -1357,10 +1368,10 @@ set_nc_state_var_info(nc_file_struct *nc)
 }
 
 /******************************************************************************
- * @brief   Initialize state file by creating dimensions, variables,
-            and adding metadata.
- *****************************************************************************/
-void
+* @brief   Initialize state file by creating dimensions, variables,
+*          and adding metadata.
+******************************************************************************/
+static void
 initialize_state_file(char           *filename,
                       nc_file_struct *nc_state_file,
                       dmy_struct     *dmy_state)

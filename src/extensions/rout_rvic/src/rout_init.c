@@ -1,26 +1,36 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Initialize routing model parameters
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Initialize routing model parameters
+******************************************************************************/
 
 #include "rout.h"
 
 /******************************************************************************
- * @brief    Initialize routing model parameters
- *****************************************************************************/
+* @section PRIVATE_FUNCTION.
+*
+* Internal helper functions.
+******************************************************************************/
+
+static void SearchCatchment(int *direction, rout_param_struct *rout_param);
+
+/******************************************************************************
+* @section PUBLICLY_FUNCTION.
+*
+* Initialize routing model parameters.
+******************************************************************************/
 void
-rout_init(void)
+rout_init(rout_struct       *rout,
+          rout_param_struct *rout_param)
 {
     extern int              mpi_rank;
-    extern rout_struct     *rout;
     extern domain_struct    global_domain;
     extern domain_struct    local_domain;
     extern filenames_struct filenames;
     int                     status;
 
     if (mpi_rank == VIC_MPI_ROOT) {
-        int    *direction = NULL;
+        int    *direc = NULL;
         double *dvar = NULL;
         int    *ivar = NULL;
         size_t  i, j, d, idx;
@@ -37,8 +47,8 @@ rout_init(void)
         n_ny = global_domain.n_ny;
 
         // allocate memory for variables to be read
-        direction = malloc(global_domain.ncells_total * sizeof(*direction));
-        check_alloc_status(direction, "Memory allocation error.");
+        direc = malloc(global_domain.ncells_total * sizeof(*direc));
+        check_alloc_status(direc, "Memory allocation error.");
         dvar = malloc(global_domain.ncells_total * sizeof(*dvar));
         check_alloc_status(dvar, "Memory allocation error.");
         ivar = malloc(global_domain.ncells_total * sizeof(*ivar));
@@ -53,65 +63,71 @@ rout_init(void)
         get_nc_field_int(&(filenames.rout_params), "direction", d2start,
                                    d2count, ivar);
         for (i = 0; i < global_domain.ncells_total; i++) {
-            direction[i] = (int) ivar[i];
+            direc[i] = (int) ivar[i];
         }
+
         // 验证flow direction的有效性
         for (i = 0; i < global_domain.ncells_total; i++) {
-            if (direction[i] < 0 || direction[i] > 8) {
+            if (direc[i] < 0 || direc[i] > 8) {
                 log_err("Invalid flow direction value %d at grid cell %zu. "
                            "Flow direction should be encoded as D8 (0-8).", 
-                                        direction[i], i);
+                                        direc[i], i);
             }
         }
+
         // 根据flow direction构建source_torow和source_tocol数组
         // D8编码：0-无流向，1-北，2-东北，3-东，4-东南，5-南，6-西南，7-西，8-西北
-        SearchCatchment(direction);
+        SearchCatchment(direc, rout_param);
+
         // 下游索引
         for (i = 0; i < local_domain.ncells_active; i++) {
             // 格点的全局索引
-            ii = rout[i].rout_param.source_torow;
-            jj = rout[i].rout_param.source_tocol;
+            ii = rout_param->source_torow[i];
+            jj = rout_param->source_tocol[i];
             idx = ii * n_nx + jj;
             if (ii>=0 && ii<n_ny && jj>=0 && jj<n_nx) {
-                rout[i].rout_param.downstream = global_domain.locations[idx].global_idx;  // 下游索引
+                rout_param->downstream[i] = global_domain.locations[idx].global_idx;  // 下游索引
             }
             else {
-                rout[i].rout_param.downstream = 99999;   // 出口或边界
+                rout_param->downstream[i] = 99999;   // 出口或边界
             }
         }
+
         // 计算入度
         for (i = 0; i < local_domain.ncells_active; i++) {
-            rout[i].rout_param.indegree = 0;  // 初始化入度为0
+            rout_param->indegree[i] = 0;  // 初始化入度为0
         }
+
         for (j = 0; j < local_domain.ncells_active; j++) {
-            d = rout[j].rout_param.downstream;  // 当前单元格的下游索引
+            d = rout_param->downstream[j];  // 当前单元格的下游索引
             if (d < local_domain.ncells_active) {
-                rout[d].rout_param.indegree++;  // 下游单元格的入度增加
+                rout_param->indegree[d]++;  // 下游单元格的入度增加
             }
         }
 
         // 初始化队列（入度为0的节点）
         int queue_front = 0, queue_rear = 0;
         for (j = 0; j < local_domain.ncells_active; j++) {
-            if (rout[j].rout_param.indegree == 0) {
-                rout[queue_rear++].rout_param.queue = j;  // 入度为0的单元格加入队列
+            if (rout_param->indegree[j] == 0) {
+                rout_param->queue[queue_rear++] = j;  // 入度为0的单元格加入队列
             }
         }
 
         // 拓扑排序
         size_t count = 0;
         while (queue_front < queue_rear) {
-            j = rout[queue_front++].rout_param.queue;  // 出队
-            rout[count++].rout_param.routing_order = j;  // 记录排序结果
+            j = rout_param->queue[queue_front++];  // 出队
+            rout_param->routing_order[count++] = j;  // 记录排序结果
             
-            d = rout[j].rout_param.downstream;
+            d = rout_param->downstream[j];
             if (d < local_domain.ncells_active) {
-                rout[d].rout_param.indegree--;  // 减少下游的入度
-                if (rout[d].rout_param.indegree == 0) {
-                    rout[queue_rear++].rout_param.queue = d;  // 如果入度变为0，加入队列
+                rout_param->indegree[d]--;  // 减少下游的入度
+                if (rout_param->indegree[d] == 0) {
+                    rout_param->queue[queue_rear++] = d;  // 如果入度变为0，加入队列
                 }
             }
         }
+
         if (count != local_domain.ncells_active) {
             log_err("Error: The flow direction network contains a cycle.");
         }
@@ -123,13 +139,14 @@ rout_init(void)
 
         // 按拓扑序计算（从上游到下游）
         for (j = 0; j < local_domain.ncells_active; j++) {
-            i = rout[j].rout_param.routing_order;   // 当前格点
-            d = rout[i].rout_param.downstream;      // 下游格点
+            i = rout_param->routing_order[j];   // 当前格点
+            d = rout_param->downstream[i];      // 下游格点
 
             if (d < local_domain.ncells_active) {
                 rout[d].acc_area += rout[i].acc_area;  // 把自己的汇水面积加到下游
             }
         }
+
         for (i = 0; i < local_domain.ncells_active; i++) {
             rout[i].main_channel.rwidth = 0.001 * pow(rout[i].acc_area, 0.5);
             rout[i].main_channel.rwidth0 = 5.0 * rout[i].main_channel.rwidth;
@@ -145,6 +162,7 @@ rout_init(void)
                 j++;
             }
         }
+
         // sub_channel length: (m)
         get_nc_field_double(&(filenames.rout_params),
                             "tlen", d2start, d2count, dvar);
@@ -154,11 +172,13 @@ rout_init(void)
                 j++;
             }
         }
+
         // drainage density: rainage density within the cell, [1/m]
         for (i = 0; i < local_domain.ncells_active; i++) {
             rout[i].total_length = rout[i].main_channel.rlen + rout[i].sub_channel.tlen;
             rout[i].drainage_density = rout[i].total_length / local_domain.locations[i].area;
         }
+
         // rslpsqrt: sqrt channel slope
         get_nc_field_double(&(filenames.rout_params),
                             "rslpsqrt", d2start, d2count, dvar);
@@ -168,6 +188,7 @@ rout_init(void)
                 j++;
             }
         }
+
         // tslpsqrt: sqrt sub-channel slope
         get_nc_field_double(&(filenames.rout_params),
                             "tslpsqrt", d2start, d2count, dvar);
@@ -177,6 +198,7 @@ rout_init(void)
                 j++;
             }
         }
+
         // hslpsqrt: sqrt hillslope slope
         get_nc_field_double(&(filenames.rout_params),
                             "hslpsqrt", d2start, d2count, dvar);
@@ -239,12 +261,14 @@ rout_init(void)
             }
             rout[i].main_channel.nr = 0.05;
             river_depth = rout[i].main_channel.rdepth * 0.5;
-            rout[i].main_channel.wr = rout[i].main_channel.rlen * rout[i].main_channel.rwidth * river_depth; // 初始化主河道水量
+            // 初始化主河道水量
+            rout[i].main_channel.wr = rout[i].main_channel.rlen * rout[i].main_channel.rwidth * river_depth;
             hydrR = rout[i].main_channel.rwidth * river_depth / (rout[i].main_channel.rwidth + 2.0 * river_depth);
             velocity = CRVRMAN_nosqrt(rout[i].main_channel.rslpsqrt, rout[i].main_channel.nr, hydrR);
             rout[i].main_channel.erout = -velocity * rout[i].main_channel.rwidth * river_depth; // 计算主河道出流量
             rout[i].total_storage_prev += rout[i].hillslope.wh * local_domain.locations[i].area * 
-                                        local_domain.locations[i].frac + rout[i].sub_channel.wt + rout[i].main_channel.wr;
+                            local_domain.locations[i].frac + rout[i].sub_channel.wt + rout[i].main_channel.wr;
+            
             // 更新主河道水力参数
             if(rout[i].main_channel.rlen > 0.0 && rout[i].main_channel.wr > 0.0) {
                 rout[i].main_channel.mr = GRMR(rout[i].main_channel.wr, rout[i].main_channel.rlen);
@@ -270,10 +294,10 @@ rout_init(void)
                 river_T = rout[i].acc_area * rout[i].main_channel.rslpsqrt / 
                                     (rout[i].main_channel.rlen * rout[i].main_channel.rwidth);
                 if (river_T >= 10.0) {
-                    rout[i].river_steps = log10(river_T) * DLevelH2R + 1;
+                    rout[i].river_steps = log10(river_T) * NSUB_HILLSLOPE + 1;
                 }
                 else {
-                    rout[i].river_steps = DLevelH2R + 1;
+                    rout[i].river_steps = NSUB_HILLSLOPE + 1;
                 }
             }
             if (rout[i].river_steps < 1) {
@@ -283,10 +307,10 @@ rout_init(void)
                 sub_T = local_domain.locations[i].area * rout[i].sub_channel.tslpsqrt / 
                                     (rout[i].sub_channel.tlen * rout[i].sub_channel.twidth);
                 if (sub_T >= 10.0) {
-                    rout[i].sub_steps = log10(sub_T) * DLevelH2R + 1;
+                    rout[i].sub_steps = log10(sub_T) * NSUB_HILLSLOPE + 1;
                 }
                 else {
-                    rout[i].sub_steps = DLevelH2R + 1;
+                    rout[i].sub_steps = NSUB_HILLSLOPE + 1;
                 }
             }
             if (rout[i].sub_steps < 1) {
@@ -302,6 +326,66 @@ rout_init(void)
         // cleanup
         free(dvar);
         free(ivar);
-        free(direction);
+        free(direc);
+    }
+}
+
+/*****************************************************************************
+* @brief   Find number of cells upstream current gage location, and their
+*          row and col number.
+*****************************************************************************/
+static void 
+SearchCatchment(int               *direction,
+                rout_param_struct *rout_param)
+{
+    extern domain_struct global_domain;
+    size_t i, j;
+    size_t n_nx;
+    n_nx = global_domain.n_nx;
+
+    // 计算 downstream（torow, tocol）
+    for (i = 0, j = 0; i < global_domain.ncells_total; i++) {
+        size_t x_index = i % n_nx;
+        size_t y_index = i / n_nx;
+        if (direction[i] != 0 && global_domain.locations[i].run) {
+            switch (direction[i]) {
+            case 1:
+                rout_param->source_torow[j] = y_index - 1;
+                rout_param->source_tocol[j] = x_index;
+            break;
+            case 2:
+                rout_param->source_torow[j] = y_index + 1;
+                rout_param->source_tocol[j] = x_index + 1;
+            break;
+            case 3:
+                rout_param->source_torow[j] = y_index;
+                rout_param->source_tocol[j] = x_index + 1;
+            break;
+            case 4:
+                rout_param->source_torow[j] = y_index + 1;
+                rout_param->source_tocol[j] = x_index + 1;
+            break;
+            case 5:
+                rout_param->source_torow[j] = y_index + 1;
+                rout_param->source_tocol[j] = x_index;
+            break;
+            case 6:
+                rout_param->source_torow[j] = y_index + 1;
+                rout_param->source_tocol[j] = x_index - 1;
+            break;
+            case 7:
+                rout_param->source_torow[j] = y_index;
+                rout_param->source_tocol[j] = x_index - 1;
+            break;
+            case 8:
+                rout_param->source_torow[j] = y_index - 1;
+                rout_param->source_tocol[j] = x_index - 1;
+            break;
+            default:
+                rout_param->source_torow[j] = 0;
+                rout_param->source_tocol[j] = 0;
+            }
+            j++;
+        }
     }
 }

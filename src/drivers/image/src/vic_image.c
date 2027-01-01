@@ -1,8 +1,8 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Stand-alone image mode driver of the VIC model
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Stand-alone image mode driver of the VIC model
+******************************************************************************/
 
 #include "vic_driver_image.h"
 #include "rout.h"   // Routing routine (extension)
@@ -47,17 +47,18 @@ double          ****out_data = NULL;  // [ncells, nvars, nhru, nelem]
 stream_struct      *output_streams = NULL;  // [nstreams]
 nc_file_struct     *nc_hist_files = NULL;  // [nstreams]
 
-// Extensions
-rout_struct        *rout = NULL; // Routing routine (extension)
+// Routing routine (extension)
+rout_struct        *rout = NULL;
+rout_param_struct   rout_param;
 
 /******************************************************************************
- * @brief   Stand-alone image mode driver of the VIC model
- * @details The image mode driver runs VIC for a single timestep for all grid
- *          cells before moving on to the next timestep.
- *
- * @param argc Argument count
- * @param argv Argument vector
- *****************************************************************************/
+* @brief   Stand-alone image mode driver of the VIC model
+* @details The image mode driver runs VIC for a single timestep for all grid
+*          cells before moving on to the next timestep.
+*
+* @param argc Argument count
+* @param argv Argument vector
+******************************************************************************/
 int
 main(int    argc,
      char **argv)
@@ -93,19 +94,23 @@ main(int    argc,
     vic_image_start();
 
     // allocate memory
-    vic_alloc();
+    vic_alloc(out_data, all_vars, atmos, soil_con, veg_con, veg_hist, veg_lib);
 
     // allocate memory for routing
     if (options.ROUT) {
-        rout_alloc();   // Routing routine (extension)
+        rout_alloc(&rout, &rout_param);   // Routing routine (extension)
     }
 
+    // make_dmy()
+    initialize_time();
+    dmy = make_dmy(&global_param);
+
     // initialize model parameters from parameter files
-    vic_image_init();
+    vic_init(all_vars, soil_con, veg_con, veg_lib);
 
     // initialize routing parameters from parameter files
     if (options.ROUT) {
-        rout_init();
+        rout_init(rout, &rout_param);
     }
 
     // initialize output structures
@@ -121,23 +126,25 @@ main(int    argc,
     timer_stop(&(global_timers[TIMER_VIC_INIT]));
     // start vic run timer
     timer_start(&(global_timers[TIMER_VIC_RUN]));
+    
     // Initialize the flag
     bool IS_INIT = true;
     // loop over all timesteps
     for (current = 0; current < global_param.nrecs; current++) {
         // read forcing data
         timer_continue(&(global_timers[TIMER_VIC_FORCE]));
-        vic_force();
+        vic_force(atmos, all_vars, soil_con, &(dmy[current]), veg_con, veg_hist);
         timer_stop(&(global_timers[TIMER_VIC_FORCE]));
 
         // populate model state, either using a cold start or from a restart file
         if (IS_INIT == true) {
-            vic_populate_model_state();
+            vic_populate_model_state(all_vars, soil_con, veg_con, veg_lib, rout);
             IS_INIT = false;
         }
         
         // run vic over the domain
-        vic_image_run(&(dmy[current]));
+        vic_image_run(out_data, atmos, all_vars, &(dmy[current]), soil_con,
+                      veg_con, veg_hist, veg_lib, rout, &rout_param, output_streams);
 
         // Write history files
         timer_continue(&(global_timers[TIMER_VIC_WRITE]));
@@ -147,19 +154,19 @@ main(int    argc,
         // Write state file
         if (check_save_state_flag(current, &dmy_state)) {
             debug("writing state file for timestep %zu", current);
-            vic_store(&dmy_state, state_filename);
+            vic_store(all_vars, &dmy_state, rout, state_filename);
             debug("finished storing state file: %s", state_filename)
         }
     }
+
     // stop vic run timer
     timer_stop(&(global_timers[TIMER_VIC_RUN]));
     // start vic final timer
     timer_start(&(global_timers[TIMER_VIC_FINAL]));
+
     // clean up
-    vic_image_finalize();
-    if (options.ROUT) {
-        free(rout);
-    }
+    vic_finalize();
+
     // finalize MPI
     status = MPI_Finalize();
     if (status != MPI_SUCCESS) {

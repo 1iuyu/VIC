@@ -6,7 +6,6 @@
  *****************************************************************************/
 
 #include "vic_driver_image.h"
-#include "rout.h"
 
 /******************************************************************************
  * @brief    Display the current settings of options defined in the header

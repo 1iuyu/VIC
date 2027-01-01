@@ -1,14 +1,15 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Initilization library.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This routine initializes the soil variable arrays for each new grid cell.
+******************************************************************************/
 
-#include "vic_driver_shared_image.h"
+#include "vic_driver_shared_all.h"
 
 /******************************************************************************
- * @brief    Initialize soil con sructure.
- *****************************************************************************/
+* @brief   This routine initializes the soil variable arrays for each new
+*          grid cell.
+******************************************************************************/
 void
 initialize_soil_con(size_t           Nband,
                     soil_con_struct *soil_con)
@@ -75,61 +76,5 @@ initialize_soil_con(size_t           Nband,
         soil_con->AreaFract[i] = 1.0;
         soil_con->Pfactor[i] = 0.0;
         soil_con->Tfactor[i] = 0.0;
-    }
-}
-
-/******************************************************************************
- * @brief    Initialize veg con sructure.
- *****************************************************************************/
-void
-initialize_veg_con(veg_con_struct *veg_con)
-{
-    size_t   i;
-
-    veg_con->Cv = 0.;
-    veg_con->veg_class = NODATA_VEG; // -1 to force a crash if inappropriate
-    veg_con->vegetat_type_num = 0;
-    veg_con->BandIndex = 0;
-    for (i = 0; i < MONTHS_PER_YEAR; i++) {
-        veg_con->LAI[i] = 0.0;
-        veg_con->SAI[i] = 0.0;
-        veg_con->fcanopy[i] = 0.0;
-    }
-}
-
-/******************************************************************************
- * @brief    Initialize domain info stucture
- *****************************************************************************/
-void
-initialize_domain_info(domain_info_struct *info)
-{
-    strcpy(info->lat_var, "MISSING");
-    strcpy(info->lon_var, "MISSING");
-    strcpy(info->mask_var, "MISSING");
-    strcpy(info->area_var, "MISSING");
-    strcpy(info->frac_var, "MISSING");
-    strcpy(info->y_dim, "MISSING");
-    strcpy(info->x_dim, "MISSING");
-    info->n_coord_dims = 0;
-}
-
-/******************************************************************************
- * @brief    Initialize global structures
- *****************************************************************************/
-void
-initialize_global_structures(void)
-{
-    extern domain_struct global_domain;
-    extern domain_struct local_domain;
-    extern int           mpi_rank;
-
-    initialize_domain_info(&local_domain.info);
-    if (mpi_rank == VIC_MPI_ROOT) {
-        initialize_options();
-        initialize_global();
-        initialize_parameters();
-        initialize_filenames();
-        initialize_domain_info(&global_domain.info);
-        initialize_domain(&global_domain);
     }
 }

@@ -1,15 +1,14 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * This routine sets the metadata structure for VIC state variables
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* This routine sets the metadata structure for VIC state variables
+******************************************************************************/
 
 #include "vic_driver_shared_image.h"
-#include "rout.h"
 
 /******************************************************************************
- * @brief    Set output met data information
- *****************************************************************************/
+* @brief    Set output met data information
+******************************************************************************/
 void
 set_state_meta_data_info()
 {

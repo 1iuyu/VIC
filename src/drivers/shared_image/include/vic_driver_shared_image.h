@@ -10,6 +10,7 @@
 #include "vic_driver_shared_all.h"
 #include "vic_image_log.h"
 #include "vic_mpi.h"
+#include "rout.h"   // Routing routine (extension)
 
 #include <netcdf.h>
 
@@ -160,7 +161,6 @@ void alloc_atmos(atmos_data_struct *atmos);
 void alloc_veg_hist(veg_hist_struct *veg_hist);
 double air_density(double t, double p, double vp);
 double average(double *ar, size_t n);
-void check_init_state_file(void);
 void compare_ncdomain_with_global_domain(nameid_struct *nc_nameid);
 void free_atmos(atmos_data_struct *atmos);
 void free_veg_hist(veg_hist_struct *veg_hist);
@@ -184,17 +184,10 @@ int get_nc_field_int(nameid_struct *nc_nameid, char *var_name, size_t *start,
 int get_nc_dtype(unsigned short int dtype);
 int get_nc_mode(unsigned short int format);
 void initialize_domain(domain_struct *domain);
-void initialize_domain_info(domain_info_struct *info);
 void initialize_filenames(void);
 void initialize_fileps(void);
-void initialize_global_structures(void);
 void initialize_history_file(nc_file_struct *nc, stream_struct *stream);
-void initialize_state_file(char *filename, nc_file_struct *nc_state_file,
-                           dmy_struct *dmy_state);
 void initialize_location(location_struct *location);
-int initialize_model_state(all_vars_struct *all_vars, size_t Nveg,
-                           size_t Nnodes, double surf_temp,
-                           soil_con_struct *soil_con, veg_con_struct *veg_con);
 void initialize_nc_file(nc_file_struct *nc_file, size_t nvars, unsigned int *varids,
                         unsigned short int *dtypes, unsigned short int *domains);
 void initialize_soil_con(size_t Nband, soil_con_struct *soil_con);
@@ -214,19 +207,25 @@ void set_nc_var_dimids(unsigned int varid, unsigned short int domain,
                        nc_file_struct *nc_hist_file, nc_var_struct *nc_var);
 void set_nc_var_info(unsigned int varid, unsigned short int dtype, unsigned short int domain,
                      nc_file_struct *nc_hist_file, nc_var_struct *nc_var);
-void set_nc_state_file_info(nc_file_struct *nc_state_file);
-void set_nc_state_var_info(nc_file_struct *nc_state_file);
 void sprint_location(char *str, location_struct *loc);
-void vic_alloc(void);
+void vic_alloc(double ***out_data, all_vars_struct *all_vars, atmos_data_struct *atmos,
+               soil_con_struct *soil_con, veg_con_struct **veg_con,
+               veg_hist_struct **veg_hist, veg_lib_struct *veg_lib);
 void vic_finalize(void);
-void vic_image_run(dmy_struct *dmy_current);
-void vic_init(void);
+void vic_image_run(double ****out_data, atmos_data_struct *atmos, all_vars_struct *all_vars, 
+                   dmy_struct *dmy_current, soil_con_struct *soil_con, veg_con_struct **veg_con,
+                   veg_hist_struct **veg_hist, veg_lib_struct *veg_lib, rout_struct *rout,
+                   rout_param_struct *rout_param, stream_struct *output_streams);
+void vic_init(all_vars_struct *all_vars, soil_con_struct *soil_con,
+              veg_con_struct **veg_con, veg_lib_struct *veg_lib);
 void vic_init_output(dmy_struct *dmy_current);
-void vic_restore(void);
+void vic_restore(all_vars_struct *all_vars, soil_con_struct *soil_con, rout_struct *rout);
 void vic_start(void);
-void vic_store(dmy_struct *dmy_state, char *state_filename);
+void vic_store(all_vars_struct *all_vars, dmy_struct *dmy_state, 
+               rout_struct *rout, char *state_filename);
 void vic_write(stream_struct *stream, nc_file_struct *nc_hist_file,
                dmy_struct *dmy_current);
 void vic_write_output(dmy_struct *dmy);
 void write_vic_timing_table(timer_struct *timers, char *driver);
+
 #endif

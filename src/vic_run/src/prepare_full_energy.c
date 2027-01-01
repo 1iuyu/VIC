@@ -187,7 +187,7 @@ prepare_full_energy(double             pressure,
     }
 
     // 计算土壤热导率和热容量
-    double dTK_dice, dTK_dliq;
+    double dkappa_dice, dkappa_dliq;
     for (i = 0; i < Nsoil; i++) {
         nidx = tmp_Nsnow + i;
         double dTfrz_dpsi0 = 0.0;
@@ -224,10 +224,11 @@ prepare_full_energy(double             pressure,
                                              wet_soilden[i],
                                              dry_soilnum[i],
                                              dry_soilden[i],
-                                             &dTK_dliq, &dTK_dice);
+                                             &dkappa_dliq, 
+                                             &dkappa_dice);
         // 计算土壤热导率的偏导数
-        dkappa_dwat[nidx] = dTK_dliq * dThetaLiq_dwat + dTK_dice * dThetaIce_dwat;
-        dkappa_dT[nidx] = (dTK_dliq - dTK_dice) * dtheta_dT[nidx];
+        dkappa_dwat[nidx] = dkappa_dliq * dThetaLiq_dwat + dkappa_dice * dThetaIce_dwat;
+        dkappa_dT[nidx] = (dkappa_dliq - dkappa_dice) * dtheta_dT[nidx];
 
         // 计算土壤体积热容量的偏导数
         double difft = soil_T[i] - CONST_TKFRZ;
@@ -255,8 +256,8 @@ prepare_full_energy(double             pressure,
     }
 
     // 计算界面热导率（调和平均）
-    double dTKdE_left, dTKdE_right;
-    double dTKdW_left, dTKdW_right;
+    double dKint_dTa, dKint_dTb;
+    double dKint_dWa, dKint_dWb;
     for (i = 0; i < Nnode - 1; i++) {
         if (i < Nsnow) {
             /* 雪层内部界面 */
@@ -278,25 +279,25 @@ prepare_full_energy(double             pressure,
         /* 调和平均公式 */
         if (kappa_node[i] + kappa_node[i+1] > param.TOL_A) {
             kappa_int[i] = kappa_node[i] * kappa_node[i+1] / denom; // 等效热导系数[W/m2/K]
-            dTKdW_right = kappa_node[i] * kappa_node[i] * zdp / denom2 * dkappa_dwat[i+1];
-            dTKdW_left  = kappa_node[i+1] * kappa_node[i+1] * zdn / denom2 * dkappa_dwat[i];
-            dTKdE_right = kappa_node[i] * kappa_node[i] * zdp / denom2 * dkappa_dT[i+1];
-            dTKdE_left  = kappa_node[i+1] * kappa_node[i+1] * zdn / denom2 * dkappa_dT[i];
+            dKint_dTa = kappa_node[i+1] * kappa_node[i+1] * zdn / denom2 * dkappa_dT[i];
+            dKint_dTb = kappa_node[i] * kappa_node[i] * zdp / denom2 * dkappa_dT[i+1];
+            dKint_dWa = kappa_node[i+1] * kappa_node[i+1] * zdn / denom2 * dkappa_dwat[i];
+            dKint_dWb = kappa_node[i] * kappa_node[i] * zdp / denom2 * dkappa_dwat[i+1];
         } 
         else {
             /* 加权平均公式 */
             kappa_int[i] = (kappa_node[i] * zdn + kappa_node[i+1] * zdp) / dzp;
-            dTKdW_right = zdp / dzp * dkappa_dwat[i+1];
-            dTKdW_left  = zdn / dzp * dkappa_dwat[i];
-            dTKdE_right = zdp / dzp * dkappa_dT[i+1];
-            dTKdE_left  = zdn / dzp * dkappa_dT[i];
+            dKint_dTa = zdn / dzp * dkappa_dT[i];
+            dKint_dTb = zdp / dzp * dkappa_dT[i+1];
+            dKint_dWa = zdn / dzp * dkappa_dwat[i];
+            dKint_dWb = zdp / dzp * dkappa_dwat[i+1];
         }
 
         // 计算在层间界面处相对于上层和下层状态的通量导数
-        dEdW_left[i]  = -dTKdW_left * (T[i+1] - T[i]);
-        dEdW_right[i] = -dTKdW_right * (T[i+1] - T[i]);
-        dEdT_left[i]  = -dTKdE_left * (T[i+1] - T[i]) + kappa_int[i];
-        dEdT_right[i] = -dTKdE_right * (T[i+1] - T[i]) - kappa_int[i];
+        dEdW_left[i]  = -dKint_dWa * (T[i+1] - T[i]);
+        dEdW_right[i] = -dKint_dWb * (T[i+1] - T[i]);
+        dEdT_left[i]  = -dKint_dTa * (T[i+1] - T[i]) + kappa_int[i];
+        dEdT_right[i] = -dKint_dTb * (T[i+1] - T[i]) - kappa_int[i];
     }
 
     // 底部零通量边界

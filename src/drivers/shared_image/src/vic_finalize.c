@@ -1,19 +1,20 @@
 /******************************************************************************
- * @section DESCRIPTION
- *
- * Finalize VIC run by freeing memory and closing open files.
- *****************************************************************************/
+* @section DESCRIPTION
+*
+* Finalize VIC run by freeing memory and closing open files.
+******************************************************************************/
 
 #include "vic_driver_shared_image.h"
 
 /******************************************************************************
- * @brief    Finalize VIC run by freeing memory and closing open files.
- *****************************************************************************/
+* @brief   Finalize VIC run by freeing memory and closing open files.
+******************************************************************************/
 void
 vic_finalize(void)
 {
     extern size_t             *filter_active_cells;
     extern size_t             *mpi_map_mapping_array;
+    extern dmy_struct         *dmy;
     extern all_vars_struct    *all_vars;
     extern atmos_data_struct  *atmos;
     extern domain_struct       global_domain;
@@ -36,6 +37,9 @@ vic_finalize(void)
     extern MPI_Datatype        mpi_alarm_struct_type;
     extern MPI_Datatype        mpi_option_struct_type;
     extern MPI_Datatype        mpi_param_struct_type;
+    // Routing routine (extension)
+    extern rout_struct        *rout;
+    extern rout_param_struct   rout_param;
 
     size_t                     i, j;
     int                        status;
@@ -71,6 +75,7 @@ vic_finalize(void)
 
     free_out_data(output_streams, out_data);
     free_streams(&output_streams);
+    free(dmy);
     free(atmos);
     free(soil_con);
     free(veg_con);
@@ -78,6 +83,11 @@ vic_finalize(void)
     free(veg_lib);
     free(all_vars);
     free(local_domain.locations);
+    
+    if (options.ROUT) {
+        rout_free(rout, &rout_param);
+        rout = NULL;
+    }
     if (mpi_rank == VIC_MPI_ROOT) {
         free(filter_active_cells);
         free(global_domain.locations);
